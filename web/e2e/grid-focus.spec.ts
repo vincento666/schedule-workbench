@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test";
+
+test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async ({ page }) => {
+  await page.goto("/prototype");
+
+  const grid = page.getByRole("grid", { name: "Schedule matrix" });
+  await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
+
+  // Tab from the toolbar lands on the grid's single tab stop: the first cell
+  // that contains a node (Alpha / 2026-07-22).
+  await page.keyboard.press("Tab"); // -> theme toggle
+  await page.keyboard.press("Tab"); // -> grid tab stop
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  await expect(alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]')).toBeFocused();
+});
+
+test("002.4b grid focus: arrow keys move cell focus and clamp at grid edges", async ({
+  page,
+}) => {
+  await page.goto("/prototype");
+
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const betaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Beta" }) });
+  const alphaCell = (date: string) => alphaRow.locator(`[role="gridcell"][data-date="${date}"]`);
+  const betaCell = (date: string) => betaRow.locator(`[role="gridcell"][data-date="${date}"]`);
+
+  await alphaCell("2026-07-22").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(alphaCell("2026-07-23")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(betaCell("2026-07-23")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(betaCell("2026-07-22")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(alphaCell("2026-07-22")).toBeFocused();
+
+  // Edges clamp: focus stays put instead of leaving the grid.
+  await page.keyboard.press("ArrowUp"); // top row already -> stays
+  await expect(alphaCell("2026-07-22")).toBeFocused();
+  await page.keyboard.press("ArrowLeft"); // 7-22 -> 7-21
+  await page.keyboard.press("ArrowLeft"); // 7-21 -> 7-20 (first day column)
+  await expect(alphaCell("2026-07-20")).toBeFocused();
+  await page.keyboard.press("ArrowLeft"); // left edge -> stays
+  await expect(alphaCell("2026-07-20")).toBeFocused();
+});

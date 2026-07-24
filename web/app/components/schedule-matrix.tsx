@@ -2,7 +2,7 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "motion/react";
-import { type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import {
   fixtureDays,
   fixtureProjects,
@@ -42,6 +42,19 @@ function NodeBody({ node }: { node: FixtureNode }) {
   );
 }
 
+interface CellContext {
+  projectId: string;
+  date: string;
+  nodes: FixtureNode[];
+}
+
+const arrowDelta: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
 export function ScheduleMatrix({
   nodes,
   activeId,
@@ -53,8 +66,50 @@ export function ScheduleMatrix({
   grab: KeyboardGrab | null;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
+  // the first cell that contains a node.
+  const [focusedCell, setFocusedCell] = useState(() => ({
+    projectId: nodes[0]?.projectId ?? fixtureProjects[0]?.id ?? "",
+    date: nodes[0]?.date ?? fixtureDays[0] ?? "",
+  }));
+
+  function focusCell(projectId: string, date: string) {
+    setFocusedCell({ projectId, date });
+    containerRef.current
+      ?.querySelector<HTMLElement>(
+        `[data-project-id="${projectId}"] [role="gridcell"][data-date="${date}"]`,
+      )
+      ?.focus();
+  }
+
+  function handleCellKeyDown(cell: CellContext, event: KeyboardEvent<HTMLDivElement>) {
+    // Grab mode: arrows/Space/Escape act on the grabbed node, not on focus.
+    if (grab) {
+      const node = nodes.find((n) => n.id === grab.nodeId);
+      if (!node) return;
+      if (event.key === " ") focusCell(grab.targetProjectId, grab.targetDate);
+      onNodeKeyDown(node, event);
+      return;
+    }
+    if (event.key === " ") {
+      event.preventDefault();
+      const node = cell.nodes[0];
+      if (node) onNodeKeyDown(node, event); // Space grabs the node in the focused cell
+      return;
+    }
+    const delta = arrowDelta[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const project =
+      fixtureProjects[fixtureProjects.findIndex((p) => p.id === cell.projectId) + delta[0]];
+    const date = fixtureDays[fixtureDays.indexOf(cell.date) + delta[1]];
+    if (!project || !date) return; // clamp at grid edges
+    focusCell(project.id, date);
+  }
+
   return (
-    <div role="grid" aria-label="Schedule matrix" className="matrix">
+    <div role="grid" aria-label="Schedule matrix" className="matrix" ref={containerRef}>
       <div role="row" className="matrix-row matrix-header-row">
         <div role="columnheader" aria-label="Project" className="matrix-corner" />
         {fixtureDays.map((day) => (
@@ -76,6 +131,9 @@ export function ScheduleMatrix({
               nodes={nodesFor(nodes, project.id, day)}
               activeId={activeId}
               grab={grab}
+              focused={focusedCell.projectId === project.id && focusedCell.date === day}
+              onFocusCell={() => setFocusedCell({ projectId: project.id, date: day })}
+              onCellKeyDown={handleCellKeyDown}
               onNodeKeyDown={onNodeKeyDown}
             />
           ))}
@@ -91,6 +149,9 @@ function Cell({
   nodes,
   activeId,
   grab,
+  focused,
+  onFocusCell,
+  onCellKeyDown,
   onNodeKeyDown,
 }: {
   projectId: string;
@@ -98,6 +159,9 @@ function Cell({
   nodes: FixtureNode[];
   activeId: string | null;
   grab: KeyboardGrab | null;
+  focused: boolean;
+  onFocusCell: () => void;
+  onCellKeyDown: (cell: CellContext, event: KeyboardEvent<HTMLDivElement>) => void;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
@@ -111,7 +175,15 @@ function Cell({
     .filter(Boolean)
     .join(" ");
   return (
-    <div ref={setNodeRef} role="gridcell" data-date={date} className={className}>
+    <div
+      ref={setNodeRef}
+      role="gridcell"
+      data-date={date}
+      className={className}
+      tabIndex={focused ? 0 : -1}
+      onFocus={onFocusCell}
+      onKeyDown={(e) => onCellKeyDown({ projectId, date, nodes }, e)}
+    >
       {nodes.map((node) => (
         <MatrixNode
           key={node.id}
@@ -157,6 +229,8 @@ function MatrixNode({
       onKeyDown={(e) => onNodeKeyDown(node, e)}
       {...listeners}
       {...attributes}
+      // The gridcell owns the roving tab stop; the node is operated via its cell.
+      tabIndex={-1}
       aria-label={nodeAccessibleName(node)}
       title={node.title}
     >
