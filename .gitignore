@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+dist/
+.local-data/
+*.log
+.DS_Store
+
+# web build + test artifacts
+.next/
+test-results/
+playwright-report/
+*.tsbuildinfo

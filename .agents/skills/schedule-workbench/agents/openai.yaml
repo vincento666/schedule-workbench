@@ -1,0 +1,4 @@
+interface:
+  display_name: "Schedule Workbench"
+  short_description: "Inspect and safely edit local schedule JSON data"
+  default_prompt: "Use $schedule-workbench to inspect this workspace and safely apply a schedule change."

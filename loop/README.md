@@ -1,0 +1,190 @@
+# schedule-workbench Loop Engineering
+
+`loop/` is this project's specialized Loop Harness and the single entry point for its execution
+procedure. It instantiates the universal cycle without replacing root instructions, accepted
+contracts, code, tests, CI, or delivery evidence.
+
+Template version: `2026-07-22`  
+Initialized: `2026-07-23T04:52:48Z`
+
+## Project Snapshot
+
+- Description: A local-first project scheduling workbench for humans and AI.
+- Stack markers: Node.js, pnpm
+- Root instructions: `AGENTS.md`
+- CI targets: SKIPPED-NO-CI-TARGET
+- Issue tracker: UNRESOLVED
+- RepoWiki entry: UNRESOLVED (use loop/repowiki/README.md to initialize it)
+
+Detected source roots:
+
+- `src`
+
+Detected test roots:
+
+- `tests`
+
+This is initialization evidence, not a permanent fact source. Verify it against the repository and
+update the adapter when the project changes.
+
+## Read Order
+
+1. Read the root instructions listed above and this file.
+2. Read [contract selection](spec-flow.md).
+3. Follow `CURRENT.md` to the active PRD/spec/change contract.
+4. Read `STATE.md` and `VERIFIERS.md`.
+5. Read [Builder](agents/builder.md), [Checker](agents/checker.md), or
+   [Reviewer](agents/reviewer.md) only when performing that role.
+6. Read [Hook boundaries](hooks/README.md) when writing, committing, pushing, or configuring a host.
+7. Use [RepoWiki rules](repowiki/README.md) to create or maintain the human/agent module map.
+
+## Directory Map
+
+```text
+loop/
+  README.md          # Single mechanism entry
+  spec-flow.md       # Change classification and contract path
+  CURRENT.md         # Active pointer, frozen scope, limits, and authority
+  STATE.md           # Mutable run summary and evidence links
+  VERIFIERS.md       # Exact candidate/active verification commands
+  LESSONS.md         # Local lessons and promotion candidates
+  automation-spec.md # Time/Proactive activation contract
+  TODO.md            # Deferred harness capabilities, not an execution queue
+  agents/            # Builder, Checker, Reviewer contracts
+  hooks/             # Two external Hook surfaces and self-test
+  repowiki/          # RepoWiki structure and maintenance rules
+```
+
+Do not add `PROMPTS.md` until project-specific prompts cannot be represented by contracts, roles,
+hooks, or external skills.
+
+## Three Feedback Loops
+
+```text
+External Feedback Loop
+  -> Developer Feedback / Open Loop
+    -> Agentic Execution / Closed Loop
+```
+
+- **External Feedback** asks what is worth doing, using real users, production signals, product
+  data, operations, research, and market evidence. It may be absent from a pure build task.
+- **Developer Feedback / Open Loop** uses human context and product/engineering judgment to turn
+  evidence into an accepted contract.
+- **Agentic Execution / Closed Loop** rapidly implements and verifies one bounded unit under that
+  contract.
+
+Humans do not need to supervise every action. Their strongest contribution is context, taste,
+value judgment, authority, and risk acceptance; agents own bounded execution and evidence recovery.
+
+## No-Goal Entry
+
+When this harness is invoked without an explicit goal, automatically enter the read-only Demand
+Discovery path in [spec-flow.md](spec-flow.md). Do not stop at "provide a goal," and do not create a
+canonical PRD, spec, issue, or code change yet. Produce an evidence-backed Demand Discovery Brief,
+an explicit `no recommendation`, or bounded discovery questions. A human selects or authorizes a
+candidate before requirement alignment and contract creation begin.
+
+## Main Flow
+
+```text
+Open Loop -> Contract Gate -> Outer Goal/Loop when long-running
+          -> Closed Loop -> Goal Gate -> Commit/Deliver -> Record -> Next / Stop
+```
+
+### Open Loop
+
+Classify the change using [spec-flow.md](spec-flow.md). Discover facts, align intent, and create the
+smallest sufficient product, requirement, specification, architecture, or change contract. Do not
+turn exploration into an execution claim. When there is no explicit goal, start with Demand
+Discovery rather than change classification.
+
+### Contract Gate
+
+Enter Closed Loop only when the accepted contract identifies:
+
+- outcome, scope, non-goals, assumptions, and source of truth;
+- one bounded execution unit and objective acceptance evidence;
+- verifier commands/capabilities and evidence location;
+- RED/TDD plan for code behavior changes;
+- branch/worktree, authority, human gates, stop rules, and delivery boundary;
+- for long Goals: success predicate, independent verifier, max attempts, TTL/deadline, budget
+  policy, exhaustion outcome, and fresh-context requirement when applicable.
+
+Unresolved items remain in Open Loop. `CURRENT.md` points to the contract; it never replaces it.
+
+### Outer Goal/Loop
+
+Start one outer Goal for a long or multi-unit accepted contract using the host's equivalent
+long-running primitive. It contains multiple already-defined units; do not restart it per unit. A
+small single unit may enter Closed Loop directly. This is not a scheduler and grants no authority
+beyond the contract.
+
+### Closed Loop
+
+For a code unit, Builder must preflight and invoke the unique `tdd` method skill, obtain an
+observable RED, implement minimum GREEN, refactor only as needed, and collect evidence. Checker then
+proves whether acceptance passes; Reviewer audits whether the diff, evidence, and claim are
+trustworthy. Both are read-only and Builder cannot approve its own completion.
+
+### Goal Gate
+
+Goal Gate is the orchestrator's state decision, not a fourth agent:
+
+```text
+candidate + Checker evidence + Reviewer trust review + limits
+-> CONTINUE | SATISFIED | BLOCKED | EXHAUSTED | WAITING_HUMAN
+```
+
+Routine verifier failures return to bounded repair. A missing capability, exhausted limit,
+material direction decision, or absent authority follows the contracted outcome.
+
+## Product Re-entry
+
+When the accepted contract or milestone is complete and no next unit is already accepted, stop code
+execution and produce a Product Re-entry Review. Use accepted roadmap/PRD, delivery evidence,
+external feedback if connected, known risks, and unresolved opportunities to recommend candidates,
+or state `no recommendation` when evidence is insufficient.
+
+The agent may recommend or draft, but must not create a canonical PRD/spec, issue, PR, merge, or
+product change without new authorization. A selected new feature or major product change returns to
+Open Loop: align requirements, use `grill-me` when uncertainty remains, create a PRD through
+`to-prd` or an equivalent local draft, obtain human acceptance, create the project-selected spec,
+then pass Contract Gate. Known bug fixes and bounded optimizations may use a lightweight contract.
+
+## Human Oversight
+
+Default to **human-on-the-loop**. Inside the frozen contract, continue diagnosis, add missing RED or
+evidence, repair technical findings, rerun checks, and keep state visible.
+
+Enter **human-in-the-loop** only when value/behavior cannot be derived from accepted facts; scope or
+priority must change; architecture, public contract, data, permissions, security, cost, or external
+dependency needs a material decision; an irreversible/production action needs authority; a high
+impact incident appears; or bounded evidence-driven attempts cannot progress.
+
+## Readiness And Automation
+
+The adapter begins at **L0 Draft**. L1 is report-only, L2 allows bounded assisted writes with
+verification, and L3 allows only explicitly contracted Time/Proactive execution with proven signals,
+cursor/deduplication, least privilege, budget, circuit breaker, run history, rollback, and human
+escalation. See [automation-spec.md](automation-spec.md).
+
+A mature software loop normally combines six capabilities: trigger/triage, isolated execution when
+parallel or unattended, reusable skills, least-privilege connectors, maker/checker separation, and
+durable state outside the conversation. They are capabilities, not mandatory files; add only what
+the selected Loop shape and readiness level require.
+
+File presence is not readiness evidence. Run the bundled `audit_loop.py` after initialization and
+after material harness changes.
+
+## Facts And Learning
+
+- Behavior promise: accepted PRD/spec/change contract.
+- Runtime fact: code, tests, schema, migration, and configuration.
+- Execution pointer: `CURRENT.md`; run summary: `STATE.md`; commands: `VERIFIERS.md`.
+- Delivery proof: the artifact location selected by the active contract.
+- Module map: RepoWiki, with links back to the above facts.
+
+After a non-obvious fix or decision, use `ce-compound-lite` or an equivalent accepted method for a
+searchable solution document. Put only stable, highly compressed, frequently needed implicit
+knowledge into `AGENTS.md`, using the applicable slim/refactor process. Ordinary progress stays in
+state, contract, evidence, or solution documents.
