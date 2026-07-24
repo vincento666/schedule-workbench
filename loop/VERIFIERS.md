@@ -12,7 +12,7 @@ blocks L2 readiness.
 | ACTIVE | Loop L0 | `rtk python3 /Users/vincento/.codex/skills/universal-work-loop/scripts/audit_loop.py --project-root . --target L0` | PASS on 2026-07-23 |
 | ACTIVE | hook smoke tests | `rtk ./loop/hooks/test-hooks.sh` | PASS on 2026-07-23 |
 | ACTIVE | web typecheck | `pnpm --filter web run typecheck` | PASS on 2026-07-24 (002.1) |
-| ACTIVE | web browser tests (e2e) | `pnpm --filter web exec playwright test` | 8 tests PASS on 2026-07-24 (002.1 route smoke, 002.2 pointer move + no-op, 002.3 keyboard move, 002.4a status/hit-areas/themes/reduced-motion; requires one-time `pnpm --filter web exec playwright install chromium`) |
+| ACTIVE | web browser tests (e2e) | `pnpm --filter web exec playwright test` | 14 tests PASS on 2026-07-24 (002.1 route smoke, 002.2 pointer move + no-op, 002.3 keyboard move, 002.4a status/hit-areas/themes/reduced-motion, post-UAT matrix layout, 002.4b grid focus + axe scan + screenshots; requires one-time `pnpm --filter web exec playwright install chromium`) |
 
 ## Per-Unit Gate
 

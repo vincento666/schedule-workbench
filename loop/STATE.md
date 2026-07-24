@@ -1,17 +1,22 @@
 # Loop State
 
 project: schedule-workbench
-status: slice-002-002.4a-green
+status: slice-002-002.5-waiting-human-uat
 last_run: 2026-07-24
 attempt: 1
-checker: PASS 2026-07-24 - 002.4a web e2e (8 tests) + web typecheck + CLI regression (14 tests) + CLI typecheck all green
-reviewer: PASS 2026-07-24 - no json-files import; no persistence/undo/CRUD; no commit/push; themes/a11y within frozen scope
-evidence: specs/002-interaction-prototype/baseline.md, specs/002-interaction-prototype/tasks.md, specs/002-interaction-prototype/uat.md, and specs/001-bootstrap-foundation/product-reentry.md
-decision_needed: None for 002.4a. 002.4 split: 002.4a done; 002.4b (roving tabindex + axe + screenshots) pending. Goal Gate = CONTINUE (within 002.4).
-next_action: 002.4b: roving tabindex on gridcells + @axe-core/playwright scan + light/dark screenshots; then 002.5.
+checker: ALL GREEN 2026-07-24 - 002.5 acceptance 1-6 verified independently (e2e 14/14 twice, CLI 14/14, both typechecks, hooks, L0 audit); item 7 pending-human; SATISFIED_CANDIDATE
+reviewer: PASS 2026-07-24 - low risk, Goal trust PASS (automated claim); 5 low follow-ups recorded in tasks.md 002.5 notes
+evidence: specs/002-interaction-prototype/baseline.md, specs/002-interaction-prototype/tasks.md, specs/002-interaction-prototype/uat.md, specs/002-interaction-prototype/screenshots/, and specs/001-bootstrap-foundation/product-reentry.md
+decision_needed: Human UAT (acceptance item 7): desktop pointer, real touch, keyboard-only, drag recording, visual/feel verdict recorded in uat.md. Goal Gate = WAITING_HUMAN.
+next_action: User performs human UAT per uat.md; then record verdicts and close 002.5. Follow-up queue: turbopack.root repair before any production-build unit; STATE/VERIFIERS annotations refreshed.
 
 ## Recent Outcome
 
+- 2026-07-24: 002.4b GREEN (commit 3b49b03). Roving tabindex on gridcells (one tab stop, arrow nav
+  with edge clamp, Space grabs node in focused cell, focus follows commit), axe scan 0
+  serious/critical light+dark, deterministic light/dark screenshots. 002.5: Checker ALL GREEN
+  (independent re-runs, acceptance 1-6 mapped), Reviewer PASS low risk. Post-UAT layout fix: node
+  chips adapt to cell width (matrix-layout.spec.ts). Waiting human UAT (item 7).
 - 2026-07-24: 002.4a GREEN. Non-color status (aria-label + shape glyph), 44x44 hit areas, light/dark
   themes (next-themes + toggle + CSS vars), reduced-motion/transparency/contrast fallbacks, apple-
   design translucency (§12) + typography (§15). Checker PASS (8 e2e + typechecks + CLI 14). Reviewer

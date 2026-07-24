@@ -7,7 +7,27 @@
 | 002.2 Typed action seam and pointer move | GREEN 2026-07-24 | Typed `move_item` + `ScheduleAdapter` seam; dnd kit pointer drag (1:1, grab offset, 8px hysteresis, DragOverlay lift) + Motion spring settle; no velocity handoff. Tests: valid drag + invalid-drop no-op PASS |
 | 002.3 Keyboard-equivalent move | GREEN 2026-07-24 | Keyboard grab state + `handleNodeKeyDown` (Space grab/commit, arrows move target, Escape cancel) reusing the same `move_item` seam. Grab-mode only; roving focus deferred to 002.4b |
 | 002.4 Accessibility, themes, preference fallbacks | GREEN 2026-07-24 | 002.4a: non-color status (aria-label + shape glyph), 44x44 hit areas, light/dark themes (next-themes + toggle + CSS vars), reduced-motion/transparency/contrast fallbacks, apple-design translucency + typography. 002.4b: roving tabindex on gridcells (one tab stop, arrow nav with edge clamp, Space grabs node in focused cell, focus follows commit), @axe-core/playwright scan (0 serious/critical, light + dark), light/dark screenshots. 14 e2e + CLI 14 + typechecks PASS |
-| 002.5 Checker, Reviewer, and human UAT | NOT STARTED | Automated evidence plus separate desktop/touch/keyboard/visual UAT |
+| 002.5 Checker, Reviewer, and human UAT | Checker ALL GREEN + Reviewer PASS 2026-07-24; human UAT WAITING_HUMAN | Checker: independent re-runs, acceptance 1-6 mapped to evidence, item 7 pending-human, SATISFIED_CANDIDATE. Reviewer: PASS low risk, Goal trust PASS, 5 low follow-ups (see notes). Human UAT: record in `uat.md` |
+
+## 002.5 Checker / Reviewer Notes (2026-07-24)
+
+- Checker (independent agent, read-only): ALL GREEN for acceptance 1-6 — re-ran e2e 14/14 twice,
+  CLI 14/14, both typechecks, hook smoke, skill validate, L0 audit; verified zero `src/storage`
+  imports in `web/`; screenshots regenerate byte-identical; SATISFIED_CANDIDATE, item 7
+  pending-human.
+- Reviewer (independent agent, read-only): PASS, low risk, Goal trust PASS. Frozen scope verified
+  (no remotes, no persistence/CRUD/AI/MCP code, fixture state only in React useState).
+- Reviewer follow-ups (all low, none gating 002):
+  1. `next build` fails on multi-lockfile root inference — repair via `turbopack.root` before any
+     production-build unit (tasks.md 002.1 note corrected to scope "cosmetic" to `next dev`).
+  2. STATE/CURRENT/VERIFIERS annotations refreshed at this Record step.
+  3. No aria-live announcer for move events; inspector association is a labeled region — human UAT
+     (keyboard leg) judges whether move feedback suffices; if not, add visually-hidden
+     `aria-live="polite"` + `aria-controls` in a later slice.
+  4. Adapter contract test in the narrow sense deferred to Slice 1's real adapter (substance met
+     by e2e dispatch proofs + isolation grep).
+  5. Known edge paths for later slices: Space grabs only the first node of a multi-node cell;
+     grab state latches if focus leaves the grid mid-grab (Tab). Harmless to data; observe in UAT.
 
 ## 002.4b Notes (2026-07-24)
 
@@ -63,4 +83,7 @@
 
 - Web app isolated in `web/`; root CLI untouched. No `src/storage/json-files.ts` import.
 - Root `vitest.config.ts` scopes vitest to `tests/**`, excludes `web/**`.
-- Known deferred: Next "multiple lockfiles" turbopack warning (cosmetic).
+- Known deferred: Next "multiple lockfiles" turbopack warning — cosmetic for `next dev` only.
+  Checker 002.5 proved `pnpm --filter web run build` FAILS on it (wrong workspace root inference,
+  bogus typescript auto-install, worker exit 1). Repair: `turbopack.root` in `web/next.config.ts`,
+  due no later than the unit that activates the production-build capability.
