@@ -8,7 +8,7 @@ checker: ALL GREEN 2026-07-24 - 002.5 acceptance 1-6 verified independently (e2e
 reviewer: PASS 2026-07-24 - low risk, Goal trust PASS (automated claim); 5 low follow-ups recorded in tasks.md 002.5 notes
 evidence: specs/002-interaction-prototype/baseline.md, specs/002-interaction-prototype/tasks.md, specs/002-interaction-prototype/uat.md, specs/002-interaction-prototype/screenshots/, and specs/001-bootstrap-foundation/product-reentry.md
 decision_needed: None for 002. Human UAT PASS 2026-07-24 (all 5 legs; two corrections applied and re-verified). Goal Gate = SATISFIED. Next slice requires new human acceptance (Product Re-entry).
-next_action: Product Re-entry Review for Slice 1 candidates. Follow-up queue: turbopack.root repair (next build), aria-live move announcer, multi-node-cell keyboard cycling, grab cancel-on-blur, adapter contract test with Slice 1 real adapter.
+next_action: Awaiting human selection. Product Re-entry Review at specs/002-interaction-prototype/product-reentry.md recommends Slice 1 (本地优先核心闭环) per accepted roadmap §12. No code without new acceptance.
 
 ## Recent Outcome
 
