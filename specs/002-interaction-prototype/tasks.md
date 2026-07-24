@@ -7,7 +7,7 @@
 | 002.2 Typed action seam and pointer move | GREEN 2026-07-24 | Typed `move_item` + `ScheduleAdapter` seam; dnd kit pointer drag (1:1, grab offset, 8px hysteresis, DragOverlay lift) + Motion spring settle; no velocity handoff. Tests: valid drag + invalid-drop no-op PASS |
 | 002.3 Keyboard-equivalent move | GREEN 2026-07-24 | Keyboard grab state + `handleNodeKeyDown` (Space grab/commit, arrows move target, Escape cancel) reusing the same `move_item` seam. Grab-mode only; roving focus deferred to 002.4b |
 | 002.4 Accessibility, themes, preference fallbacks | GREEN 2026-07-24 | 002.4a: non-color status (aria-label + shape glyph), 44x44 hit areas, light/dark themes (next-themes + toggle + CSS vars), reduced-motion/transparency/contrast fallbacks, apple-design translucency + typography. 002.4b: roving tabindex on gridcells (one tab stop, arrow nav with edge clamp, Space grabs node in focused cell, focus follows commit), @axe-core/playwright scan (0 serious/critical, light + dark), light/dark screenshots. 14 e2e + CLI 14 + typechecks PASS |
-| 002.5 Checker, Reviewer, and human UAT | Checker ALL GREEN + Reviewer PASS 2026-07-24; human UAT WAITING_HUMAN | Checker: independent re-runs, acceptance 1-6 mapped to evidence, item 7 pending-human, SATISFIED_CANDIDATE. Reviewer: PASS low risk, Goal trust PASS, 5 low follow-ups (see notes). Human UAT: record in `uat.md` |
+| 002.5 Checker, Reviewer, and human UAT | GREEN 2026-07-24 | Checker ALL GREEN (acceptance 1-6); Reviewer PASS low risk; human UAT PASS all 5 legs with two applied corrections (chip overflow → cell-constrained; too narrow → 150px columns). Evidence: `uat.md`, regenerated screenshots, e2e 15/15 + CLI 14/14 + typechecks |
 
 ## 002.5 Checker / Reviewer Notes (2026-07-24)
 

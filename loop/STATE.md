@@ -1,17 +1,20 @@
 # Loop State
 
 project: schedule-workbench
-status: slice-002-002.5-waiting-human-uat
+status: slice-002-goal-satisfied
 last_run: 2026-07-24
 attempt: 1
-checker: ALL GREEN 2026-07-24 - 002.5 acceptance 1-6 verified independently (e2e 14/14 twice, CLI 14/14, both typechecks, hooks, L0 audit); item 7 pending-human; SATISFIED_CANDIDATE
+checker: ALL GREEN 2026-07-24 - 002.5 acceptance 1-6 verified independently (e2e twice, CLI 14/14, both typechecks, hooks, L0 audit); SATISFIED_CANDIDATE
 reviewer: PASS 2026-07-24 - low risk, Goal trust PASS (automated claim); 5 low follow-ups recorded in tasks.md 002.5 notes
 evidence: specs/002-interaction-prototype/baseline.md, specs/002-interaction-prototype/tasks.md, specs/002-interaction-prototype/uat.md, specs/002-interaction-prototype/screenshots/, and specs/001-bootstrap-foundation/product-reentry.md
-decision_needed: Human UAT (acceptance item 7): desktop pointer, real touch, keyboard-only, drag recording, visual/feel verdict recorded in uat.md. Goal Gate = WAITING_HUMAN.
-next_action: User performs human UAT per uat.md; then record verdicts and close 002.5. Follow-up queue: turbopack.root repair before any production-build unit; STATE/VERIFIERS annotations refreshed.
+decision_needed: None for 002. Human UAT PASS 2026-07-24 (all 5 legs; two corrections applied and re-verified). Goal Gate = SATISFIED. Next slice requires new human acceptance (Product Re-entry).
+next_action: Product Re-entry Review for Slice 1 candidates. Follow-up queue: turbopack.root repair (next build), aria-live move announcer, multi-node-cell keyboard cycling, grab cancel-on-blur, adapter contract test with Slice 1 real adapter.
 
 ## Recent Outcome
 
+- 2026-07-24: Slice 002 Goal SATISFIED. Human UAT PASS (5/5 legs). UAT corrections: chips
+  constrained to cells, then day columns widened to 150px for readable untruncated titles
+  (e2e 15/15). Commits 13f6bab, 3b49b03, f25e920 + width/records commit.
 - 2026-07-24: 002.4b GREEN (commit 3b49b03). Roving tabindex on gridcells (one tab stop, arrow nav
   with edge clamp, Space grabs node in focused cell, focus follows commit), axe scan 0
   serious/critical light+dark, deterministic light/dark screenshots. 002.5: Checker ALL GREEN

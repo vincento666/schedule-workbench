@@ -22,6 +22,22 @@ test("matrix layout: node chips stay within their day cell bounds", async ({ pag
   expect(overflows).toEqual([]);
 });
 
+test("matrix layout: fixture node titles render without truncation", async ({ page }) => {
+  await page.goto("/prototype");
+
+  const truncated = await page.evaluate(() => {
+    const bad: string[] = [];
+    document
+      .querySelectorAll('[data-testid="schedule-node"] .node-title')
+      .forEach((t) => {
+        if (t.scrollWidth > t.clientWidth + 1) bad.push(t.textContent ?? "");
+      });
+    return bad;
+  });
+
+  expect(truncated).toEqual([]);
+});
+
 test("matrix layout: day columns align across project rows", async ({ page }) => {
   await page.goto("/prototype");
 
