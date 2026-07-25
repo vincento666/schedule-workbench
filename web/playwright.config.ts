@@ -15,6 +15,10 @@ export default defineConfig({
     url: "http://localhost:3210/prototype",
     timeout: 60000,
     reuseExistingServer: !process.env.CI,
+    env: {
+      // Fix the matrix date range so existing fixture-based e2e tests stay stable.
+      SCHEDULE_WORKBENCH_TODAY: "2026-07-22",
+    },
   },
   projects: [
     {

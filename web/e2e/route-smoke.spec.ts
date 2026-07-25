@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 test("002.1 route smoke: prototype route renders the fixture matrix and inspector", async ({
   page,
 }) => {
+  await seedFixtures(page);
+  await seedFixtures(page);
   const response = await page.goto("/prototype");
   expect(response?.status()).toBeLessThan(400);
 

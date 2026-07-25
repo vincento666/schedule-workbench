@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async ({ page }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const grid = page.getByRole("grid", { name: "Schedule matrix" });
@@ -17,6 +19,7 @@ test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async 
 test("002.4b grid focus: arrow keys move cell focus and clamp at grid edges", async ({
   page,
 }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });

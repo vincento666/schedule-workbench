@@ -18,6 +18,12 @@ import {
   type Workspace,
 } from "../domain/workspace.js";
 import {
+  projectColorTokenSchema,
+  projectSchema,
+  type Project,
+  type ProjectColorToken,
+} from "../domain/project.js";
+import {
   readJson,
   readJsonDirectory,
   readJsonIfExists,
@@ -222,4 +228,55 @@ export async function setAiWritePolicy(
   });
   await writeJsonAtomic(workspacePath, updatedWorkspace);
   return updatedWorkspace;
+}
+
+const projectColors: ProjectColorToken[] = [
+  "blue",
+  "green",
+  "purple",
+  "orange",
+  "pink",
+  "teal",
+];
+
+function nextProjectColor(existing: Project[]): ProjectColorToken {
+  return projectColors[existing.length % projectColors.length] ?? "blue";
+}
+
+function slugifyTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+}
+
+export async function listProjects(root: string): Promise<Project[]> {
+  return (await readJsonDirectory(join(root, "projects"))).map((document) =>
+    projectSchema.parse(document),
+  );
+}
+
+export async function putProject(
+  root: string,
+  input: { id?: string; title: string; colorToken?: ProjectColorToken },
+): Promise<Project> {
+  const projects = await listProjects(root);
+  const id = input.id ?? slugifyTitle(input.title);
+  const existingPath = join(root, "projects", `${id}.json`);
+  const existingDocument = await readJsonIfExists(existingPath);
+  const previous = existingDocument ? projectSchema.parse(existingDocument) : undefined;
+  const timestamp = new Date().toISOString();
+  const record = projectSchema.parse({
+    schemaVersion: 1,
+    id,
+    title: input.title,
+    colorToken: input.colorToken ?? nextProjectColor(projects),
+    version: previous ? previous.version + 1 : 1,
+    createdAt: previous?.createdAt ?? timestamp,
+    updatedAt: timestamp,
+  });
+  await writeJsonAtomic(existingPath, record);
+  return record;
 }

@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 async function seriousViolations(page: import("@playwright/test").Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -11,6 +12,7 @@ async function seriousViolations(page: import("@playwright/test").Page) {
 test("002.4b a11y scan: no serious/critical violations in light or dark theme", async ({
   page,
 }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   expect(await seriousViolations(page), "light theme").toEqual([]);

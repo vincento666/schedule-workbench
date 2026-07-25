@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 // Layout invariant: node chips adapt to their day cell (truncate), never overflow it,
 // and day columns stay aligned across project rows.
 test("matrix layout: node chips stay within their day cell bounds", async ({ page }) => {
+  await seedFixtures(page);
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const overflows = await page.evaluate(() => {
@@ -23,6 +26,7 @@ test("matrix layout: node chips stay within their day cell bounds", async ({ pag
 });
 
 test("matrix layout: fixture node titles render without truncation", async ({ page }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const truncated = await page.evaluate(() => {
@@ -39,7 +43,9 @@ test("matrix layout: fixture node titles render without truncation", async ({ pa
 });
 
 test("matrix layout: day columns align across project rows", async ({ page }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
+  await expect(page.getByRole("grid", { name: "Schedule matrix" })).toBeVisible();
 
   const misaligned = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('[role="row"]')];

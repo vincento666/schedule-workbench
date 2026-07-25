@@ -4,13 +4,17 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "motion/react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import {
-  fixtureDays,
-  fixtureProjects,
   kindLabel,
   statusGlyph,
   statusLabel,
   type FixtureNode,
 } from "../fixtures";
+
+export interface ProjectView {
+  id: string;
+  title: string;
+  colorToken: string;
+}
 
 function formatDay(iso: string): string {
   const day = new Date(`${iso}T00:00:00Z`);
@@ -56,11 +60,17 @@ const arrowDelta: Record<string, [number, number]> = {
 };
 
 export function ScheduleMatrix({
+  projects,
+  days,
+  today,
   nodes,
   activeId,
   grab,
   onNodeKeyDown,
 }: {
+  projects: ProjectView[];
+  days: string[];
+  today: string;
   nodes: FixtureNode[];
   activeId: string | null;
   grab: KeyboardGrab | null;
@@ -70,8 +80,8 @@ export function ScheduleMatrix({
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
   // the first cell that contains a node.
   const [focusedCell, setFocusedCell] = useState(() => ({
-    projectId: nodes[0]?.projectId ?? fixtureProjects[0]?.id ?? "",
-    date: nodes[0]?.date ?? fixtureDays[0] ?? "",
+    projectId: nodes[0]?.projectId ?? projects[0]?.id ?? "",
+    date: nodes[0]?.date ?? days[0] ?? "",
   }));
 
   function focusCell(projectId: string, date: string) {
@@ -102,8 +112,8 @@ export function ScheduleMatrix({
     if (!delta) return;
     event.preventDefault();
     const project =
-      fixtureProjects[fixtureProjects.findIndex((p) => p.id === cell.projectId) + delta[0]];
-    const date = fixtureDays[fixtureDays.indexOf(cell.date) + delta[1]];
+      projects[projects.findIndex((p) => p.id === cell.projectId) + delta[0]];
+    const date = days[days.indexOf(cell.date) + delta[1]];
     if (!project || !date) return; // clamp at grid edges
     focusCell(project.id, date);
   }
@@ -112,22 +122,32 @@ export function ScheduleMatrix({
     <div role="grid" aria-label="Schedule matrix" className="matrix" ref={containerRef}>
       <div role="row" className="matrix-row matrix-header-row">
         <div role="columnheader" aria-label="Project" className="matrix-corner" />
-        {fixtureDays.map((day) => (
-          <div role="columnheader" key={day} data-date={day} className="matrix-day">
+        {days.map((day) => (
+          <div
+            role="columnheader"
+            key={day}
+            data-date={day}
+            className={`matrix-day ${day === today ? "matrix-day-today" : ""}`}
+          >
             <time dateTime={day}>{formatDay(day)}</time>
           </div>
         ))}
       </div>
-      {fixtureProjects.map((project) => (
+      {projects.map((project) => (
         <div role="row" key={project.id} className="matrix-row" data-project-id={project.id}>
-          <div role="rowheader" className="matrix-project">
+          <div
+            role="rowheader"
+            className="matrix-project"
+            style={{ borderLeftColor: `var(--project-${project.colorToken})` }}
+          >
             {project.title}
           </div>
-          {fixtureDays.map((day) => (
+          {days.map((day) => (
             <Cell
               key={day}
               projectId={project.id}
               date={day}
+              isToday={day === today}
               nodes={nodesFor(nodes, project.id, day)}
               activeId={activeId}
               grab={grab}
@@ -146,6 +166,7 @@ export function ScheduleMatrix({
 function Cell({
   projectId,
   date,
+  isToday,
   nodes,
   activeId,
   grab,
@@ -156,6 +177,7 @@ function Cell({
 }: {
   projectId: string;
   date: string;
+  isToday: boolean;
   nodes: FixtureNode[];
   activeId: string | null;
   grab: KeyboardGrab | null;
@@ -169,6 +191,7 @@ function Cell({
     grab?.targetProjectId === projectId && grab?.targetDate === date;
   const className = [
     "matrix-cell",
+    isToday ? "cell-today" : "",
     isOver ? "cell-over" : "",
     isKeyboardTarget ? "cell-keyboard-target" : "",
   ]

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 async function dragTo(page: import("@playwright/test").Page, fromBox: { x: number; y: number; width: number; height: number }, toBox: { x: number; y: number; width: number; height: number }) {
   await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
@@ -10,6 +11,7 @@ async function dragTo(page: import("@playwright/test").Page, fromBox: { x: numbe
 test("002.2 pointer move: dragging a node to a valid cell moves it via the move_item seam", async ({
   page,
 }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const node = page.getByTestId("schedule-node").filter({ hasText: "Design review" });
@@ -17,6 +19,9 @@ test("002.2 pointer move: dragging a node to a valid cell moves it via the move_
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
   const targetCell = betaRow.locator('[role="gridcell"][data-date="2026-07-24"]');
 
+  // State loads async via /api/state — wait for layout before measuring boxes.
+  await expect(node).toBeVisible();
+  await expect(targetCell).toBeVisible();
   const nodeBox = await node.boundingBox();
   const cellBox = await targetCell.boundingBox();
   if (!nodeBox || !cellBox) throw new Error("node or target cell not found");
@@ -34,6 +39,7 @@ test("002.2 pointer move: dragging a node to a valid cell moves it via the move_
 });
 
 test("002.2 pointer move: dropping a node outside the matrix is a no-op", async ({ page }) => {
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const node = page.getByTestId("schedule-node").filter({ hasText: "Design review" });

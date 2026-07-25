@@ -12,26 +12,79 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import type { Project, ScheduleItem } from "@schedule-workbench/core";
 import { Inspector } from "../components/inspector";
-import { ScheduleMatrix, type KeyboardGrab } from "../components/schedule-matrix";
+import { ScheduleMatrix, type KeyboardGrab, type ProjectView } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
 import type { MoveItemInput, ScheduleAdapter } from "../actions";
-import {
-  fixtureDays,
-  fixtureNodes,
-  fixtureProjects,
-  kindLabel,
-  statusGlyph,
-  statusLabel,
-  type FixtureNode,
-} from "../fixtures";
+import { kindLabel, statusGlyph, statusLabel, type FixtureNode } from "../fixtures";
+
+interface StateSnapshot {
+  workspace: { name: string };
+  today: string;
+  rangeStart: string;
+  rangeEnd: string;
+  projects: Project[];
+  items: ScheduleItem[];
+}
+
+function generateDays(start: string, end: string): string[] {
+  const days: string[] = [];
+  const current = new Date(`${start}T00:00:00Z`);
+  const last = new Date(`${end}T00:00:00Z`);
+  while (current.getTime() <= last.getTime()) {
+    days.push(current.toISOString().slice(0, 10));
+    current.setUTCDate(current.getUTCDate() + 1);
+  }
+  return days;
+}
+
+function itemToNode(item: ScheduleItem): FixtureNode {
+  return {
+    id: item.id,
+    projectId: item.projectId ?? "",
+    title: item.title,
+    kind: item.kind,
+    status: item.status,
+    date: item.plainDate ?? "",
+  };
+}
 
 export function PrototypeWorkspace() {
-  const [nodes, setNodes] = useState<FixtureNode[]>(fixtureNodes);
+  const [state, setState] = useState<StateSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Nodes are kept in client state so pointer/keyboard moves update the UI immediately.
+  // Persistence is implemented in later units by calling the mutation API.
+  const [nodes, setNodes] = useState<FixtureNode[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [movedNodeId, setMovedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/state")
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await res.text());
+        return res.json() as Promise<StateSnapshot>;
+      })
+      .then((snapshot) => {
+        if (cancelled) return;
+        setState(snapshot);
+        setNodes(snapshot.items.map(itemToNode));
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "failed to load workspace");
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
@@ -57,21 +110,20 @@ export function PrototypeWorkspace() {
   );
 
   const collisionDetection: CollisionDetection = (args) => {
-    const candidates = rectIntersection(args);
+    // A drop only counts when the pointer is inside the matrix's visible
+    // viewport. Clipped overflow cells can extend under adjacent panels and
+    // must never receive a drop.
     const view = document
       .querySelector('[role="grid"][aria-label="Schedule matrix"]')
       ?.getBoundingClientRect();
-    if (!view) return candidates;
-    return candidates.filter(({ id }) => {
-      const rect = args.droppableRects.get(id);
-      if (!rect) return false;
-      return (
-        rect.left < view.right &&
-        rect.right > view.left &&
-        rect.top < view.bottom &&
-        rect.bottom > view.top
-      );
-    });
+    const pointer = args.pointerCoordinates;
+    if (!view || !pointer) return rectIntersection(args);
+    const inside =
+      pointer.x >= view.left &&
+      pointer.x <= view.right &&
+      pointer.y >= view.top &&
+      pointer.y <= view.bottom;
+    return inside ? rectIntersection(args) : [];
   };
 
   const activeNode = activeId ? (nodes.find((n) => n.id === activeId) ?? null) : null;
@@ -116,30 +168,33 @@ export function PrototypeWorkspace() {
       return;
     }
     if (!grab || grab.nodeId !== node.id) return;
-    const projIdx = fixtureProjects.findIndex((p) => p.id === grab.targetProjectId);
-    const dayIdx = fixtureDays.indexOf(grab.targetDate);
+    if (!state) return;
+    const projects = state.projects;
+    const days = generateDays(state.rangeStart, state.rangeEnd);
+    const projIdx = projects.findIndex((p) => p.id === grab.targetProjectId);
+    const dayIdx = days.indexOf(grab.targetDate);
     switch (event.key) {
       case "ArrowUp": {
         event.preventDefault();
-        const next = fixtureProjects[projIdx - 1];
+        const next = projects[projIdx - 1];
         if (next) setGrab({ ...grab, targetProjectId: next.id });
         break;
       }
       case "ArrowDown": {
         event.preventDefault();
-        const next = fixtureProjects[projIdx + 1];
+        const next = projects[projIdx + 1];
         if (next) setGrab({ ...grab, targetProjectId: next.id });
         break;
       }
       case "ArrowLeft": {
         event.preventDefault();
-        const next = fixtureDays[dayIdx - 1];
+        const next = days[dayIdx - 1];
         if (next) setGrab({ ...grab, targetDate: next });
         break;
       }
       case "ArrowRight": {
         event.preventDefault();
-        const next = fixtureDays[dayIdx + 1];
+        const next = days[dayIdx + 1];
         if (next) setGrab({ ...grab, targetDate: next });
         break;
       }
@@ -151,11 +206,38 @@ export function PrototypeWorkspace() {
     }
   }
 
+  if (loading) {
+    return (
+      <main className="prototype">
+        <div className="loading">Loading workspace…</div>
+      </main>
+    );
+  }
+
+  if (error || !state) {
+    return (
+      <main className="prototype">
+        <div className="error">{error ?? "Unable to load workspace"}</div>
+      </main>
+    );
+  }
+
+  const days = generateDays(state.rangeStart, state.rangeEnd);
+  const projects: ProjectView[] = state.projects.map((p) => ({
+    id: p.id,
+    title: p.title,
+    colorToken: p.colorToken,
+  }));
+  const isEmpty = projects.length === 0;
+
   return (
     <DndContext
       id="prototype-dnd"
       sensors={sensors}
       collisionDetection={collisionDetection}
+      // Auto-scroll shifts cells under a stationary pointer and makes drops
+      // land on the wrong date; disabled until drag-scroll UX is designed.
+      autoScroll={false}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
@@ -164,12 +246,33 @@ export function PrototypeWorkspace() {
         <header className="toolbar">
           <ThemeToggle />
         </header>
-        <ScheduleMatrix
-          nodes={nodes}
-          activeId={activeId}
-          grab={grab}
-          onNodeKeyDown={handleNodeKeyDown}
-        />
+        {isEmpty ? (
+          <div className="empty-matrix">
+            <ScheduleMatrix
+              projects={projects}
+              days={days}
+              today={state.today}
+              nodes={nodes}
+              activeId={activeId}
+              grab={grab}
+              onNodeKeyDown={handleNodeKeyDown}
+            />
+            <div className="empty-state-overlay">
+              <h2>No projects yet</h2>
+              <p>Click “New project” in the toolbar to start scheduling.</p>
+            </div>
+          </div>
+        ) : (
+          <ScheduleMatrix
+            projects={projects}
+            days={days}
+            today={state.today}
+            nodes={nodes}
+            activeId={activeId}
+            grab={grab}
+            onNodeKeyDown={handleNodeKeyDown}
+          />
+        )}
         <Inspector node={movedNode} />
       </main>
       <DragOverlay dropAnimation={null}>

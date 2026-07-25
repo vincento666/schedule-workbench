@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "pnpm --filter @schedule-workbench/core run build",
     "dev": "next dev -p 3210",
+    "prebuild": "pnpm --filter @schedule-workbench/core run build",
     "build": "next build",
     "start": "next start -p 3210",
     "test:e2e": "playwright test",
+    "pretypecheck": "pnpm --filter @schedule-workbench/core run build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

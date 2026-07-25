@@ -19,6 +19,14 @@
   --node-time-block: #cdeecd;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   --blur: 20px;
+
+  /* Project palette */
+  --project-blue: #6ea8ff;
+  --project-green: #8fd19e;
+  --project-purple: #c8a8ff;
+  --project-orange: #ffb366;
+  --project-pink: #ff9ecf;
+  --project-teal: #6ec3c7;
 }
 
 .dark {
@@ -35,6 +43,13 @@
   --node-task: #1e2a4a;
   --node-time-block: #1e3a2a;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --project-blue: #4a7fd4;
+  --project-green: #5e9e6e;
+  --project-purple: #9b7fd4;
+  --project-orange: #cc8540;
+  --project-pink: #cc6e9c;
+  --project-teal: #4a9fa3;
 }
 
 html,
@@ -53,6 +68,50 @@ body {
   gap: 16px;
   padding: 16px;
   min-height: 100vh;
+}
+
+.loading,
+.error,
+.empty-state {
+  grid-column: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.empty-matrix {
+  grid-column: 1 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.empty-state-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-state-overlay h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.empty-state-overlay p {
+  margin: 0;
+  font-size: 13px;
 }
 
 .toolbar {
@@ -92,6 +151,11 @@ body {
   padding: 8px;
 }
 
+.matrix-project {
+  border-left: 4px solid var(--project-color, transparent);
+  padding-left: 12px;
+}
+
 .matrix-day {
   padding: 8px;
   font-variant-numeric: tabular-nums;
@@ -101,12 +165,22 @@ body {
   border-right: 1px solid var(--border);
 }
 
+.matrix-day-today {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, var(--day-bg));
+  font-weight: 600;
+}
+
 .matrix-cell {
   padding: 6px;
   min-height: 64px;
   border-right: 1px solid var(--cell-border);
   border-top: 1px solid var(--cell-border);
   transition: background 120ms ease-out, outline-color 120ms ease-out;
+}
+
+.cell-today {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .cell-over {

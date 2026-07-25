@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
 
 test("002.3 keyboard move: Space + arrows move a node via the same move_item seam", async ({
   page,
 }) => {
+  await seedFixtures(page);
+  await seedFixtures(page);
   await page.goto("/prototype");
 
   const betaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Beta" }) });
