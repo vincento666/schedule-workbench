@@ -2,7 +2,7 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "motion/react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   kindLabel,
   statusGlyph,
@@ -75,6 +75,7 @@ export function ScheduleMatrix({
   grab,
   onNodeKeyDown,
   onCellCreate,
+  onDeleteNode,
 }: {
   projects: ProjectView[];
   days: string[];
@@ -84,6 +85,7 @@ export function ScheduleMatrix({
   grab: KeyboardGrab | null;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onCellCreate: (request: CreateCellRequest) => void;
+  onDeleteNode: (nodeId: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
@@ -165,6 +167,7 @@ export function ScheduleMatrix({
               onCellKeyDown={handleCellKeyDown}
               onNodeKeyDown={onNodeKeyDown}
               onCellCreate={onCellCreate}
+              onDeleteNode={onDeleteNode}
             />
           ))}
         </div>
@@ -185,6 +188,7 @@ function Cell({
   onCellKeyDown,
   onNodeKeyDown,
   onCellCreate,
+  onDeleteNode,
 }: {
   projectId: string;
   date: string;
@@ -197,6 +201,7 @@ function Cell({
   onCellKeyDown: (cell: CellContext, event: KeyboardEvent<HTMLDivElement>) => void;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onCellCreate: (request: CreateCellRequest) => void;
+  onDeleteNode: (nodeId: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -250,6 +255,7 @@ function Cell({
           active={node.id === activeId}
           grabbed={grab?.nodeId === node.id}
           onNodeKeyDown={onNodeKeyDown}
+          onDeleteNode={onDeleteNode}
         />
       ))}
     </div>
@@ -261,20 +267,52 @@ function MatrixNode({
   active,
   grabbed,
   onNodeKeyDown,
+  onDeleteNode,
 }: {
   node: FixtureNode;
   active: boolean;
   grabbed: boolean;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
+  onDeleteNode: (nodeId: string) => void;
 }) {
   const reduce = useReducedMotion();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: node.id });
+  const [confirming, setConfirming] = useState(false);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Inline-confirm lifecycle: Escape or a pointer down outside the confirm
+  // button cancels the pending delete.
+  useEffect(() => {
+    if (!confirming) return;
+    function onDocPointerDown(event: PointerEvent) {
+      if (
+        deleteButtonRef.current &&
+        !deleteButtonRef.current.contains(event.target as Node)
+      ) {
+        setConfirming(false);
+      }
+    }
+    function onDocKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setConfirming(false);
+      }
+    }
+    document.addEventListener("pointerdown", onDocPointerDown, true);
+    document.addEventListener("keydown", onDocKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDocPointerDown, true);
+      document.removeEventListener("keydown", onDocKeyDown, true);
+    };
+  }, [confirming]);
+
   const className = [
     "node",
     `node-${node.kind}`,
     `node-${node.status}`,
     active ? "node-dimmed" : "",
     grabbed ? "node-keyboard-grab" : "",
+    confirming ? "node-confirming" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -293,6 +331,30 @@ function MatrixNode({
       aria-label={nodeAccessibleName(node)}
       title={node.title}
     >
+      {confirming ? (
+        <button
+          ref={deleteButtonRef}
+          type="button"
+          className="node-delete node-delete-confirm"
+          aria-label={`Confirm delete ${node.title}`}
+          tabIndex={-1}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onDeleteNode(node.id)}
+        >
+          Delete?
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="node-delete"
+          aria-label={`Delete ${node.title}`}
+          tabIndex={-1}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setConfirming(true)}
+        >
+          ×
+        </button>
+      )}
       <NodeBody node={node} />
     </motion.div>
   );

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 import { auditEventSchema } from "../domain/audit.js";
@@ -261,6 +262,18 @@ export async function listProjects(root: string): Promise<Project[]> {
 export async function getItem(root: string, id: string): Promise<ScheduleItem | null> {
   const document = await readJsonIfExists(join(root, "items", `${id}.json`));
   return document ? itemSchema.parse(document) : null;
+}
+
+export async function deleteItem(root: string, id: string): Promise<boolean> {
+  try {
+    await unlink(join(root, "items", `${id}.json`));
+    return true;
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
 }
 
 export async function putProject(

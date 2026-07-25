@@ -289,6 +289,15 @@ export function PrototypeWorkspace() {
     return null;
   }
 
+  function deleteNode(nodeId: string): void {
+    // Optimistic removal; restore on failure.
+    const before = nodesRef.current;
+    setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+    void fetch(`/api/items/${nodeId}`, { method: "DELETE" }).then((res) => {
+      if (!res.ok) setNodes(before);
+    });
+  }
+
   return (
     <DndContext
       id="prototype-dnd"
@@ -331,6 +340,7 @@ export function PrototypeWorkspace() {
               grab={grab}
               onNodeKeyDown={handleNodeKeyDown}
               onCellCreate={setCreateRequest}
+              onDeleteNode={deleteNode}
             />
             <div className="empty-state-overlay">
               <h2>No projects yet</h2>
@@ -347,6 +357,7 @@ export function PrototypeWorkspace() {
             grab={grab}
             onNodeKeyDown={handleNodeKeyDown}
             onCellCreate={setCreateRequest}
+            onDeleteNode={deleteNode}
           />
         )}
         <Inspector node={movedNode} />

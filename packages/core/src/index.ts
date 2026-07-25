@@ -6,6 +6,7 @@ export * from "./domain/audit.js";
 export {
   putItem,
   getItem,
+  deleteItem,
   listItems,
   listProjects,
   putProject,

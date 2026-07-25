@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getItem, putItem } from "@schedule-workbench/core";
+import { deleteItem, getItem, putItem } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
 
 export async function PUT(
@@ -33,4 +33,16 @@ export async function PUT(
     status: existing.status,
   });
   return NextResponse.json({ item: result.record });
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const deleted = await deleteItem(getWorkspaceRoot(), id);
+  if (!deleted) {
+    return NextResponse.json({ error: "item not found" }, { status: 404 });
+  }
+  return new NextResponse(null, { status: 204 });
 }
