@@ -55,6 +55,7 @@ export function Popover({
       className="popover"
       style={{ top, left, width }}
     >
+      <span className="popover-caret" aria-hidden="true" />
       {children}
     </div>
   );

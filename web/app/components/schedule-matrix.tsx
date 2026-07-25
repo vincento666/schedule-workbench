@@ -81,6 +81,8 @@ export function ScheduleMatrix({
   onNodeKeyDown,
   onCellCreate,
   onDeleteNode,
+  onSelectNode,
+  selectedNodeId,
 }: {
   projects: ProjectView[];
   days: string[];
@@ -91,6 +93,8 @@ export function ScheduleMatrix({
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
+  onSelectNode: (nodeId: string) => void;
+  selectedNodeId: string | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
@@ -193,6 +197,8 @@ export function ScheduleMatrix({
               onNodeKeyDown={onNodeKeyDown}
               onCellCreate={onCellCreate}
               onDeleteNode={onDeleteNode}
+              onSelectNode={onSelectNode}
+              selectedNodeId={selectedNodeId}
             />
           ))}
         </div>
@@ -217,6 +223,8 @@ function Cell({
   onNodeKeyDown,
   onCellCreate,
   onDeleteNode,
+  onSelectNode,
+  selectedNodeId,
 }: {
   projectId: string;
   date: string;
@@ -232,6 +240,8 @@ function Cell({
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
+  onSelectNode: (nodeId: string) => void;
+  selectedNodeId: string | null;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -268,7 +278,12 @@ function Cell({
       data-date={date}
       className={className}
       tabIndex={focused ? 0 : -1}
-      onFocus={onFocusCell}
+      onFocus={() => {
+        onFocusCell();
+        // Inspector follows focus: a cell with a node selects its first node.
+        const first = nodes[0];
+        if (first) onSelectNode(first.id);
+      }}
       onClick={fireCreate}
       onDoubleClick={fireCreate}
       onKeyDown={(e) => {
@@ -295,8 +310,10 @@ function Cell({
           node={node}
           active={node.id === activeId}
           grabbed={grab?.nodeId === node.id}
+          selected={node.id === selectedNodeId}
           onNodeKeyDown={onNodeKeyDown}
           onDeleteNode={onDeleteNode}
+          onSelectNode={onSelectNode}
         />
       ))}
     </div>
@@ -307,14 +324,18 @@ function MatrixNode({
   node,
   active,
   grabbed,
+  selected,
   onNodeKeyDown,
   onDeleteNode,
+  onSelectNode,
 }: {
   node: FixtureNode;
   active: boolean;
   grabbed: boolean;
+  selected: boolean;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onDeleteNode: (nodeId: string) => void;
+  onSelectNode: (nodeId: string) => void;
 }) {
   const reduce = useReducedMotion();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: node.id });
@@ -353,6 +374,7 @@ function MatrixNode({
     `node-${node.status}`,
     active ? "node-dimmed" : "",
     grabbed ? "node-keyboard-grab" : "",
+    selected ? "node-selected" : "",
     confirming ? "node-confirming" : "",
   ]
     .filter(Boolean)
@@ -365,6 +387,7 @@ function MatrixNode({
       className={className}
       transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.4 }}
       onKeyDown={(e) => onNodeKeyDown(node, e)}
+      onClick={() => onSelectNode(node.id)}
       {...listeners}
       {...attributes}
       // The gridcell owns the roving tab stop; the node is operated via its cell.

@@ -68,7 +68,7 @@ export function PrototypeWorkspace() {
   // immediately; every mutation also persists through the mutation API.
   const [nodes, setNodes] = useState<FixtureNode[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [movedNodeId, setMovedNodeId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [newProjectAnchor, setNewProjectAnchor] = useState<AnchorRect | null>(null);
   const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
@@ -162,6 +162,7 @@ export function PrototypeWorkspace() {
     }
     if (entry.type === "create") {
       setNodes((prev) => prev.filter((n) => n.id !== entry.itemId));
+      setSelectedNodeId((prev) => (prev === entry.itemId ? null : prev));
       void adapter.deleteNode(entry.itemId);
       showNotice("Undid create");
       return;
@@ -169,6 +170,7 @@ export function PrototypeWorkspace() {
     // entry.type === "delete": restore the original record (same id).
     const restored = entry.node;
     setNodes((prev) => [...prev, restored]);
+    setSelectedNodeId(restored.id);
     void adapter.createNode({
       id: restored.id,
       projectId: restored.projectId,
@@ -216,7 +218,7 @@ export function PrototypeWorkspace() {
   };
 
   const activeNode = activeId ? (nodes.find((n) => n.id === activeId) ?? null) : null;
-  const movedNode = movedNodeId ? (nodes.find((n) => n.id === movedNodeId) ?? null) : null;
+  const selectedNode = selectedNodeId ? (nodes.find((n) => n.id === selectedNodeId) ?? null) : null;
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(String(event.active.id));
@@ -229,7 +231,7 @@ export function PrototypeWorkspace() {
     const [targetProjectId, targetDate] = String(over.id).split(":");
     if (!targetProjectId || !targetDate) return;
     const result = applyMove(String(active.id), targetProjectId, targetDate, true);
-    if (result.ok) setMovedNodeId(String(active.id));
+    if (result.ok) setSelectedNodeId(String(active.id));
   }
 
   function handleDragCancel(_: DragCancelEvent) {
@@ -241,7 +243,7 @@ export function PrototypeWorkspace() {
       event.preventDefault();
       if (grab && grab.nodeId === node.id) {
         const result = applyMove(grab.nodeId, grab.targetProjectId, grab.targetDate, true);
-        if (result.ok) setMovedNodeId(grab.nodeId);
+        if (result.ok) setSelectedNodeId(grab.nodeId);
         setGrab(null);
       } else if (!grab) {
         setGrab({ nodeId: node.id, targetProjectId: node.projectId, targetDate: node.date });
@@ -327,6 +329,7 @@ export function PrototypeWorkspace() {
     });
     if (!result.ok) return result.error;
     setNodes((prev) => [...prev, itemToNode(result.item)]);
+    setSelectedNodeId(result.item.id);
     pushUndo({ type: "create", itemId: result.item.id });
     return null;
   }
@@ -337,6 +340,7 @@ export function PrototypeWorkspace() {
     if (!node) return;
     const before = nodesRef.current;
     setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+    setSelectedNodeId((prev) => (prev === nodeId ? null : prev));
     pushUndo({ type: "delete", node });
     void adapter.deleteNode(nodeId).then((ok) => {
       if (!ok) setNodes(before);
@@ -468,6 +472,8 @@ export function PrototypeWorkspace() {
               onNodeKeyDown={handleNodeKeyDown}
               onCellCreate={setCreateRequest}
               onDeleteNode={deleteNode}
+              onSelectNode={setSelectedNodeId}
+              selectedNodeId={selectedNodeId}
             />
             <div className="empty-state-overlay">
               <h2>No projects yet</h2>
@@ -485,9 +491,11 @@ export function PrototypeWorkspace() {
             onNodeKeyDown={handleNodeKeyDown}
             onCellCreate={setCreateRequest}
             onDeleteNode={deleteNode}
+            onSelectNode={setSelectedNodeId}
+            selectedNodeId={selectedNodeId}
           />
         )}
-        <Inspector node={movedNode} projects={projectViews} notice={notice} />
+        <Inspector node={selectedNode} projects={projectViews} notice={notice} />
         {newProjectAnchor ? (
           <NewProjectPopover
             anchor={newProjectAnchor}
