@@ -68,3 +68,43 @@ test("003.4 create node: kind defaults to task", async ({ page }) => {
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute("aria-label", /task/i);
 });
+
+test("create node: an occupied cell accepts another node via Enter", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
+  await expect(cell.getByTestId("schedule-node")).toHaveCount(1);
+
+  await cell.focus();
+  await page.keyboard.press("Enter");
+  const popover = page.getByRole("dialog", { name: "New node" });
+  await expect(popover).toBeVisible();
+  await popover.getByLabel("Title").fill("Follow-up");
+  await page.keyboard.press("Enter");
+
+  await expect(cell.getByTestId("schedule-node")).toHaveCount(2);
+});
+
+test("create node: nodes render in arrival order within a cell", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  // Keyboard-move "Design review" from Alpha/7-22 into Beta/7-23, which already
+  // contains "User interviews".
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const betaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Beta" }) });
+  const targetCell = betaRow.locator('[role="gridcell"][data-date="2026-07-23"]');
+
+  await alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]').focus();
+  await page.keyboard.press("Space"); // grab
+  await page.keyboard.press("ArrowDown"); // Alpha -> Beta
+  await page.keyboard.press("ArrowRight"); // 7-22 -> 7-23
+  await page.keyboard.press("Space"); // commit
+
+  await expect(targetCell.getByTestId("schedule-node")).toHaveCount(2);
+  // Arrival order: the node that was there first stays first, the mover appends.
+  await expect(targetCell.getByTestId("schedule-node").first()).toContainText("User interviews");
+  await expect(targetCell.getByTestId("schedule-node").last()).toContainText("Design review");
+});

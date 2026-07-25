@@ -259,7 +259,7 @@ function Cell({
 
   function fireCreate() {
     const el = elementRef.current;
-    if (!el || nodes.length > 0 || grab) return;
+    if (!el || grab) return;
     const rect = el.getBoundingClientRect();
     onCellCreate({
       projectId,
@@ -284,10 +284,16 @@ function Cell({
         const first = nodes[0];
         if (first) onSelectNode(first.id);
       }}
-      onClick={fireCreate}
-      onDoubleClick={fireCreate}
+      onClick={(e) => {
+        // Only clicks on the cell's own surface (padding, hint, "+") create;
+        // clicks on a chip select it instead.
+        if (e.target === e.currentTarget) fireCreate();
+      }}
+      onDoubleClick={(e) => {
+        if (e.target === e.currentTarget) fireCreate();
+      }}
       onKeyDown={(e) => {
-        if (!grab && e.key === "Enter" && nodes.length === 0) {
+        if (!grab && e.key === "Enter") {
           e.preventDefault();
           fireCreate();
           return;
@@ -295,15 +301,13 @@ function Cell({
         onCellKeyDown({ projectId, date, nodes }, e);
       }}
     >
-      {nodes.length === 0 ? (
-        showCreateHint ? (
-          <span className="cell-create-hint">+ New node</span>
-        ) : (
-          <span className="cell-plus" aria-hidden="true">
-            +
-          </span>
-        )
-      ) : null}
+      {nodes.length === 0 && showCreateHint ? (
+        <span className="cell-create-hint">+ New node</span>
+      ) : (
+        <span className="cell-plus" aria-hidden="true">
+          +
+        </span>
+      )}
       {nodes.map((node) => (
         <MatrixNode
           key={node.id}

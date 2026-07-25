@@ -127,21 +127,18 @@ export function PrototypeWorkspace() {
   ): MoveItemResult {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
-    // Optimistic local update; the adapter persists and failure reverts.
-    setNodes((prev) =>
-      prev.map((n) =>
-        n.id === itemId ? { ...n, projectId: targetProjectId, date: targetDate } : n,
-      ),
-    );
+    // Optimistic local update; the node moves to the end of the array so cells
+    // render nodes in arrival order. The adapter persists; failure reverts.
+    const before = nodesRef.current;
+    setNodes((prev) => [
+      ...prev.filter((n) => n.id !== itemId),
+      { ...node, projectId: targetProjectId, date: targetDate },
+    ]);
     void adapter
       .moveItem({ itemId, targetProjectId, targetDate })
       .then((result) => {
         if (!result.ok) {
-          setNodes((prev) =>
-            prev.map((n) =>
-              n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
-            ),
-          );
+          setNodes(before);
         }
       });
     if (recordUndo) {
