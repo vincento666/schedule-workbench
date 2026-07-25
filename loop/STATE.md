@@ -1,20 +1,22 @@
 # Loop State
 
 project: schedule-workbench
-status: slice-003-waiting-human-acceptance
+status: slice-003-waiting-human-uat
 last_run: 2026-07-25
 attempt: 1
-checker: N/A - contract not yet accepted
-reviewer: N/A - contract not yet accepted
+checker: ALL GREEN 2026-07-25 - 003.9 acceptance 1-10 verified independently (e2e 31/31 at the time, CLI 15/15, typechecks, hooks, L0); frozen scope + storage boundary held; item 11 pending-human
+reviewer: PASS 2026-07-25 (incremental) - initial BLOCK on [id] path traversal; repairs 01a7411 (id validation + test-endpoint guard) and fd487b0 (full ScheduleAdapter seam) verified; Goal trust PASS, low risk
 evidence: specs/003-local-first-core/spec.md, specs/003-local-first-core/tasks.md, specs/003-local-first-core/uat.md
-decision_needed: Human acceptance of Slice 1 (003) contract before implementation starts.
-next_action: Review and accept/reject `specs/003-local-first-core/spec.md`; then pass Contract Gate.
+decision_needed: Human UAT (acceptance item 11) against http://localhost:3210/prototype. Goal Gate = WAITING_HUMAN.
+next_action: User performs human UAT; record in specs/003-local-first-core/uat.md; then close 003 and run Product Re-entry for Slice 2 candidates.
 
 ## Recent Outcome
 
-- 2026-07-24: Slice 002 Goal SATISFIED. Human UAT PASS (5/5 legs). UAT corrections: chips
-  constrained to cells, then day columns widened to 150px for readable untruncated titles
-  (e2e 15/15). Commits 13f6bab, 3b49b03, f25e920 + width/records commit.
+- 2026-07-25: 003.1-003.8 GREEN (core package, workspace auto-init, create project/node, delete,
+  undo, refresh recovery, import/export). 003.9: Checker ALL GREEN (1-10); Reviewer BLOCK → bounded
+  repair (id traversal validation, test-endpoint env guard, full async ScheduleAdapter seam per
+  human decision) → incremental Reviewer PASS, Goal trust PASS. Waiting human UAT (item 11).
+- 2026-07-25: Slice 1 (003) contract accepted by human; loop pointers updated.
 - 2026-07-24: 002.4b GREEN (commit 3b49b03). Roving tabindex on gridcells (one tab stop, arrow nav
   with edge clamp, Space grabs node in focused cell, focus follows commit), axe scan 0
   serious/critical light+dark, deterministic light/dark screenshots. 002.5: Checker ALL GREEN
