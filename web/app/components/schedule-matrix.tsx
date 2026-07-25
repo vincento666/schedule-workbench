@@ -9,11 +9,18 @@ import {
   statusLabel,
   type FixtureNode,
 } from "../fixtures";
+import type { AnchorRect } from "./popover";
 
 export interface ProjectView {
   id: string;
   title: string;
   colorToken: string;
+}
+
+export interface CreateCellRequest {
+  projectId: string;
+  date: string;
+  anchor: AnchorRect;
 }
 
 function formatDay(iso: string): string {
@@ -67,6 +74,7 @@ export function ScheduleMatrix({
   activeId,
   grab,
   onNodeKeyDown,
+  onCellCreate,
 }: {
   projects: ProjectView[];
   days: string[];
@@ -75,6 +83,7 @@ export function ScheduleMatrix({
   activeId: string | null;
   grab: KeyboardGrab | null;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
+  onCellCreate: (request: CreateCellRequest) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
@@ -155,6 +164,7 @@ export function ScheduleMatrix({
               onFocusCell={() => setFocusedCell({ projectId: project.id, date: day })}
               onCellKeyDown={handleCellKeyDown}
               onNodeKeyDown={onNodeKeyDown}
+              onCellCreate={onCellCreate}
             />
           ))}
         </div>
@@ -174,6 +184,7 @@ function Cell({
   onFocusCell,
   onCellKeyDown,
   onNodeKeyDown,
+  onCellCreate,
 }: {
   projectId: string;
   date: string;
@@ -185,8 +196,10 @@ function Cell({
   onFocusCell: () => void;
   onCellKeyDown: (cell: CellContext, event: KeyboardEvent<HTMLDivElement>) => void;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
+  onCellCreate: (request: CreateCellRequest) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
+  const elementRef = useRef<HTMLDivElement | null>(null);
   const isKeyboardTarget =
     grab?.targetProjectId === projectId && grab?.targetDate === date;
   const className = [
@@ -197,15 +210,38 @@ function Cell({
   ]
     .filter(Boolean)
     .join(" ");
+
+  function fireCreate() {
+    const el = elementRef.current;
+    if (!el || nodes.length > 0 || grab) return;
+    const rect = el.getBoundingClientRect();
+    onCellCreate({
+      projectId,
+      date,
+      anchor: { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom },
+    });
+  }
+
   return (
     <div
-      ref={setNodeRef}
+      ref={(el) => {
+        elementRef.current = el;
+        setNodeRef(el);
+      }}
       role="gridcell"
       data-date={date}
       className={className}
       tabIndex={focused ? 0 : -1}
       onFocus={onFocusCell}
-      onKeyDown={(e) => onCellKeyDown({ projectId, date, nodes }, e)}
+      onDoubleClick={fireCreate}
+      onKeyDown={(e) => {
+        if (!grab && e.key === "Enter" && nodes.length === 0) {
+          e.preventDefault();
+          fireCreate();
+          return;
+        }
+        onCellKeyDown({ projectId, date, nodes }, e);
+      }}
     >
       {nodes.map((node) => (
         <MatrixNode

@@ -15,9 +15,15 @@ import {
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Project, ScheduleItem } from "@schedule-workbench/core";
 import { Inspector } from "../components/inspector";
+import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import type { AnchorRect } from "../components/popover";
-import { ScheduleMatrix, type KeyboardGrab, type ProjectView } from "../components/schedule-matrix";
+import {
+  ScheduleMatrix,
+  type CreateCellRequest,
+  type KeyboardGrab,
+  type ProjectView,
+} from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
 import type { MoveItemInput, ScheduleAdapter } from "../actions";
 import { kindLabel, statusGlyph, statusLabel, type FixtureNode } from "../fixtures";
@@ -66,6 +72,7 @@ export function PrototypeWorkspace() {
   const [movedNodeId, setMovedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [newProjectAnchor, setNewProjectAnchor] = useState<AnchorRect | null>(null);
+  const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,13 +104,27 @@ export function PrototypeWorkspace() {
   const adapter: ScheduleAdapter = useMemo(
     () => ({
       moveItem({ itemId, targetProjectId, targetDate }: MoveItemInput) {
-        const exists = nodesRef.current.some((n) => n.id === itemId);
-        if (!exists) return { ok: false, reason: "not_found" };
+        const node = nodesRef.current.find((n) => n.id === itemId);
+        if (!node) return { ok: false, reason: "not_found" };
+        // Optimistic local update; persist async and revert on failure.
         setNodes((prev) =>
           prev.map((n) =>
             n.id === itemId ? { ...n, projectId: targetProjectId, date: targetDate } : n,
           ),
         );
+        void fetch(`/api/items/${itemId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectId: targetProjectId, plainDate: targetDate }),
+        }).then((res) => {
+          if (!res.ok) {
+            setNodes((prev) =>
+              prev.map((n) =>
+                n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
+              ),
+            );
+          }
+        });
         return { ok: true };
       },
     }),
@@ -248,6 +269,26 @@ export function PrototypeWorkspace() {
     return null;
   }
 
+  async function createNode(title: string, kind: NodeKind): Promise<string | null> {
+    if (!createRequest) return "No target cell";
+    const res = await fetch("/api/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: createRequest.projectId,
+        plainDate: createRequest.date,
+        title,
+        kind,
+      }),
+    });
+    const body = (await res.json()) as { item?: ScheduleItem; error?: string };
+    if (!res.ok || !body.item) {
+      return body.error ?? "Failed to create node";
+    }
+    setNodes((prev) => [...prev, itemToNode(body.item!)]);
+    return null;
+  }
+
   return (
     <DndContext
       id="prototype-dnd"
@@ -289,6 +330,7 @@ export function PrototypeWorkspace() {
               activeId={activeId}
               grab={grab}
               onNodeKeyDown={handleNodeKeyDown}
+              onCellCreate={setCreateRequest}
             />
             <div className="empty-state-overlay">
               <h2>No projects yet</h2>
@@ -304,6 +346,7 @@ export function PrototypeWorkspace() {
             activeId={activeId}
             grab={grab}
             onNodeKeyDown={handleNodeKeyDown}
+            onCellCreate={setCreateRequest}
           />
         )}
         <Inspector node={movedNode} />
@@ -315,6 +358,22 @@ export function PrototypeWorkspace() {
             onClose={() => setNewProjectAnchor(null)}
           />
         ) : null}
+        {createRequest
+          ? (() => {
+              const project = projects.find((p) => p.id === createRequest.projectId);
+              if (!project) return null;
+              return (
+                <NewNodePopover
+                  anchor={createRequest.anchor}
+                  projectTitle={project.title}
+                  projectColorToken={project.colorToken}
+                  date={createRequest.date}
+                  onSubmit={createNode}
+                  onClose={() => setCreateRequest(null)}
+                />
+              );
+            })()
+          : null}
       </main>
       <DragOverlay dropAnimation={null}>
         {activeNode ? <DragOverlayNode node={activeNode} /> : null}

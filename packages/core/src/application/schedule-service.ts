@@ -258,6 +258,11 @@ export async function listProjects(root: string): Promise<Project[]> {
   );
 }
 
+export async function getItem(root: string, id: string): Promise<ScheduleItem | null> {
+  const document = await readJsonIfExists(join(root, "items", `${id}.json`));
+  return document ? itemSchema.parse(document) : null;
+}
+
 export async function putProject(
   root: string,
   input: { id?: string; title: string; colorToken?: ProjectColorToken },

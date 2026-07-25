@@ -5,6 +5,7 @@ export * from "./domain/proposal.js";
 export * from "./domain/audit.js";
 export {
   putItem,
+  getItem,
   listItems,
   listProjects,
   putProject,
