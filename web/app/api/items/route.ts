@@ -7,6 +7,7 @@ const kinds = new Set(["milestone", "task", "time_block"]);
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
+    id?: unknown;
     projectId?: unknown;
     plainDate?: unknown;
     title?: unknown;
@@ -29,9 +30,14 @@ export async function POST(request: Request) {
   if (typeof body?.kind !== "string" || !kinds.has(body.kind)) {
     return NextResponse.json({ error: "kind must be milestone, task, or time_block" }, { status: 400 });
   }
+  // An explicit id is allowed so undo-delete can restore the original record.
+  const id =
+    typeof body?.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(body.id)
+      ? body.id
+      : randomUUID();
 
   const result = await putItem(getWorkspaceRoot(), "human", {
-    id: randomUUID(),
+    id,
     projectId: body.projectId,
     plainDate: body.plainDate,
     title,

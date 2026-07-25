@@ -458,6 +458,14 @@ body {
   margin: 0;
 }
 
+.inspector-notice {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .matrix-cell {
     transition: none;

@@ -25,7 +25,7 @@ import {
   type ProjectView,
 } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
-import type { MoveItemInput, ScheduleAdapter } from "../actions";
+import type { MoveItemInput, MoveItemResult, ScheduleAdapter } from "../actions";
 import { kindLabel, statusGlyph, statusLabel, type FixtureNode } from "../fixtures";
 
 interface StateSnapshot {
@@ -59,6 +59,13 @@ function itemToNode(item: ScheduleItem): FixtureNode {
   };
 }
 
+type UndoEntry =
+  | { type: "move"; itemId: string; from: { projectId: string; date: string } }
+  | { type: "create"; itemId: string }
+  | { type: "delete"; node: FixtureNode };
+
+const UNDO_LIMIT = 10;
+
 export function PrototypeWorkspace() {
   const [state, setState] = useState<StateSnapshot | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -73,6 +80,20 @@ export function PrototypeWorkspace() {
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [newProjectAnchor, setNewProjectAnchor] = useState<AnchorRect | null>(null);
   const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const undoRef = useRef(undoStack);
+  undoRef.current = undoStack;
+
+  function pushUndo(entry: UndoEntry) {
+    setUndoStack((prev) => [...prev.slice(-(UNDO_LIMIT - 1)), entry]);
+  }
+
+  function showNotice(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(null), 2500);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -101,35 +122,96 @@ export function PrototypeWorkspace() {
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
 
+  function applyMove(
+    itemId: string,
+    targetProjectId: string,
+    targetDate: string,
+    recordUndo: boolean,
+  ): MoveItemResult {
+    const node = nodesRef.current.find((n) => n.id === itemId);
+    if (!node) return { ok: false, reason: "not_found" };
+    // Optimistic local update; persist async and revert on failure.
+    setNodes((prev) =>
+      prev.map((n) =>
+        n.id === itemId ? { ...n, projectId: targetProjectId, date: targetDate } : n,
+      ),
+    );
+    void fetch(`/api/items/${itemId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: targetProjectId, plainDate: targetDate }),
+    }).then((res) => {
+      if (!res.ok) {
+        setNodes((prev) =>
+          prev.map((n) =>
+            n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
+          ),
+        );
+      }
+    });
+    if (recordUndo) {
+      pushUndo({ type: "move", itemId, from: { projectId: node.projectId, date: node.date } });
+    }
+    return { ok: true };
+  }
+
   const adapter: ScheduleAdapter = useMemo(
     () => ({
       moveItem({ itemId, targetProjectId, targetDate }: MoveItemInput) {
-        const node = nodesRef.current.find((n) => n.id === itemId);
-        if (!node) return { ok: false, reason: "not_found" };
-        // Optimistic local update; persist async and revert on failure.
-        setNodes((prev) =>
-          prev.map((n) =>
-            n.id === itemId ? { ...n, projectId: targetProjectId, date: targetDate } : n,
-          ),
-        );
-        void fetch(`/api/items/${itemId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectId: targetProjectId, plainDate: targetDate }),
-        }).then((res) => {
-          if (!res.ok) {
-            setNodes((prev) =>
-              prev.map((n) =>
-                n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
-              ),
-            );
-          }
-        });
-        return { ok: true };
+        return applyMove(itemId, targetProjectId, targetDate, true);
       },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  async function undo() {
+    const entry = undoRef.current[undoRef.current.length - 1];
+    if (!entry) return;
+    setUndoStack((prev) => prev.slice(0, -1));
+    if (entry.type === "move") {
+      const node = nodesRef.current.find((n) => n.id === entry.itemId);
+      if (node) applyMove(entry.itemId, entry.from.projectId, entry.from.date, false);
+      showNotice("Undid move");
+      return;
+    }
+    if (entry.type === "create") {
+      setNodes((prev) => prev.filter((n) => n.id !== entry.itemId));
+      await fetch(`/api/items/${entry.itemId}`, { method: "DELETE" });
+      showNotice("Undid create");
+      return;
+    }
+    // entry.type === "delete": restore the original record (same id).
+    const restored = entry.node;
+    setNodes((prev) => [...prev, restored]);
+    await fetch("/api/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: restored.id,
+        projectId: restored.projectId,
+        plainDate: restored.date,
+        title: restored.title,
+        kind: restored.kind,
+      }),
+    });
+    showNotice("Undid delete");
+  }
+
+  // Global Ctrl/Cmd+Z (ignored while typing in form fields).
+  useEffect(() => {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "z") {
+        const target = event.target as HTMLElement | null;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+        event.preventDefault();
+        void undo();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -286,13 +368,17 @@ export function PrototypeWorkspace() {
       return body.error ?? "Failed to create node";
     }
     setNodes((prev) => [...prev, itemToNode(body.item!)]);
+    pushUndo({ type: "create", itemId: body.item.id });
     return null;
   }
 
   function deleteNode(nodeId: string): void {
-    // Optimistic removal; restore on failure.
+    // Optimistic removal; restore on failure. Full node kept for undo-delete.
+    const node = nodesRef.current.find((n) => n.id === nodeId);
+    if (!node) return;
     const before = nodesRef.current;
     setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+    pushUndo({ type: "delete", node });
     void fetch(`/api/items/${nodeId}`, { method: "DELETE" }).then((res) => {
       if (!res.ok) setNodes(before);
     });
@@ -312,6 +398,15 @@ export function PrototypeWorkspace() {
     >
       <main className="prototype">
         <header className="toolbar">
+          <button
+            type="button"
+            className="toolbar-action"
+            aria-label="Undo"
+            disabled={undoStack.length === 0}
+            onClick={() => void undo()}
+          >
+            ↩
+          </button>
           <button
             type="button"
             className="toolbar-action"
@@ -360,7 +455,7 @@ export function PrototypeWorkspace() {
             onDeleteNode={deleteNode}
           />
         )}
-        <Inspector node={movedNode} />
+        <Inspector node={movedNode} projects={projectViews} notice={notice} />
         {newProjectAnchor ? (
           <NewProjectPopover
             anchor={newProjectAnchor}

@@ -1,10 +1,23 @@
-import { fixtureProjects, type FixtureNode } from "../fixtures";
+import type { FixtureNode } from "../fixtures";
 
-export function Inspector({ node }: { node: FixtureNode | null }) {
-  const project = node ? fixtureProjects.find((p) => p.id === node.projectId) : undefined;
+export function Inspector({
+  node,
+  projects,
+  notice,
+}: {
+  node: FixtureNode | null;
+  projects: { id: string; title: string }[];
+  notice: string | null;
+}) {
+  const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
   return (
     <aside aria-label="Inspector" className="inspector" data-testid="inspector">
       <h2 className="inspector-title">Inspector</h2>
+      {notice ? (
+        <p role="status" className="inspector-notice">
+          {notice}
+        </p>
+      ) : null}
       {node ? (
         <dl className="inspector-detail">
           <dt>Title</dt>
