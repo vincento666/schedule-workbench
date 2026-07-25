@@ -17,7 +17,7 @@ import type { Project, ScheduleItem } from "@schedule-workbench/core";
 import { Inspector } from "../components/inspector";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
-import type { AnchorRect } from "../components/popover";
+import { Popover, type AnchorRect } from "../components/popover";
 import {
   ScheduleMatrix,
   type CreateCellRequest,
@@ -82,6 +82,10 @@ export function PrototypeWorkspace() {
   const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [importAnchor, setImportAnchor] = useState<AnchorRect | null>(null);
+  const [importPayload, setImportPayload] = useState<unknown | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const undoRef = useRef(undoStack);
   undoRef.current = undoStack;
@@ -95,19 +99,20 @@ export function PrototypeWorkspace() {
     window.setTimeout(() => setNotice(null), 2500);
   }
 
+  async function loadState() {
+    const res = await fetch("/api/state");
+    if (!res.ok) throw new Error(await res.text());
+    const snapshot = (await res.json()) as StateSnapshot;
+    setState(snapshot);
+    setProjects(snapshot.projects);
+    setNodes(snapshot.items.map(itemToNode));
+  }
+
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/state")
-      .then(async (res) => {
-        if (!res.ok) throw new Error(await res.text());
-        return res.json() as Promise<StateSnapshot>;
-      })
-      .then((snapshot) => {
-        if (cancelled) return;
-        setState(snapshot);
-        setProjects(snapshot.projects);
-        setNodes(snapshot.items.map(itemToNode));
-        setLoading(false);
+    loadState()
+      .then(() => {
+        if (!cancelled) setLoading(false);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -117,6 +122,7 @@ export function PrototypeWorkspace() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const nodesRef = useRef(nodes);
@@ -384,6 +390,36 @@ export function PrototypeWorkspace() {
     });
   }
 
+  async function handleImportFile(file: File) {
+    setImportError(null);
+    try {
+      const text = await file.text();
+      setImportPayload(JSON.parse(text));
+    } catch {
+      setImportPayload(null);
+      setImportError("Invalid workspace file: not valid JSON");
+    }
+  }
+
+  async function confirmImport() {
+    const res = await fetch("/api/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(importPayload),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      setImportError(body?.error ?? "Invalid workspace file");
+      return;
+    }
+    setImportAnchor(null);
+    setImportPayload(null);
+    setImportError(null);
+    setUndoStack([]);
+    await loadState();
+    showNotice("Workspace imported");
+  }
+
   return (
     <DndContext
       id="prototype-dnd"
@@ -407,6 +443,37 @@ export function PrototypeWorkspace() {
           >
             ↩
           </button>
+          <button
+            type="button"
+            className="toolbar-action"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setImportError(null);
+              setImportAnchor({
+                top: rect.top,
+                left: rect.left,
+                right: rect.right,
+                bottom: rect.bottom,
+              });
+              fileInputRef.current?.click();
+            }}
+          >
+            Import
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void handleImportFile(file);
+            }}
+          />
+          <a className="toolbar-action" href="/api/export" download>
+            Export
+          </a>
           <button
             type="button"
             className="toolbar-action"
@@ -480,6 +547,39 @@ export function PrototypeWorkspace() {
               );
             })()
           : null}
+        {importAnchor && (importPayload !== null || importError) ? (
+          <Popover
+            anchor={importAnchor}
+            label="Import workspace"
+            onClose={() => {
+              setImportAnchor(null);
+              setImportPayload(null);
+              setImportError(null);
+            }}
+          >
+            <div className="popover-form">
+              <p className="popover-context">
+                Import will replace the current workspace. A timestamped backup is created
+                automatically before anything is written.
+              </p>
+              {importError ? (
+                <p role="alert" className="popover-error">
+                  {importError}
+                </p>
+              ) : null}
+              <div className="popover-actions">
+                <button
+                  type="button"
+                  className="popover-primary"
+                  disabled={importPayload === null}
+                  onClick={() => void confirmImport()}
+                >
+                  Import
+                </button>
+              </div>
+            </div>
+          </Popover>
+        ) : null}
       </main>
       <DragOverlay dropAnimation={null}>
         {activeNode ? <DragOverlayNode node={activeNode} /> : null}

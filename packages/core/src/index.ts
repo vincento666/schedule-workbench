@@ -14,6 +14,11 @@ export {
   setAiWritePolicy,
 } from "./application/schedule-service.js";
 export {
+  exportWorkspace,
+  importWorkspace,
+  type WorkspaceExport,
+} from "./application/transfer.js";
+export {
   ensureWorkspaceDirectories,
   writeJsonAtomic,
   readJson,
