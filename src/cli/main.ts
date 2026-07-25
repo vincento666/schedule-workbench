@@ -3,16 +3,14 @@ import { join, resolve } from "node:path";
 
 import {
   approveProposalOperation,
+  ensureWorkspaceDirectories,
   listItems,
   putItem,
-  setAiWritePolicy,
-} from "../application/schedule-service.js";
-import { workspaceSchema } from "../domain/workspace.js";
-import {
-  ensureWorkspaceDirectories,
   readJsonIfExists,
+  setAiWritePolicy,
+  workspaceSchema,
   writeJsonAtomic,
-} from "../storage/json-files.js";
+} from "@schedule-workbench/core";
 
 function printJson(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value)}\n`);

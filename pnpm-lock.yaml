@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@schedule-workbench/core':
+        specifier: workspace:*
+        version: link:packages/core
       zod:
         specifier: 4.4.3
         version: 4.4.3
@@ -25,11 +28,27 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.1.1)(vite@8.1.5(@types/node@26.1.1)(esbuild@0.28.1)(tsx@4.23.1))
 
+  packages/core:
+    dependencies:
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 26.1.1
+        version: 26.1.1
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   web:
     dependencies:
       '@dnd-kit/core':
         specifier: 6.3.1
         version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@schedule-workbench/core':
+        specifier: workspace:*
+        version: link:../packages/core
       motion:
         specifier: 12.42.2
         version: 12.42.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

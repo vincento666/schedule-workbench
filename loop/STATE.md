@@ -1,14 +1,14 @@
 # Loop State
 
 project: schedule-workbench
-status: slice-002-goal-satisfied
-last_run: 2026-07-24
+status: slice-003-waiting-human-acceptance
+last_run: 2026-07-25
 attempt: 1
-checker: ALL GREEN 2026-07-24 - 002.5 acceptance 1-6 verified independently (e2e twice, CLI 14/14, both typechecks, hooks, L0 audit); SATISFIED_CANDIDATE
-reviewer: PASS 2026-07-24 - low risk, Goal trust PASS (automated claim); 5 low follow-ups recorded in tasks.md 002.5 notes
-evidence: specs/002-interaction-prototype/baseline.md, specs/002-interaction-prototype/tasks.md, specs/002-interaction-prototype/uat.md, specs/002-interaction-prototype/screenshots/, and specs/001-bootstrap-foundation/product-reentry.md
-decision_needed: None for 002. Human UAT PASS 2026-07-24 (all 5 legs; two corrections applied and re-verified). Goal Gate = SATISFIED. Next slice requires new human acceptance (Product Re-entry).
-next_action: Awaiting human selection. Product Re-entry Review at specs/002-interaction-prototype/product-reentry.md recommends Slice 1 (本地优先核心闭环) per accepted roadmap §12. No code without new acceptance.
+checker: N/A - contract not yet accepted
+reviewer: N/A - contract not yet accepted
+evidence: specs/003-local-first-core/spec.md, specs/003-local-first-core/tasks.md, specs/003-local-first-core/uat.md
+decision_needed: Human acceptance of Slice 1 (003) contract before implementation starts.
+next_action: Review and accept/reject `specs/003-local-first-core/spec.md`; then pass Contract Gate.
 
 ## Recent Outcome
 
