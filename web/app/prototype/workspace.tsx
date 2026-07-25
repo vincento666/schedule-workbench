@@ -14,6 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Project, ScheduleItem } from "@schedule-workbench/core";
+import { createHttpScheduleAdapter } from "../adapters/http-adapter";
 import { Inspector } from "../components/inspector";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
@@ -25,17 +26,8 @@ import {
   type ProjectView,
 } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
-import type { MoveItemInput, MoveItemResult, ScheduleAdapter } from "../actions";
+import type { MoveItemResult, WorkspaceState } from "../actions";
 import { kindLabel, statusGlyph, statusLabel, type FixtureNode } from "../fixtures";
-
-interface StateSnapshot {
-  workspace: { name: string };
-  today: string;
-  rangeStart: string;
-  rangeEnd: string;
-  projects: Project[];
-  items: ScheduleItem[];
-}
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -67,7 +59,7 @@ type UndoEntry =
 const UNDO_LIMIT = 10;
 
 export function PrototypeWorkspace() {
-  const [state, setState] = useState<StateSnapshot | null>(null);
+  const [state, setState] = useState<WorkspaceState | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +78,7 @@ export function PrototypeWorkspace() {
   const [importPayload, setImportPayload] = useState<unknown | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const adapter = useMemo(() => createHttpScheduleAdapter(), []);
 
   const undoRef = useRef(undoStack);
   undoRef.current = undoStack;
@@ -100,9 +93,7 @@ export function PrototypeWorkspace() {
   }
 
   async function loadState() {
-    const res = await fetch("/api/state");
-    if (!res.ok) throw new Error(await res.text());
-    const snapshot = (await res.json()) as StateSnapshot;
+    const snapshot = await adapter.loadState();
     setState(snapshot);
     setProjects(snapshot.projects);
     setNodes(snapshot.items.map(itemToNode));
@@ -136,40 +127,28 @@ export function PrototypeWorkspace() {
   ): MoveItemResult {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
-    // Optimistic local update; persist async and revert on failure.
+    // Optimistic local update; the adapter persists and failure reverts.
     setNodes((prev) =>
       prev.map((n) =>
         n.id === itemId ? { ...n, projectId: targetProjectId, date: targetDate } : n,
       ),
     );
-    void fetch(`/api/items/${itemId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: targetProjectId, plainDate: targetDate }),
-    }).then((res) => {
-      if (!res.ok) {
-        setNodes((prev) =>
-          prev.map((n) =>
-            n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
-          ),
-        );
-      }
-    });
+    void adapter
+      .moveItem({ itemId, targetProjectId, targetDate })
+      .then((result) => {
+        if (!result.ok) {
+          setNodes((prev) =>
+            prev.map((n) =>
+              n.id === itemId ? { ...n, projectId: node.projectId, date: node.date } : n,
+            ),
+          );
+        }
+      });
     if (recordUndo) {
       pushUndo({ type: "move", itemId, from: { projectId: node.projectId, date: node.date } });
     }
     return { ok: true };
   }
-
-  const adapter: ScheduleAdapter = useMemo(
-    () => ({
-      moveItem({ itemId, targetProjectId, targetDate }: MoveItemInput) {
-        return applyMove(itemId, targetProjectId, targetDate, true);
-      },
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
 
   async function undo() {
     const entry = undoRef.current[undoRef.current.length - 1];
@@ -183,23 +162,19 @@ export function PrototypeWorkspace() {
     }
     if (entry.type === "create") {
       setNodes((prev) => prev.filter((n) => n.id !== entry.itemId));
-      await fetch(`/api/items/${entry.itemId}`, { method: "DELETE" });
+      void adapter.deleteNode(entry.itemId);
       showNotice("Undid create");
       return;
     }
     // entry.type === "delete": restore the original record (same id).
     const restored = entry.node;
     setNodes((prev) => [...prev, restored]);
-    await fetch("/api/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: restored.id,
-        projectId: restored.projectId,
-        plainDate: restored.date,
-        title: restored.title,
-        kind: restored.kind,
-      }),
+    void adapter.createNode({
+      id: restored.id,
+      projectId: restored.projectId,
+      plainDate: restored.date,
+      title: restored.title,
+      kind: restored.kind,
     });
     showNotice("Undid delete");
   }
@@ -253,11 +228,7 @@ export function PrototypeWorkspace() {
     if (!over) return;
     const [targetProjectId, targetDate] = String(over.id).split(":");
     if (!targetProjectId || !targetDate) return;
-    const result = adapter.moveItem({
-      itemId: String(active.id),
-      targetProjectId,
-      targetDate,
-    });
+    const result = applyMove(String(active.id), targetProjectId, targetDate, true);
     if (result.ok) setMovedNodeId(String(active.id));
   }
 
@@ -269,11 +240,7 @@ export function PrototypeWorkspace() {
     if (event.key === " ") {
       event.preventDefault();
       if (grab && grab.nodeId === node.id) {
-        const result = adapter.moveItem({
-          itemId: grab.nodeId,
-          targetProjectId: grab.targetProjectId,
-          targetDate: grab.targetDate,
-        });
+        const result = applyMove(grab.nodeId, grab.targetProjectId, grab.targetDate, true);
         if (result.ok) setMovedNodeId(grab.nodeId);
         setGrab(null);
       } else if (!grab) {
@@ -344,37 +311,23 @@ export function PrototypeWorkspace() {
   const isEmpty = projectViews.length === 0;
 
   async function createProject(title: string): Promise<string | null> {
-    const res = await fetch("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
-    });
-    const body = (await res.json()) as { project?: Project; error?: string };
-    if (!res.ok || !body.project) {
-      return body.error ?? "Failed to create project";
-    }
-    setProjects((prev) => [...prev, body.project!]);
+    const result = await adapter.createProject({ title });
+    if (!result.ok) return result.error;
+    setProjects((prev) => [...prev, result.project]);
     return null;
   }
 
   async function createNode(title: string, kind: NodeKind): Promise<string | null> {
     if (!createRequest) return "No target cell";
-    const res = await fetch("/api/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        projectId: createRequest.projectId,
-        plainDate: createRequest.date,
-        title,
-        kind,
-      }),
+    const result = await adapter.createNode({
+      projectId: createRequest.projectId,
+      plainDate: createRequest.date,
+      title,
+      kind,
     });
-    const body = (await res.json()) as { item?: ScheduleItem; error?: string };
-    if (!res.ok || !body.item) {
-      return body.error ?? "Failed to create node";
-    }
-    setNodes((prev) => [...prev, itemToNode(body.item!)]);
-    pushUndo({ type: "create", itemId: body.item.id });
+    if (!result.ok) return result.error;
+    setNodes((prev) => [...prev, itemToNode(result.item)]);
+    pushUndo({ type: "create", itemId: result.item.id });
     return null;
   }
 
@@ -385,8 +338,8 @@ export function PrototypeWorkspace() {
     const before = nodesRef.current;
     setNodes((prev) => prev.filter((n) => n.id !== nodeId));
     pushUndo({ type: "delete", node });
-    void fetch(`/api/items/${nodeId}`, { method: "DELETE" }).then((res) => {
-      if (!res.ok) setNodes(before);
+    void adapter.deleteNode(nodeId).then((ok) => {
+      if (!ok) setNodes(before);
     });
   }
 
@@ -402,14 +355,9 @@ export function PrototypeWorkspace() {
   }
 
   async function confirmImport() {
-    const res = await fetch("/api/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(importPayload),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setImportError(body?.error ?? "Invalid workspace file");
+    const result = await adapter.importWorkspace(importPayload);
+    if (!result.ok) {
+      setImportError(result.error);
       return;
     }
     setImportAnchor(null);
@@ -418,6 +366,19 @@ export function PrototypeWorkspace() {
     setUndoStack([]);
     await loadState();
     showNotice("Workspace imported");
+  }
+
+  async function downloadExport() {
+    const data = await adapter.exportWorkspace();
+    const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `schedule-workbench-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -471,9 +432,13 @@ export function PrototypeWorkspace() {
               if (file) void handleImportFile(file);
             }}
           />
-          <a className="toolbar-action" href="/api/export" download>
+          <button
+            type="button"
+            className="toolbar-action"
+            onClick={() => void downloadExport()}
+          >
             Export
-          </a>
+          </button>
           <button
             type="button"
             className="toolbar-action"

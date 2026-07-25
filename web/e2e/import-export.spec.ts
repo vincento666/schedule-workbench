@@ -7,7 +7,7 @@ test("003.8 export: downloads the whole workspace as JSON", async ({ page }) => 
   await page.goto("/prototype");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
   const download = await downloadPromise;
   const path = await download.path();
   if (!path) throw new Error("download path unavailable");

@@ -163,9 +163,11 @@ discomfort.
 - **Shared package `@schedule-workbench/core`**: contains `domain/*`, `application/schedule-service.ts`,
   and `storage/json-files.ts`. Both `src/cli` and `web` depend on it. Browser code imports only types
   and the `ScheduleAdapter` seam; API routes import the application service.
-- **Async `ScheduleAdapter` seam**: `loadState`, `createProject`, `createNode`, `moveItem`, `deleteNode`,
-  `undo`, `exportWorkspace`, `importWorkspace`. The web workspace component holds this adapter and the
-  undo stack.
+- **Async `ScheduleAdapter` seam**: `loadState`, `createProject`, `createNode`, `moveItem`,
+  `deleteNode`, `exportWorkspace`, `importWorkspace`. The web workspace component depends only on
+  this interface; the HTTP implementation lives behind Next.js API routes. `undo` is deliberately
+  NOT an adapter method: it is client-side orchestration that keeps the in-memory stack and
+  dispatches inverse operations THROUGH the adapter.
 - **Default workspace path**: `<repo-root>/.local-data/default-workspace/`, resolved server-side. The
   API route auto-initializes directories and `workspace.json` if absent.
 - **Date range**: server computes `today`, `rangeStart` (Monday of current week), and `rangeEnd`
