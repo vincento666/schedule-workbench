@@ -15,6 +15,8 @@ import {
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Project, ScheduleItem } from "@schedule-workbench/core";
 import { Inspector } from "../components/inspector";
+import { NewProjectPopover } from "../components/new-project-popover";
+import type { AnchorRect } from "../components/popover";
 import { ScheduleMatrix, type KeyboardGrab, type ProjectView } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
 import type { MoveItemInput, ScheduleAdapter } from "../actions";
@@ -53,6 +55,7 @@ function itemToNode(item: ScheduleItem): FixtureNode {
 
 export function PrototypeWorkspace() {
   const [state, setState] = useState<StateSnapshot | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +65,7 @@ export function PrototypeWorkspace() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [movedNodeId, setMovedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
+  const [newProjectAnchor, setNewProjectAnchor] = useState<AnchorRect | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +77,7 @@ export function PrototypeWorkspace() {
       .then((snapshot) => {
         if (cancelled) return;
         setState(snapshot);
+        setProjects(snapshot.projects);
         setNodes(snapshot.items.map(itemToNode));
         setLoading(false);
       })
@@ -169,7 +174,6 @@ export function PrototypeWorkspace() {
     }
     if (!grab || grab.nodeId !== node.id) return;
     if (!state) return;
-    const projects = state.projects;
     const days = generateDays(state.rangeStart, state.rangeEnd);
     const projIdx = projects.findIndex((p) => p.id === grab.targetProjectId);
     const dayIdx = days.indexOf(grab.targetDate);
@@ -223,12 +227,26 @@ export function PrototypeWorkspace() {
   }
 
   const days = generateDays(state.rangeStart, state.rangeEnd);
-  const projects: ProjectView[] = state.projects.map((p) => ({
+  const projectViews: ProjectView[] = projects.map((p) => ({
     id: p.id,
     title: p.title,
     colorToken: p.colorToken,
   }));
-  const isEmpty = projects.length === 0;
+  const isEmpty = projectViews.length === 0;
+
+  async function createProject(title: string): Promise<string | null> {
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    const body = (await res.json()) as { project?: Project; error?: string };
+    if (!res.ok || !body.project) {
+      return body.error ?? "Failed to create project";
+    }
+    setProjects((prev) => [...prev, body.project!]);
+    return null;
+  }
 
   return (
     <DndContext
@@ -244,12 +262,27 @@ export function PrototypeWorkspace() {
     >
       <main className="prototype">
         <header className="toolbar">
+          <button
+            type="button"
+            className="toolbar-action"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setNewProjectAnchor({
+                top: rect.top,
+                left: rect.left,
+                right: rect.right,
+                bottom: rect.bottom,
+              });
+            }}
+          >
+            New project
+          </button>
           <ThemeToggle />
         </header>
         {isEmpty ? (
           <div className="empty-matrix">
             <ScheduleMatrix
-              projects={projects}
+              projects={projectViews}
               days={days}
               today={state.today}
               nodes={nodes}
@@ -264,7 +297,7 @@ export function PrototypeWorkspace() {
           </div>
         ) : (
           <ScheduleMatrix
-            projects={projects}
+            projects={projectViews}
             days={days}
             today={state.today}
             nodes={nodes}
@@ -274,6 +307,14 @@ export function PrototypeWorkspace() {
           />
         )}
         <Inspector node={movedNode} />
+        {newProjectAnchor ? (
+          <NewProjectPopover
+            anchor={newProjectAnchor}
+            existingTitles={projects.map((p) => p.title)}
+            onSubmit={createProject}
+            onClose={() => setNewProjectAnchor(null)}
+          />
+        ) : null}
       </main>
       <DragOverlay dropAnimation={null}>
         {activeNode ? <DragOverlayNode node={activeNode} /> : null}

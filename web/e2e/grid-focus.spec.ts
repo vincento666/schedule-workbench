@@ -8,12 +8,15 @@ test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async 
   const grid = page.getByRole("grid", { name: "Schedule matrix" });
   await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
 
-  // Tab from the toolbar lands on the grid's single tab stop: the first cell
-  // that contains a node (Alpha / 2026-07-22).
-  await page.keyboard.press("Tab"); // -> theme toggle
-  await page.keyboard.press("Tab"); // -> grid tab stop
+  // Tab through the toolbar until the grid's tab stop (the first cell that
+  // contains a node, Alpha / 2026-07-22) receives focus.
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
-  await expect(alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]')).toBeFocused();
+  const firstNodeCell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab");
+    if (await firstNodeCell.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(firstNodeCell).toBeFocused();
 });
 
 test("002.4b grid focus: arrow keys move cell focus and clamp at grid edges", async ({
