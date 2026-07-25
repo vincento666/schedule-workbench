@@ -18,6 +18,8 @@ export default defineConfig({
     env: {
       // Fix the matrix date range so existing fixture-based e2e tests stay stable.
       SCHEDULE_WORKBENCH_TODAY: "2026-07-22",
+      // Test-only seed/clear endpoints exist only for the e2e harness.
+      SCHEDULE_WORKBENCH_ENABLE_TEST_ENDPOINTS: "1",
     },
   },
   projects: [

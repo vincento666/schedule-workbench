@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import { deleteItem, getItem, putItem } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
 
+const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function invalidIdResponse(id: string) {
+  return recordIdPattern.test(id)
+    ? null
+    : NextResponse.json({ error: "invalid item id" }, { status: 400 });
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const invalid = invalidIdResponse(id);
+  if (invalid) return invalid;
   const root = getWorkspaceRoot();
   const existing = await getItem(root, id);
   if (!existing) {
@@ -40,6 +50,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const invalid = invalidIdResponse(id);
+  if (invalid) return invalid;
   const deleted = await deleteItem(getWorkspaceRoot(), id);
   if (!deleted) {
     return NextResponse.json({ error: "item not found" }, { status: 404 });

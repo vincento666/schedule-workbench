@@ -9,6 +9,7 @@ import {
   writeJsonAtomic,
 } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { testEndpointDisabledResponse, testEndpointsEnabled } from "@/app/lib/test-endpoints";
 
 const fixtureProjects = [
   { id: "alpha", title: "Alpha", colorToken: "blue" as const },
@@ -60,6 +61,7 @@ const fixtureNodes = [
 ];
 
 export async function POST() {
+  if (!testEndpointsEnabled()) return testEndpointDisabledResponse();
   const root = getWorkspaceRoot();
   await rm(root, { recursive: true, force: true });
   await ensureWorkspaceDirectories(root);

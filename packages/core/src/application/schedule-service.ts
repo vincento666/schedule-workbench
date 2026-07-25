@@ -259,12 +259,16 @@ export async function listProjects(root: string): Promise<Project[]> {
   );
 }
 
+const rawIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
 export async function getItem(root: string, id: string): Promise<ScheduleItem | null> {
+  if (!rawIdPattern.test(id)) return null;
   const document = await readJsonIfExists(join(root, "items", `${id}.json`));
   return document ? itemSchema.parse(document) : null;
 }
 
 export async function deleteItem(root: string, id: string): Promise<boolean> {
+  if (!rawIdPattern.test(id)) return false;
   try {
     await unlink(join(root, "items", `${id}.json`));
     return true;

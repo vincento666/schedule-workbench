@@ -72,8 +72,8 @@ export function PrototypeWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Nodes are kept in client state so pointer/keyboard moves update the UI immediately.
-  // Persistence is implemented in later units by calling the mutation API.
+  // Nodes are kept in client state so pointer/keyboard moves update the UI
+  // immediately; every mutation also persists through the mutation API.
   const [nodes, setNodes] = useState<FixtureNode[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [movedNodeId, setMovedNodeId] = useState<string | null>(null);

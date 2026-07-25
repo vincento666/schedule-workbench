@@ -1,8 +1,9 @@
 # 003 Local-First Core Loop
 
-status: draft-pending-human-acceptance
+status: accepted
+accepted_on: 2026-07-25
 source: Product Re-entry Review for Slice 0 (002); accepted roadmap §12; user grill-me decisions 2026-07-25.
-execution_authority: WAITING_HUMAN_START
+execution_authority: STARTED 2026-07-25 (human accepted in session)
 
 ## Outcome
 
