@@ -28,6 +28,11 @@ function formatDay(iso: string): string {
   return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
 }
 
+function isWeekend(iso: string): boolean {
+  const weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  return weekday === 0 || weekday === 6;
+}
+
 function nodesFor(nodes: FixtureNode[], projectId: string, date: string): FixtureNode[] {
   return nodes.filter((n) => n.projectId === projectId && n.date === date);
 }
@@ -89,11 +94,19 @@ export function ScheduleMatrix({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
-  // the first cell that contains a node.
+  // the first cell that contains a node. When the stored focus points at a
+  // project/day that no longer exists (e.g. first project just created), fall
+  // back to the first cell so the grid always keeps a tab stop.
   const [focusedCell, setFocusedCell] = useState(() => ({
     projectId: nodes[0]?.projectId ?? projects[0]?.id ?? "",
     date: nodes[0]?.date ?? days[0] ?? "",
   }));
+  const focusIsValid =
+    projects.some((p) => p.id === focusedCell.projectId) &&
+    days.includes(focusedCell.date);
+  const effectiveFocus = focusIsValid
+    ? focusedCell
+    : { projectId: projects[0]?.id ?? "", date: days[0] ?? "" };
 
   function focusCell(projectId: string, date: string) {
     setFocusedCell({ projectId, date });
@@ -138,13 +151,21 @@ export function ScheduleMatrix({
             role="columnheader"
             key={day}
             data-date={day}
-            className={`matrix-day ${day === today ? "matrix-day-today" : ""}`}
+            className={[
+              "matrix-day",
+              day === today ? "matrix-day-today" : "",
+              isWeekend(day) ? "matrix-day-weekend" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <time dateTime={day}>{formatDay(day)}</time>
           </div>
         ))}
       </div>
-      {projects.map((project) => (
+      {projects.map((project) => {
+        const rowHasNodes = nodes.some((n) => n.projectId === project.id);
+        return (
         <div role="row" key={project.id} className="matrix-row" data-project-id={project.id}>
           <div
             role="rowheader"
@@ -153,16 +174,20 @@ export function ScheduleMatrix({
           >
             {project.title}
           </div>
-          {days.map((day) => (
+          {days.map((day, dayIndex) => (
             <Cell
               key={day}
               projectId={project.id}
               date={day}
               isToday={day === today}
+              isWeekend={isWeekend(day)}
+              showCreateHint={!rowHasNodes && dayIndex === 0}
               nodes={nodesFor(nodes, project.id, day)}
               activeId={activeId}
               grab={grab}
-              focused={focusedCell.projectId === project.id && focusedCell.date === day}
+              focused={
+                effectiveFocus.projectId === project.id && effectiveFocus.date === day
+              }
               onFocusCell={() => setFocusedCell({ projectId: project.id, date: day })}
               onCellKeyDown={handleCellKeyDown}
               onNodeKeyDown={onNodeKeyDown}
@@ -171,7 +196,8 @@ export function ScheduleMatrix({
             />
           ))}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -180,6 +206,8 @@ function Cell({
   projectId,
   date,
   isToday,
+  isWeekend: weekend,
+  showCreateHint,
   nodes,
   activeId,
   grab,
@@ -193,6 +221,8 @@ function Cell({
   projectId: string;
   date: string;
   isToday: boolean;
+  isWeekend: boolean;
+  showCreateHint: boolean;
   nodes: FixtureNode[];
   activeId: string | null;
   grab: KeyboardGrab | null;
@@ -210,6 +240,7 @@ function Cell({
   const className = [
     "matrix-cell",
     isToday ? "cell-today" : "",
+    weekend ? "cell-weekend" : "",
     isOver ? "cell-over" : "",
     isKeyboardTarget ? "cell-keyboard-target" : "",
   ]
@@ -238,6 +269,7 @@ function Cell({
       className={className}
       tabIndex={focused ? 0 : -1}
       onFocus={onFocusCell}
+      onClick={fireCreate}
       onDoubleClick={fireCreate}
       onKeyDown={(e) => {
         if (!grab && e.key === "Enter" && nodes.length === 0) {
@@ -248,6 +280,15 @@ function Cell({
         onCellKeyDown({ projectId, date, nodes }, e);
       }}
     >
+      {nodes.length === 0 ? (
+        showCreateHint ? (
+          <span className="cell-create-hint">+ New node</span>
+        ) : (
+          <span className="cell-plus" aria-hidden="true">
+            +
+          </span>
+        )
+      ) : null}
       {nodes.map((node) => (
         <MatrixNode
           key={node.id}

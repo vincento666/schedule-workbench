@@ -137,7 +137,7 @@ body {
 
 .matrix-row {
   display: grid;
-  grid-template-columns: 160px repeat(28, minmax(150px, 1fr));
+  grid-template-columns: 160px repeat(28, minmax(96px, 1fr));
   align-items: stretch;
 }
 
@@ -171,16 +171,53 @@ body {
   font-weight: 600;
 }
 
+.matrix-day-weekend {
+  background: color-mix(in srgb, var(--text-muted) 12%, var(--day-bg));
+  color: var(--text);
+}
+
 .matrix-cell {
-  padding: 6px;
-  min-height: 64px;
+  padding: 4px;
+  min-height: 52px;
   border-right: 1px solid var(--cell-border);
   border-top: 1px solid var(--cell-border);
   transition: background 120ms ease-out, outline-color 120ms ease-out;
 }
 
+.cell-weekend {
+  background: color-mix(in srgb, var(--text-muted) 6%, transparent);
+}
+
 .cell-today {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.cell-create-hint {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cell-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 24px;
+  font-size: 16px;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.matrix-cell:hover .cell-plus,
+.matrix-cell:focus-visible .cell-plus {
+  opacity: 1;
 }
 
 .cell-over {

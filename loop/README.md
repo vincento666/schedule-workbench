@@ -38,6 +38,17 @@ update the adapter when the project changes.
 6. Read [Hook boundaries](hooks/README.md) when writing, committing, pushing, or configuring a host.
 7. Use [RepoWiki rules](repowiki/README.md) to create or maintain the human/agent module map.
 
+## Resume Gate
+
+After interruption, context compaction, handoff, or a different terminal/session, confirm the exact
+repository/worktree, branch/HEAD, base, and active contract before new writes. Inspect staged,
+unstaged, and untracked state plus the active-scope diff, then reconcile it with `CURRENT.md`,
+`STATE.md`, the contract, and latest evidence. Report the recovered state, drift or ownership
+ambiguity, and next bounded action first. Stay read-only when overlapping changes make scope,
+ownership, or accepted behavior materially unclear.
+
+This reruns Branch Preflight for recovery; it does not replace write, commit, or push gates.
+
 ## Directory Map
 
 ```text
@@ -137,6 +148,17 @@ candidate + Checker evidence + Reviewer trust review + limits
 
 Routine verifier failures return to bounded repair. A missing capability, exhausted limit,
 material direction decision, or absent authority follows the contracted outcome.
+
+### Stage Checkpoint
+
+For a long task, after each accepted phase/spec/milestone and before the next one, replace the
+current checkpoint in `STATE.md` with the objective/contract, independently verified completion,
+governing decisions, remaining problems/risks/gates, evidence location, and next bounded action.
+Create and report the same checkpoint before a material handoff or likely context boundary when
+progress occurred.
+
+Keep one concise current snapshot; do not append a transcript or duplicate specs, tasks, verifier
+output, or artifacts. It supports recovery and context compression but is not completion evidence.
 
 ## Product Re-entry
 

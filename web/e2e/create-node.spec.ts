@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { seedFixtures } from "./fixtures";
 
-test("003.4 create node: double-click empty cell creates a node with chosen kind", async ({
+test("003.4 create node: single-click empty cell creates a node with chosen kind", async ({
   page,
 }) => {
   await seedFixtures(page);
@@ -9,7 +9,7 @@ test("003.4 create node: double-click empty cell creates a node with chosen kind
 
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
   const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-24"]');
-  await cell.dblclick();
+  await cell.click();
 
   const popover = page.getByRole("dialog", { name: "New node" });
   await expect(popover).toBeVisible();

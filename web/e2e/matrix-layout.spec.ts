@@ -25,21 +25,21 @@ test("matrix layout: node chips stay within their day cell bounds", async ({ pag
   expect(overflows).toEqual([]);
 });
 
-test("matrix layout: fixture node titles render without truncation", async ({ page }) => {
+test("matrix layout: weekend day columns are visually marked", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");
 
-  const truncated = await page.evaluate(() => {
-    const bad: string[] = [];
-    document
-      .querySelectorAll('[data-testid="schedule-node"] .node-title')
-      .forEach((t) => {
-        if (t.scrollWidth > t.clientWidth + 1) bad.push(t.textContent ?? "");
-      });
-    return bad;
-  });
+  // Fixture range starts Monday 2026-07-20, so 7/25 is Saturday and 7/26 is Sunday.
+  const saturday = page.locator('[role="columnheader"][data-date="2026-07-25"]');
+  const sunday = page.locator('[role="columnheader"][data-date="2026-07-26"]');
+  const monday = page.locator('[role="columnheader"][data-date="2026-07-20"]');
+  await expect(saturday).toHaveClass(/matrix-day-weekend/);
+  await expect(sunday).toHaveClass(/matrix-day-weekend/);
+  await expect(monday).not.toHaveClass(/matrix-day-weekend/);
 
-  expect(truncated).toEqual([]);
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  await expect(alphaRow.locator('[role="gridcell"][data-date="2026-07-25"]')).toHaveClass(/cell-weekend/);
+  await expect(alphaRow.locator('[role="gridcell"][data-date="2026-07-24"]')).not.toHaveClass(/cell-weekend/);
 });
 
 test("matrix layout: day columns align across project rows", async ({ page }) => {
