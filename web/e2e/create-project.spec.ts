@@ -45,6 +45,19 @@ test("003.3 create project: first project from an empty workspace keeps a grid t
   await expect(deltaRow.locator('[role="gridcell"]').first()).toBeFocused();
 });
 
+test("003.3 create project: non-Latin (Chinese) titles create a project row", async ({
+  page,
+}) => {
+  await page.request.post("/api/clear-workspace");
+  await page.goto("/prototype");
+
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("dialog", { name: "New project" }).getByLabel("Title").fill("内容生产");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("rowheader", { name: "内容生产" })).toBeVisible();
+});
+
 test("003.3 create project: invalid or duplicate title is rejected", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");

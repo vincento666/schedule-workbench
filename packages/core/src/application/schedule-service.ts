@@ -285,7 +285,13 @@ export async function putProject(
   input: { id?: string; title: string; colorToken?: ProjectColorToken },
 ): Promise<Project> {
   const projects = await listProjects(root);
-  const id = input.id ?? slugifyTitle(input.title);
+  let id = input.id ?? slugifyTitle(input.title);
+  const existingById = projects.find((p) => p.id === id);
+  // An explicit id always wins. Otherwise fall back to a generated id when the
+  // slug is empty (non-Latin titles) or would overwrite a different project.
+  if (!input.id && (!id || (existingById && existingById.title !== input.title))) {
+    id = `p-${randomUUID().slice(0, 8)}`;
+  }
   const existingPath = join(root, "projects", `${id}.json`);
   const existingDocument = await readJsonIfExists(existingPath);
   const previous = existingDocument ? projectSchema.parse(existingDocument) : undefined;
