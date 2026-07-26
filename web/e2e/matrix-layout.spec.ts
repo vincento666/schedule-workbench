@@ -25,6 +25,19 @@ test("matrix layout: node chips stay within their day cell bounds", async ({ pag
   expect(overflows).toEqual([]);
 });
 
+test("matrix layout: hover '+' sits below existing content in occupied cells", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
+  // The "+" affordance is the LAST child, below the node chip.
+  const lastClass = await cell.evaluate((el) => el.lastElementChild?.getAttribute("class") ?? "");
+  expect(lastClass).toContain("cell-plus");
+});
+
 test("matrix layout: weekend day columns are visually marked", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");

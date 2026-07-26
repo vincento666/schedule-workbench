@@ -179,6 +179,10 @@ body {
 }
 
 .matrix-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   padding: 4px;
   min-height: 52px;
   border-right: 1px solid var(--cell-border);

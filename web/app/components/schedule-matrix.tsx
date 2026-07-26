@@ -311,11 +311,7 @@ function Cell({
     >
       {nodes.length === 0 && showCreateHint ? (
         <span className="cell-create-hint">+ New node</span>
-      ) : (
-        <span className="cell-plus" aria-hidden="true">
-          +
-        </span>
-      )}
+      ) : null}
       {nodes.map((node) => (
         <MatrixNode
           key={node.id}
@@ -328,6 +324,11 @@ function Cell({
           onSelectNode={onSelectNode}
         />
       ))}
+      {nodes.length === 0 && showCreateHint ? null : (
+        <span className="cell-plus" aria-hidden="true">
+          +
+        </span>
+      )}
     </div>
   );
 }
