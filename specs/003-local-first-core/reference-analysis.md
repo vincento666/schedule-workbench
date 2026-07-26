@@ -33,7 +33,16 @@ caret, non-color status + kind colors, inline delete confirm (red block, light c
 7. AI autofill/automation — covered by Slice 3's stricter ChangeSet preview flow.
 8. Sharing/view links, locks, assignees — out of single-user scope (Slice 4+).
 
-## Explicitly Not Adopted
+## Explicitly Deferred (not dropped)
 
-Assignees/multi-user, database locks/permissions, Kanban as the primary view (date matrix is the
-PRD-anchored primary surface).
+Assignees/multi-user, database locks/permissions, sharing/view links — these are collaboration
+semantics and belong to a **future multi-user collaboration PRD** (after the single-user board is
+feature-complete), not rejected forever.
+
+## Scope Direction Confirmed By User (2026-07-26)
+
+- First complete the **single-user full board**: including **main view switching** (table /
+  kanban / calendar / timeline equivalents) — the date matrix remains the primary view.
+- The calendar view should offer a **sub-view whose vertical axis is a detailed time schedule**
+  (day/week agenda with time slots).
+- Collaboration features come only after the single-user surface is complete.

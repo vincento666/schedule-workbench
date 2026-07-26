@@ -4,15 +4,47 @@ export function Inspector({
   node,
   projects,
   notice,
+  collapsed,
+  onToggleCollapsed,
 }: {
   node: FixtureNode | null;
   projects: { id: string; title: string }[];
   notice: string | null;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
 }) {
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
+
+  if (collapsed) {
+    return (
+      <aside aria-label="Inspector" className="inspector inspector-rail" data-testid="inspector">
+        <button
+          type="button"
+          className="inspector-toggle"
+          aria-label="Expand inspector"
+          aria-expanded="false"
+          onClick={onToggleCollapsed}
+        >
+          «
+        </button>
+      </aside>
+    );
+  }
+
   return (
     <aside aria-label="Inspector" className="inspector" data-testid="inspector">
-      <h2 className="inspector-title">Inspector</h2>
+      <div className="inspector-header">
+        <h2 className="inspector-title">Inspector</h2>
+        <button
+          type="button"
+          className="inspector-toggle"
+          aria-label="Collapse inspector"
+          aria-expanded="true"
+          onClick={onToggleCollapsed}
+        >
+          »
+        </button>
+      </div>
       {notice ? (
         <p role="status" className="inspector-notice">
           {notice}

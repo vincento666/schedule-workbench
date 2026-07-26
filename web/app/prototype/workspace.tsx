@@ -62,6 +62,11 @@ const UNDO_LIMIT = 10;
 
 export function PrototypeWorkspace() {
   const [state, setState] = useState<WorkspaceState | null>(null);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(
+    () =>
+      typeof window !== "undefined" &&
+      window.localStorage.getItem("inspector-collapsed") === "1",
+  );
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -569,7 +574,18 @@ export function PrototypeWorkspace() {
             selectedNodeId={selectedNodeId}
           />
         )}
-        <Inspector node={selectedNode} projects={projectViews} notice={notice} />
+        <Inspector
+          node={selectedNode}
+          projects={projectViews}
+          notice={notice}
+          collapsed={inspectorCollapsed}
+          onToggleCollapsed={() =>
+            setInspectorCollapsed((prev) => {
+              window.localStorage.setItem("inspector-collapsed", prev ? "0" : "1");
+              return !prev;
+            })
+          }
+        />
         {newProjectAnchor ? (
           <NewProjectPopover
             anchor={newProjectAnchor}

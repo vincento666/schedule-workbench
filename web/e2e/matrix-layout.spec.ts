@@ -47,7 +47,7 @@ test("matrix layout: chip width stays constant through hover and delete-confirm"
   expect(Math.abs(confirming - idle)).toBeLessThanOrEqual(1);
 });
 
-test("matrix layout: chip title uses compact 12px type for density", async ({ page }) => {
+test("matrix layout: chip title uses readable 13px type", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");
 
@@ -56,7 +56,7 @@ test("matrix layout: chip title uses compact 12px type for density", async ({ pa
     .first()
     .locator(".node-title")
     .evaluate((el) => getComputedStyle(el).fontSize);
-  expect(fontSize).toBe("12px");
+  expect(fontSize).toBe("13px");
 });
 
 test("matrix layout: hover '+' sits below existing content in occupied cells", async ({
