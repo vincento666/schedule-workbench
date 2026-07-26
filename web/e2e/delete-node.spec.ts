@@ -61,7 +61,7 @@ test("003.5 delete node: clicking elsewhere cancels the confirm state", async ({
   await expect(node).toBeVisible();
 });
 
-test("003.5 delete node: confirm state is a minimal red check (no filled block)", async ({
+test("003.5 delete node: confirm state is a red block with a light-weight check", async ({
   page,
 }) => {
   await seedFixtures(page);
@@ -74,8 +74,9 @@ test("003.5 delete node: confirm state is a minimal red check (no filled block)"
   const confirmButton = node.getByRole("button", { name: /confirm delete/i });
   const styles = await confirmButton.evaluate((el) => {
     const s = getComputedStyle(el);
-    return { background: s.backgroundColor, color: s.color };
+    return { background: s.backgroundColor, color: s.color, weight: s.fontWeight };
   });
-  expect(styles.background).toBe("rgba(0, 0, 0, 0)");
-  expect(styles.color).toBe("rgb(214, 69, 69)");
+  expect(styles.background).toBe("rgb(214, 69, 69)");
+  expect(styles.color).toBe("rgb(255, 255, 255)");
+  expect(Number(styles.weight)).toBeLessThanOrEqual(400);
 });
