@@ -470,6 +470,7 @@ export function PrototypeWorkspace() {
               onCellCreate={setCreateRequest}
               onDeleteNode={deleteNode}
               onSelectNode={setSelectedNodeId}
+              onCancelGrab={() => setGrab(null)}
               selectedNodeId={selectedNodeId}
             />
             <div className="empty-state-overlay">
@@ -489,6 +490,7 @@ export function PrototypeWorkspace() {
             onCellCreate={setCreateRequest}
             onDeleteNode={deleteNode}
             onSelectNode={setSelectedNodeId}
+            onCancelGrab={() => setGrab(null)}
             selectedNodeId={selectedNodeId}
           />
         )}

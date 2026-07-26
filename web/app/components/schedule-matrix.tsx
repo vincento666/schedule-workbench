@@ -82,6 +82,7 @@ export function ScheduleMatrix({
   onCellCreate,
   onDeleteNode,
   onSelectNode,
+  onCancelGrab,
   selectedNodeId,
 }: {
   projects: ProjectView[];
@@ -94,6 +95,7 @@ export function ScheduleMatrix({
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
+  onCancelGrab: () => void;
   selectedNodeId: string | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,6 +200,7 @@ export function ScheduleMatrix({
               onCellCreate={onCellCreate}
               onDeleteNode={onDeleteNode}
               onSelectNode={onSelectNode}
+              onCancelGrab={onCancelGrab}
               selectedNodeId={selectedNodeId}
             />
           ))}
@@ -224,6 +227,7 @@ function Cell({
   onCellCreate,
   onDeleteNode,
   onSelectNode,
+  onCancelGrab,
   selectedNodeId,
 }: {
   projectId: string;
@@ -241,6 +245,7 @@ function Cell({
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
+  onCancelGrab: () => void;
   selectedNodeId: string | null;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
@@ -259,7 +264,7 @@ function Cell({
 
   function fireCreate() {
     const el = elementRef.current;
-    if (!el || grab) return;
+    if (!el) return;
     const rect = el.getBoundingClientRect();
     onCellCreate({
       projectId,
@@ -285,11 +290,14 @@ function Cell({
         if (first) onSelectNode(first.id);
       }}
       onClick={(e) => {
+        // A pointer click takes over from keyboard grab mode.
+        if (grab) onCancelGrab();
         // Only clicks on the cell's own surface (padding, hint, "+") create;
         // clicks on a chip select it instead.
         if (e.target === e.currentTarget) fireCreate();
       }}
       onDoubleClick={(e) => {
+        if (grab) onCancelGrab();
         if (e.target === e.currentTarget) fireCreate();
       }}
       onKeyDown={(e) => {
