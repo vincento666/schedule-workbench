@@ -69,6 +69,36 @@ test("003.4 create node: kind defaults to task", async ({ page }) => {
   await expect(chip).toHaveAttribute("aria-label", /task/i);
 });
 
+test("create node: matrix rows keep natural height and the popover stays in the viewport", async ({
+  page,
+}) => {
+  await page.request.post("/api/clear-workspace");
+  await page.goto("/prototype");
+
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("dialog", { name: "New project" }).getByLabel("Title").fill("Delta");
+  await page.keyboard.press("Enter");
+
+  const deltaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Delta" }) });
+  await expect(deltaRow).toBeVisible();
+
+  // Rows must not stretch to fill the screen height.
+  const rowBox = await deltaRow.boundingBox();
+  if (!rowBox) throw new Error("row not found");
+  expect(rowBox.height).toBeLessThan(120);
+
+  // The create popover must open fully inside the viewport.
+  await deltaRow.locator('[role="gridcell"]').first().click();
+  const popover = page.getByRole("dialog", { name: "New node" });
+  await expect(popover).toBeVisible();
+  const popBox = await popover.boundingBox();
+  if (!popBox) throw new Error("popover not found");
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  expect(popBox.y).toBeGreaterThanOrEqual(0);
+  expect(popBox.y + popBox.height).toBeLessThanOrEqual(viewport.height);
+});
+
 test("create node: an occupied cell accepts another node via Enter", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");

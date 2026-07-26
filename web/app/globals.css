@@ -130,6 +130,8 @@ body {
 .matrix {
   display: grid;
   grid-auto-flow: row;
+  /* Rows keep their natural height; never stretch to fill the viewport. */
+  align-content: start;
   overflow-x: auto;
   background: var(--surface);
   border-radius: 12px;
@@ -386,6 +388,15 @@ body {
   border-left: 1px solid var(--border);
   border-top: 1px solid var(--border);
   transform: rotate(45deg);
+}
+
+.popover-flipped .popover-caret {
+  top: auto;
+  bottom: -6px;
+  border-left: none;
+  border-top: none;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .popover-form {
