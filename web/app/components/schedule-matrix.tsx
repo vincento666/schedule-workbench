@@ -88,6 +88,7 @@ export function ScheduleMatrix({
   onCellCreate,
   onDeleteNode,
   onSelectNode,
+  onEditTitle,
   onCancelGrab,
   selectedNodeId,
   dropTarget,
@@ -102,6 +103,7 @@ export function ScheduleMatrix({
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
+  onEditTitle: (nodeId: string, title: string) => void;
   onCancelGrab: () => void;
   selectedNodeId: string | null;
   dropTarget: DropTarget | null;
@@ -208,6 +210,7 @@ export function ScheduleMatrix({
               onCellCreate={onCellCreate}
               onDeleteNode={onDeleteNode}
               onSelectNode={onSelectNode}
+              onEditTitle={onEditTitle}
               onCancelGrab={onCancelGrab}
               selectedNodeId={selectedNodeId}
               dropIndex={
@@ -240,6 +243,7 @@ function Cell({
   onCellCreate,
   onDeleteNode,
   onSelectNode,
+  onEditTitle,
   onCancelGrab,
   selectedNodeId,
   dropIndex,
@@ -259,6 +263,7 @@ function Cell({
   onCellCreate: (request: CreateCellRequest) => void;
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
+  onEditTitle: (nodeId: string, title: string) => void;
   onCancelGrab: () => void;
   selectedNodeId: string | null;
   dropIndex: number | null;
@@ -340,6 +345,7 @@ function Cell({
             onNodeKeyDown={onNodeKeyDown}
             onDeleteNode={onDeleteNode}
             onSelectNode={onSelectNode}
+            onEditTitle={onEditTitle}
           />
         </Fragment>
       ))}
@@ -363,6 +369,7 @@ function MatrixNode({
   onNodeKeyDown,
   onDeleteNode,
   onSelectNode,
+  onEditTitle,
 }: {
   node: FixtureNode;
   active: boolean;
@@ -371,11 +378,19 @@ function MatrixNode({
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
+  onEditTitle: (nodeId: string, title: string) => void;
 }) {
   const reduce = useReducedMotion();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: node.id });
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
+
+  function commitTitle(value: string) {
+    const trimmed = value.trim();
+    if (trimmed && trimmed !== node.title) onEditTitle(node.id, trimmed);
+    setEditing(false);
+  }
 
   // Inline-confirm lifecycle: Escape or a pointer down outside the confirm
   // button cancels the pending delete.
@@ -414,6 +429,29 @@ function MatrixNode({
   ]
     .filter(Boolean)
     .join(" ");
+
+  if (editing) {
+    return (
+      <div data-testid="schedule-node" className={className}>
+        <input
+          className="node-edit-input"
+          defaultValue={node.title}
+          autoFocus
+          aria-label={`Edit title ${node.title}`}
+          onFocus={(e) => e.target.select()}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") commitTitle(e.currentTarget.value);
+            if (e.key === "Escape") setEditing(false);
+          }}
+          onBlur={(e) => commitTitle(e.currentTarget.value)}
+        />
+      </div>
+    );
+  }
+
   return (
     <motion.div
       ref={setNodeRef}
@@ -423,6 +461,7 @@ function MatrixNode({
       transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.4 }}
       onKeyDown={(e) => onNodeKeyDown(node, e)}
       onClick={() => onSelectNode(node.id)}
+      onDoubleClick={() => setEditing(true)}
       {...listeners}
       {...attributes}
       // The gridcell owns the roving tab stop; the node is operated via its cell.

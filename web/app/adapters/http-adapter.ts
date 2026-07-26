@@ -66,6 +66,15 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
       return res.ok;
     },
 
+    async updateNode(itemId: string, patch: { title: string }): Promise<boolean> {
+      const res = await fetch(`/api/items/${itemId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      return res.ok;
+    },
+
     async exportWorkspace(): Promise<unknown> {
       const res = await fetch("/api/export");
       if (!res.ok) throw new Error("Export failed");

@@ -56,7 +56,8 @@ function itemToNode(item: ScheduleItem): FixtureNode {
 type UndoEntry =
   | { type: "move"; itemId: string; from: { projectId: string; date: string } }
   | { type: "create"; itemId: string }
-  | { type: "delete"; node: FixtureNode };
+  | { type: "delete"; node: FixtureNode }
+  | { type: "edit"; itemId: string; oldTitle: string };
 
 const UNDO_LIMIT = 10;
 
@@ -191,6 +192,14 @@ export function PrototypeWorkspace() {
       return;
     }
     // entry.type === "delete": restore the original record (same id).
+    if (entry.type === "edit") {
+      setNodes((prev) =>
+        prev.map((n) => (n.id === entry.itemId ? { ...n, title: entry.oldTitle } : n)),
+      );
+      void adapter.updateNode(entry.itemId, { title: entry.oldTitle });
+      showNotice("Undid edit");
+      return;
+    }
     const restored = entry.node;
     setNodes((prev) => [...prev, restored]);
     setSelectedNodeId(restored.id);
@@ -421,6 +430,26 @@ export function PrototypeWorkspace() {
     });
   }
 
+  function editNodeTitle(nodeId: string, title: string): void {
+    const node = nodesRef.current.find((n) => n.id === nodeId);
+    if (!node || node.title === title) return;
+    const before = nodesRef.current;
+    setNodes((prev) => prev.map((n) => (n.id === nodeId ? { ...n, title } : n)));
+    pushUndo({ type: "edit", itemId: nodeId, oldTitle: node.title });
+    void adapter.updateNode(nodeId, { title }).then((ok) => {
+      if (!ok) setNodes(before);
+    });
+  }
+
+  // Selecting a node also surfaces the inspector (auto-expand if collapsed).
+  function selectNode(nodeId: string): void {
+    setSelectedNodeId(nodeId);
+    setInspectorCollapsed((prev) => {
+      if (prev) window.localStorage.setItem("inspector-collapsed", "0");
+      return false;
+    });
+  }
+
   async function handleImportFile(file: File) {
     setImportError(null);
     try {
@@ -547,7 +576,8 @@ export function PrototypeWorkspace() {
               onNodeKeyDown={handleNodeKeyDown}
               onCellCreate={setCreateRequest}
               onDeleteNode={deleteNode}
-              onSelectNode={setSelectedNodeId}
+              onSelectNode={selectNode}
+            onEditTitle={editNodeTitle}
               onCancelGrab={() => setGrab(null)}
               dropTarget={dropTarget}
               selectedNodeId={selectedNodeId}
@@ -568,7 +598,8 @@ export function PrototypeWorkspace() {
             onNodeKeyDown={handleNodeKeyDown}
             onCellCreate={setCreateRequest}
             onDeleteNode={deleteNode}
-            onSelectNode={setSelectedNodeId}
+            onSelectNode={selectNode}
+              onEditTitle={editNodeTitle}
             onCancelGrab={() => setGrab(null)}
             dropTarget={dropTarget}
             selectedNodeId={selectedNodeId}

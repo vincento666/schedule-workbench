@@ -52,6 +52,7 @@ export interface ScheduleAdapter {
   createProject(input: CreateProjectInput): Promise<CreateProjectResult>;
   createNode(input: CreateNodeInput): Promise<CreateNodeResult>;
   moveItem(input: MoveItemInput): Promise<MoveItemResult>;
+  updateNode(itemId: string, patch: { title: string }): Promise<boolean>;
   deleteNode(itemId: string): Promise<boolean>;
   exportWorkspace(): Promise<unknown>;
   importWorkspace(payload: unknown): Promise<ImportResult>;

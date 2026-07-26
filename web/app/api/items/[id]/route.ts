@@ -26,19 +26,40 @@ export async function PUT(
   const body = (await request.json().catch(() => null)) as {
     projectId?: unknown;
     plainDate?: unknown;
+    title?: unknown;
   } | null;
-  if (typeof body?.projectId !== "string" || !body.projectId) {
+
+  // Move (projectId/plainDate) and title edit share this route; absent fields
+  // keep their existing values.
+  let title = existing.title;
+  if (body?.title !== undefined) {
+    if (typeof body.title !== "string" || !body.title.trim()) {
+      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+    }
+    if (body.title.trim().length > 80) {
+      return NextResponse.json({ error: "Title must be 80 characters or fewer" }, { status: 400 });
+    }
+    title = body.title.trim();
+  }
+
+  const projectId =
+    typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
+  const plainDate =
+    typeof body?.plainDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.plainDate)
+      ? body.plainDate
+      : (existing.plainDate ?? null);
+  if (!projectId) {
     return NextResponse.json({ error: "projectId is required" }, { status: 400 });
   }
-  if (typeof body?.plainDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.plainDate)) {
+  if (!plainDate) {
     return NextResponse.json({ error: "plainDate must be YYYY-MM-DD" }, { status: 400 });
   }
 
   const result = await putItem(root, "human", {
     id: existing.id,
-    projectId: body.projectId,
-    plainDate: body.plainDate,
-    title: existing.title,
+    projectId,
+    plainDate,
+    title,
     kind: existing.kind,
     status: existing.status,
   });

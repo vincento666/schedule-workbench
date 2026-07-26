@@ -47,6 +47,16 @@ test("matrix layout: chip width stays constant through hover and delete-confirm"
   expect(Math.abs(confirming - idle)).toBeLessThanOrEqual(1);
 });
 
+test("matrix layout: day columns are at least 140px wide", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const width = await page
+    .locator('[role="columnheader"][data-date="2026-07-20"]')
+    .evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeGreaterThanOrEqual(139);
+});
+
 test("matrix layout: chip title uses readable 13px type", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");
