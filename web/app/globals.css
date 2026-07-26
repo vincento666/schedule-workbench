@@ -340,10 +340,18 @@ body {
 }
 
 .node-delete-confirm {
-  background: #d64545;
-  color: #fff;
-  border-radius: 6px;
+  background: transparent;
+  color: #d64545;
   font-weight: 600;
+}
+
+.drop-placeholder {
+  min-height: 44px;
+  width: 100%;
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
 }
 
 .theme-toggle {

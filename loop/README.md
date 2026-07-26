@@ -99,7 +99,9 @@ candidate before requirement alignment and contract creation begin.
 
 ```text
 Open Loop -> Contract Gate -> Outer Goal/Loop when long-running
-          -> Closed Loop -> Goal Gate -> Compound Gate -> Commit/Deliver -> Record -> Next / Stop
+          -> Closed Loop -> Checker -> Reviewer -> Compound Gate
+          -> incremental Reviewer if learning writes -> Goal Gate
+          -> Commit/Deliver -> Record -> Next / Stop
 ```
 
 ### Open Loop
@@ -162,9 +164,10 @@ output, or artifacts. It supports recovery and context compression but is not co
 
 ### Compound Gate
 
-After every completed code, bug-fix, refactor, architecture, or material workflow unit and before
-commit/delivery or the next unit, Orchestrator scans Builder, Checker, Reviewer, and all
-Subagent/lens outputs for blockers, failed approaches, findings, environment gaps, and decisions.
+After every candidate code, bug-fix, refactor, architecture, or material workflow unit has passed
+Checker and Reviewer, and before Goal Gate, commit/delivery or the next unit, Orchestrator scans
+Builder, Checker, Reviewer, and all Subagent/lens outputs for blockers, failed approaches, findings,
+environment gaps, and decisions.
 The scan is mandatory; when no evidenced reusable signal exists, report `NO-PROMOTION` and write
 nothing.
 

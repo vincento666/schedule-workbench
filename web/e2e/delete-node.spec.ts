@@ -60,3 +60,22 @@ test("003.5 delete node: clicking elsewhere cancels the confirm state", async ({
   await expect(node.getByRole("button", { name: /confirm delete/i })).toHaveCount(0);
   await expect(node).toBeVisible();
 });
+
+test("003.5 delete node: confirm state is a minimal red check (no filled block)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const node = page.getByTestId("schedule-node").filter({ hasText: "Launch" });
+  await node.hover();
+  await node.getByRole("button", { name: /delete launch/i }).click();
+
+  const confirmButton = node.getByRole("button", { name: /confirm delete/i });
+  const styles = await confirmButton.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { background: s.backgroundColor, color: s.color };
+  });
+  expect(styles.background).toBe("rgba(0, 0, 0, 0)");
+  expect(styles.color).toBe("rgb(214, 69, 69)");
+});

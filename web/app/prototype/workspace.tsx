@@ -10,6 +10,7 @@ import {
   type CollisionDetection,
   type DragCancelEvent,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -22,6 +23,7 @@ import { Popover, type AnchorRect } from "../components/popover";
 import {
   ScheduleMatrix,
   type CreateCellRequest,
+  type DropTarget,
   type KeyboardGrab,
   type ProjectView,
 } from "../components/schedule-matrix";
@@ -70,6 +72,7 @@ export function PrototypeWorkspace() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const [newProjectAnchor, setNewProjectAnchor] = useState<AnchorRect | null>(null);
   const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
@@ -124,16 +127,34 @@ export function PrototypeWorkspace() {
     targetProjectId: string,
     targetDate: string,
     recordUndo: boolean,
+    insertIndex?: number,
   ): MoveItemResult {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
-    // Optimistic local update; the node moves to the end of the array so cells
-    // render nodes in arrival order. The adapter persists; failure reverts.
+    // Optimistic local update. Without an index the node appends (arrival
+    // order); with an index it splices at that position within the target
+    // cell. The adapter persists; failure reverts.
     const before = nodesRef.current;
-    setNodes((prev) => [
-      ...prev.filter((n) => n.id !== itemId),
-      { ...node, projectId: targetProjectId, date: targetDate },
-    ]);
+    const moved = { ...node, projectId: targetProjectId, date: targetDate };
+    setNodes((prev) => {
+      const without = prev.filter((n) => n.id !== itemId);
+      if (insertIndex === undefined) return [...without, moved];
+      let seen = 0;
+      let position = without.length;
+      for (let i = 0; i < without.length; i++) {
+        const candidate = without[i]!;
+        if (candidate.projectId === targetProjectId && candidate.date === targetDate) {
+          if (seen === insertIndex) {
+            position = i;
+            break;
+          }
+          seen++;
+        }
+      }
+      const next = [...without];
+      next.splice(position, 0, moved);
+      return next;
+    });
     void adapter
       .moveItem({ itemId, targetProjectId, targetDate })
       .then((result) => {
@@ -198,9 +219,9 @@ export function PrototypeWorkspace() {
   );
 
   const collisionDetection: CollisionDetection = (args) => {
-    // A drop only counts when the pointer is inside the matrix's visible
-    // viewport. Clipped overflow cells can extend under adjacent panels and
-    // must never receive a drop.
+    // The drop target is the cell that geometrically contains the pointer —
+    // not the max-area intersection, which picks the wrong row near borders
+    // when cells have different heights. Outside the matrix viewport: no drop.
     const view = document
       .querySelector('[role="grid"][aria-label="Schedule matrix"]')
       ?.getBoundingClientRect();
@@ -211,7 +232,18 @@ export function PrototypeWorkspace() {
       pointer.x <= view.right &&
       pointer.y >= view.top &&
       pointer.y <= view.bottom;
-    return inside ? rectIntersection(args) : [];
+    if (!inside) return [];
+    const match = args.droppableContainers.find((container) => {
+      const rect = container.rect.current;
+      return (
+        rect !== null &&
+        pointer.x >= rect.left &&
+        pointer.x <= rect.right &&
+        pointer.y >= rect.top &&
+        pointer.y <= rect.bottom
+      );
+    });
+    return match ? [{ id: match.id, data: { droppableContainer: match, value: 1 } }] : [];
   };
 
   const activeNode = activeId ? (nodes.find((n) => n.id === activeId) ?? null) : null;
@@ -221,18 +253,58 @@ export function PrototypeWorkspace() {
     setActiveId(String(event.active.id));
   }
 
+  function handleDragMove(event: DragMoveEvent) {
+    if (!event.over) {
+      setDropTarget(null);
+      return;
+    }
+    const [projectId, date] = String(event.over.id).split(":");
+    if (!projectId || !date) {
+      setDropTarget(null);
+      return;
+    }
+    // Insertion index from pointer Y relative to the cell's chips.
+    const activator = event.activatorEvent as Partial<PointerEvent>;
+    const pointerY =
+      typeof activator.clientY === "number" ? activator.clientY + event.delta.y : null;
+    const cellEl = document.querySelector(
+      `[data-project-id="${projectId}"] [role="gridcell"][data-date="${date}"]`,
+    );
+    if (pointerY === null || !cellEl) {
+      setDropTarget(null);
+      return;
+    }
+    let index = 0;
+    cellEl.querySelectorAll('[data-testid="schedule-node"]').forEach((chip) => {
+      const rect = chip.getBoundingClientRect();
+      if (pointerY > rect.top + rect.height / 2) index++;
+    });
+    setDropTarget((prev) =>
+      prev?.projectId === projectId && prev?.date === date && prev?.index === index
+        ? prev
+        : { projectId, date, index },
+    );
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveId(null);
+    const insert = dropTarget;
+    setDropTarget(null);
     if (!over) return;
     const [targetProjectId, targetDate] = String(over.id).split(":");
     if (!targetProjectId || !targetDate) return;
-    const result = applyMove(String(active.id), targetProjectId, targetDate, true);
+    const index =
+      insert?.projectId === targetProjectId && insert?.date === targetDate
+        ? insert.index
+        : undefined;
+    const result = applyMove(String(active.id), targetProjectId, targetDate, true, index);
     if (result.ok) setSelectedNodeId(String(active.id));
   }
 
   function handleDragCancel(_: DragCancelEvent) {
     setActiveId(null);
+    setDropTarget(null);
   }
 
   function handleNodeKeyDown(node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) {
@@ -391,6 +463,7 @@ export function PrototypeWorkspace() {
       // land on the wrong date; disabled until drag-scroll UX is designed.
       autoScroll={false}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
@@ -471,6 +544,7 @@ export function PrototypeWorkspace() {
               onDeleteNode={deleteNode}
               onSelectNode={setSelectedNodeId}
               onCancelGrab={() => setGrab(null)}
+              dropTarget={dropTarget}
               selectedNodeId={selectedNodeId}
             />
             <div className="empty-state-overlay">
@@ -491,6 +565,7 @@ export function PrototypeWorkspace() {
             onDeleteNode={deleteNode}
             onSelectNode={setSelectedNodeId}
             onCancelGrab={() => setGrab(null)}
+            dropTarget={dropTarget}
             selectedNodeId={selectedNodeId}
           />
         )}

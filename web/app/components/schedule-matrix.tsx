@@ -2,7 +2,7 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   kindLabel,
   statusGlyph,
@@ -21,6 +21,12 @@ export interface CreateCellRequest {
   projectId: string;
   date: string;
   anchor: AnchorRect;
+}
+
+export interface DropTarget {
+  projectId: string;
+  date: string;
+  index: number;
 }
 
 function formatDay(iso: string): string {
@@ -84,6 +90,7 @@ export function ScheduleMatrix({
   onSelectNode,
   onCancelGrab,
   selectedNodeId,
+  dropTarget,
 }: {
   projects: ProjectView[];
   days: string[];
@@ -97,6 +104,7 @@ export function ScheduleMatrix({
   onSelectNode: (nodeId: string) => void;
   onCancelGrab: () => void;
   selectedNodeId: string | null;
+  dropTarget: DropTarget | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Roving tabindex: exactly one gridcell is the grid's tab stop. It starts on
@@ -202,6 +210,11 @@ export function ScheduleMatrix({
               onSelectNode={onSelectNode}
               onCancelGrab={onCancelGrab}
               selectedNodeId={selectedNodeId}
+              dropIndex={
+                dropTarget?.projectId === project.id && dropTarget?.date === day
+                  ? dropTarget.index
+                  : null
+              }
             />
           ))}
         </div>
@@ -229,6 +242,7 @@ function Cell({
   onSelectNode,
   onCancelGrab,
   selectedNodeId,
+  dropIndex,
 }: {
   projectId: string;
   date: string;
@@ -247,6 +261,7 @@ function Cell({
   onSelectNode: (nodeId: string) => void;
   onCancelGrab: () => void;
   selectedNodeId: string | null;
+  dropIndex: number | null;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${projectId}:${date}` });
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -312,18 +327,25 @@ function Cell({
       {nodes.length === 0 && showCreateHint ? (
         <span className="cell-create-hint">+ New node</span>
       ) : null}
-      {nodes.map((node) => (
-        <MatrixNode
-          key={node.id}
-          node={node}
-          active={node.id === activeId}
-          grabbed={grab?.nodeId === node.id}
-          selected={node.id === selectedNodeId}
-          onNodeKeyDown={onNodeKeyDown}
-          onDeleteNode={onDeleteNode}
-          onSelectNode={onSelectNode}
-        />
+      {nodes.map((node, index) => (
+        <Fragment key={node.id}>
+          {dropIndex === index ? (
+            <div data-testid="drop-placeholder" className="drop-placeholder" />
+          ) : null}
+          <MatrixNode
+            node={node}
+            active={node.id === activeId}
+            grabbed={grab?.nodeId === node.id}
+            selected={node.id === selectedNodeId}
+            onNodeKeyDown={onNodeKeyDown}
+            onDeleteNode={onDeleteNode}
+            onSelectNode={onSelectNode}
+          />
+        </Fragment>
       ))}
+      {dropIndex !== null && dropIndex >= nodes.length ? (
+        <div data-testid="drop-placeholder" className="drop-placeholder" />
+      ) : null}
       {nodes.length === 0 && showCreateHint ? null : (
         <span className="cell-plus" aria-hidden="true">
           +

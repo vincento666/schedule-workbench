@@ -29,9 +29,9 @@ Reviewer asks “is this diff, evidence, and completion claim trustworthy?”
 ## Risk-Based Review Fan-Out
 
 Reviewer remains the single final trust owner. Use one unified pass for small localized low-risk
-diffs. When risk or breadth warrants it and verified Subagent capability exists, fan out read-only
-security, test-adequacy, and maintainability lenses against the same contract, base/target, diff
-fingerprint, changed paths, and evidence.
+diffs. When risk or breadth warrants it, Reviewer selects the applicable lenses and Orchestrator
+dispatches them as independent read-only agents when verified Subagent capability exists. All
+lenses use the same contract, base/target, diff fingerprint, changed paths, and evidence.
 
 - Security covers auth/permission, inputs, secrets/privacy, dependencies, data/deserialization,
   commands/network, sandbox, and production exposure.
@@ -52,7 +52,7 @@ Verdict: PASS | BLOCK
 Risk: low | medium | high
 Review basis: base, target, diff surfaces, evidence paths
 Review mode: unified | fan-out
-Lenses: security | test-adequacy | maintainability | n/a
+Lenses run: security, test-adequacy, maintainability | n/a
 Diff fingerprint: <value or unavailable>
 
 Findings:
