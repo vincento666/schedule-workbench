@@ -262,8 +262,10 @@ body {
 
 .node-status {
   flex-shrink: 0;
+  width: 20px;
   font-size: 14px;
   line-height: 1;
+  text-align: center;
 }
 
 .node-title {
@@ -312,9 +314,10 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-width: 24px;
+  width: 20px;
+  min-width: 20px;
   min-height: 24px;
-  padding: 0 4px;
+  padding: 0;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -339,7 +342,7 @@ body {
 .node-delete-confirm {
   background: #d64545;
   color: #fff;
-  font-size: 12px;
+  border-radius: 6px;
   font-weight: 600;
 }
 

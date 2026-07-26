@@ -32,7 +32,7 @@ update the adapter when the project changes.
 1. Read the root instructions listed above and this file.
 2. Read [contract selection](spec-flow.md).
 3. Follow `CURRENT.md` to the active PRD/spec/change contract.
-4. Read `STATE.md` and `VERIFIERS.md`.
+4. Read `STATE.md`, `VERIFIERS.md`, and only the `Active Lessons` section of `LESSONS.md`.
 5. Read [Builder](agents/builder.md), [Checker](agents/checker.md), or
    [Reviewer](agents/reviewer.md) only when performing that role.
 6. Read [Hook boundaries](hooks/README.md) when writing, committing, pushing, or configuring a host.
@@ -99,7 +99,7 @@ candidate before requirement alignment and contract creation begin.
 
 ```text
 Open Loop -> Contract Gate -> Outer Goal/Loop when long-running
-          -> Closed Loop -> Goal Gate -> Commit/Deliver -> Record -> Next / Stop
+          -> Closed Loop -> Goal Gate -> Compound Gate -> Commit/Deliver -> Record -> Next / Stop
 ```
 
 ### Open Loop
@@ -160,6 +160,24 @@ progress occurred.
 Keep one concise current snapshot; do not append a transcript or duplicate specs, tasks, verifier
 output, or artifacts. It supports recovery and context compression but is not completion evidence.
 
+### Compound Gate
+
+After every completed code, bug-fix, refactor, architecture, or material workflow unit and before
+commit/delivery or the next unit, Orchestrator scans Builder, Checker, Reviewer, and all
+Subagent/lens outputs for blockers, failed approaches, findings, environment gaps, and decisions.
+The scan is mandatory; when no evidenced reusable signal exists, report `NO-PROMOTION` and write
+nothing.
+
+Route recurring failures to a test/verifier/eval, substantial diagnosis or decisions through
+`ce-compound-lite` to at most one solution document, module facts to RepoWiki, and concise recurring
+guidance to LESSONS.md Active Lessons. Promote to AGENTS.md only when a rule is stable, needed in
+most tasks, not discoverable from code/spec/docs, and passes local slim/refactor and authority
+rules.
+
+Only Orchestrator writes learning artifacts; read-only reviewers/subagents submit candidates.
+Active Lessons are read every Loop; Candidate Inbox is read only at this gate. Any learning write
+changes the reviewed surface and requires incremental Reviewer review before commit/delivery.
+
 ## Product Re-entry
 
 When the accepted contract or milestone is complete and no next unit is already accepted, stop code
@@ -206,7 +224,7 @@ after material harness changes.
 - Delivery proof: the artifact location selected by the active contract.
 - Module map: RepoWiki, with links back to the above facts.
 
-After a non-obvious fix or decision, use `ce-compound-lite` or an equivalent accepted method for a
-searchable solution document. Put only stable, highly compressed, frequently needed implicit
-knowledge into `AGENTS.md`, using the applicable slim/refactor process. Ordinary progress stays in
-state, contract, evidence, or solution documents.
+Run Compound Gate at task completion. Use `ce-compound-lite` only for qualifying non-obvious fixes
+or decisions; `NO-PROMOTION` is valid. Keep concise recurring guidance in LESSONS.md and put only
+stable, highly compressed, frequently needed implicit knowledge into AGENTS.md through the local
+slim/refactor process. Ordinary progress stays in state, contract, or evidence.

@@ -26,12 +26,34 @@ Reviewer asks “is this diff, evidence, and completion claim trustworthy?”
 5. Return structured findings to Builder or Orchestrator. Product semantics, experience trade-offs,
    destructive changes, and unresolved requirements become `ask-user`, not invented conclusions.
 
+## Risk-Based Review Fan-Out
+
+Reviewer remains the single final trust owner. Use one unified pass for small localized low-risk
+diffs. When risk or breadth warrants it and verified Subagent capability exists, fan out read-only
+security, test-adequacy, and maintainability lenses against the same contract, base/target, diff
+fingerprint, changed paths, and evidence.
+
+- Security covers auth/permission, inputs, secrets/privacy, dependencies, data/deserialization,
+  commands/network, sandbox, and production exposure.
+- Test adequacy covers public behavior, failure/edge paths, concurrency, migrations, critical user
+  paths, and weakened assertions; it does not replace Checker execution.
+- Maintainability covers cross-module/architecture changes, lifecycle ownership, duplication,
+  naming, coupling, unnecessary abstraction, and long-term change cost.
+
+Wait for all dispatched lenses, then deduplicate and severity-order one finding list with file:line
+and recommendations. Lenses never write files or expand scope. If fan-out is unavailable, run
+applicable lenses in the unified Reviewer and report `independent-lenses-unavailable`; do not claim
+parallel/fresh review or dispatch untriggered lenses.
+
 ## Output
 
 ```text
 Verdict: PASS | BLOCK
 Risk: low | medium | high
 Review basis: base, target, diff surfaces, evidence paths
+Review mode: unified | fan-out
+Lenses: security | test-adequacy | maintainability | n/a
+Diff fingerprint: <value or unavailable>
 
 Findings:
 - severity: critical | high | medium | low

@@ -25,6 +25,28 @@ test("matrix layout: node chips stay within their day cell bounds", async ({ pag
   expect(overflows).toEqual([]);
 });
 
+test("matrix layout: chip width stays constant through hover and delete-confirm", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  // Use the short-titled "Launch" chip: it is below the max-width cap, so any
+  // slot-width mismatch in the hover swap would show up as growth.
+  const node = page.getByTestId("schedule-node").filter({ hasText: "Launch" });
+  await expect(node).toBeVisible();
+  const widthOf = async () => (await node.boundingBox())?.width ?? 0;
+
+  const idle = await widthOf();
+  await node.hover();
+  const hovered = await widthOf();
+  await node.getByRole("button", { name: /delete launch/i }).click();
+  const confirming = await widthOf();
+
+  expect(Math.abs(hovered - idle)).toBeLessThanOrEqual(1);
+  expect(Math.abs(confirming - idle)).toBeLessThanOrEqual(1);
+});
+
 test("matrix layout: hover '+' sits below existing content in occupied cells", async ({
   page,
 }) => {

@@ -418,7 +418,7 @@ function MatrixNode({
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onDeleteNode(node.id)}
         >
-          Delete?
+          ✓
         </button>
       ) : (
         <button
