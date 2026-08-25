@@ -3,13 +3,9 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import {
-  kindLabel,
-  statusGlyph,
-  statusLabel,
-  type FixtureNode,
-} from "../fixtures";
+import { statusGlyph, type FixtureNode } from "../fixtures";
 import type { AnchorRect } from "./popover";
+import { formatDayZh, strings } from "../lib/strings";
 
 export interface ProjectView {
   id: string;
@@ -17,21 +13,29 @@ export interface ProjectView {
   colorToken: string;
 }
 
+export interface StageView {
+  id: string;
+  title: string;
+  colorToken: string;
+}
+
 export interface CreateCellRequest {
-  projectId: string;
+  /** Fixed for matrix cells; omitted when creating from calendar views. */
+  projectId?: string;
   date: string;
   anchor: AnchorRect;
+  /** Week-agenda create: prefilled time range, kind locked to time_block. */
+  startsAt?: string;
+  endsAt?: string;
+  lockKind?: "time_block";
+  /** Inbox quick-add: create without a date (lives in the inbox rail). */
+  undated?: boolean;
 }
 
 export interface DropTarget {
   projectId: string;
   date: string;
   index: number;
-}
-
-function formatDay(iso: string): string {
-  const day = new Date(`${iso}T00:00:00Z`);
-  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
 }
 
 function isWeekend(iso: string): boolean {
@@ -49,16 +53,17 @@ export interface KeyboardGrab {
   targetDate: string;
 }
 
-function nodeAccessibleName(node: FixtureNode): string {
-  return `${node.title}, ${kindLabel[node.kind]}, ${statusLabel[node.status]}`;
+function nodeAccessibleName(node: FixtureNode, stage?: StageView | null): string {
+  return `${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`;
 }
 
-function NodeBody({ node }: { node: FixtureNode }) {
+function NodeBody({ node, stage }: { node: FixtureNode; stage?: StageView | null }) {
   return (
     <>
       <span className="node-status" aria-hidden="true">
         {statusGlyph[node.status]}
       </span>
+      {stage ? <span className="node-stage-label">{stage.title}</span> : null}
       <span className="node-title">{node.title}</span>
     </>
   );
@@ -82,6 +87,7 @@ export function ScheduleMatrix({
   days,
   today,
   nodes,
+  stages,
   activeId,
   grab,
   onNodeKeyDown,
@@ -89,6 +95,8 @@ export function ScheduleMatrix({
   onDeleteNode,
   onSelectNode,
   onEditTitle,
+  onRenameProject,
+  onDeleteProject,
   onCancelGrab,
   selectedNodeId,
   dropTarget,
@@ -97,6 +105,7 @@ export function ScheduleMatrix({
   days: string[];
   today: string;
   nodes: FixtureNode[];
+  stages: StageView[];
   activeId: string | null;
   grab: KeyboardGrab | null;
   onNodeKeyDown: (node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) => void;
@@ -104,6 +113,8 @@ export function ScheduleMatrix({
   onDeleteNode: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
   onEditTitle: (nodeId: string, title: string) => void;
+  onRenameProject: (projectId: string, title: string) => void;
+  onDeleteProject: (projectId: string) => void;
   onCancelGrab: () => void;
   selectedNodeId: string | null;
   dropTarget: DropTarget | null;
@@ -159,9 +170,9 @@ export function ScheduleMatrix({
   }
 
   return (
-    <div role="grid" aria-label="Schedule matrix" className="matrix" ref={containerRef}>
+    <div role="grid" aria-label={strings.matrix.regionLabel} className="matrix" ref={containerRef}>
       <div role="row" className="matrix-row matrix-header-row">
-        <div role="columnheader" aria-label="Project" className="matrix-corner" />
+        <div role="columnheader" aria-label={strings.matrix.projectColumn} className="matrix-corner" />
         {days.map((day) => (
           <div
             role="columnheader"
@@ -175,7 +186,7 @@ export function ScheduleMatrix({
               .filter(Boolean)
               .join(" ")}
           >
-            <time dateTime={day}>{formatDay(day)}</time>
+            <time dateTime={day}>{formatDayZh(day)}</time>
           </div>
         ))}
       </div>
@@ -183,13 +194,11 @@ export function ScheduleMatrix({
         const rowHasNodes = nodes.some((n) => n.projectId === project.id);
         return (
         <div role="row" key={project.id} className="matrix-row" data-project-id={project.id}>
-          <div
-            role="rowheader"
-            className="matrix-project"
-            style={{ borderLeftColor: `var(--project-${project.colorToken})` }}
-          >
-            {project.title}
-          </div>
+          <ProjectRowHeader
+            project={project}
+            onRename={(title) => onRenameProject(project.id, title)}
+            onDelete={() => onDeleteProject(project.id)}
+          />
           {days.map((day, dayIndex) => (
             <Cell
               key={day}
@@ -199,6 +208,7 @@ export function ScheduleMatrix({
               isWeekend={isWeekend(day)}
               showCreateHint={!rowHasNodes && dayIndex === 0}
               nodes={nodesFor(nodes, project.id, day)}
+              stages={stages}
               activeId={activeId}
               grab={grab}
               focused={
@@ -227,6 +237,106 @@ export function ScheduleMatrix({
   );
 }
 
+/** Project row header: hover reveals inline rename and delete entries (004.8). */
+function ProjectRowHeader({
+  project,
+  onRename,
+  onDelete,
+}: {
+  project: ProjectView;
+  onRename: (title: string) => void;
+  onDelete: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+
+  function commit(value: string) {
+    const trimmed = value.trim();
+    if (trimmed && trimmed !== project.title) onRename(trimmed);
+    setEditing(false);
+  }
+
+  // Inline-confirm lifecycle (same pattern as the node chip delete): Escape
+  // or a pointer down outside the confirm button cancels the pending delete.
+  useEffect(() => {
+    if (!confirming) return;
+    function onDocPointerDown(event: PointerEvent) {
+      if (
+        deleteButtonRef.current &&
+        !deleteButtonRef.current.contains(event.target as Node)
+      ) {
+        setConfirming(false);
+      }
+    }
+    function onDocKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setConfirming(false);
+      }
+    }
+    document.addEventListener("pointerdown", onDocPointerDown, true);
+    document.addEventListener("keydown", onDocKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDocPointerDown, true);
+      document.removeEventListener("keydown", onDocKeyDown, true);
+    };
+  }, [confirming]);
+
+  return (
+    <div
+      role="rowheader"
+      className="matrix-project"
+      style={{ borderLeftColor: `var(--project-${project.colorToken})` }}
+    >
+      {editing ? (
+        <input
+          className="project-rename-input"
+          defaultValue={project.title}
+          autoFocus
+          aria-label={strings.project.titleField}
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") commit(e.currentTarget.value);
+            if (e.key === "Escape") setEditing(false);
+          }}
+          onBlur={(e) => commit(e.currentTarget.value)}
+        />
+      ) : (
+        <>
+          <span className="project-title">{project.title}</span>
+          <button
+            type="button"
+            className="project-action project-rename"
+            aria-label={`${strings.project.renameLabel} ${project.title}`}
+            tabIndex={-1}
+            onClick={() => setEditing(true)}
+          />
+          {confirming ? (
+            <button
+              ref={deleteButtonRef}
+              type="button"
+              className="project-action project-delete-confirm"
+              aria-label={`${strings.project.confirmDeleteLabel} ${project.title}`}
+              tabIndex={-1}
+              onClick={onDelete}
+            />
+          ) : (
+            <button
+              type="button"
+              className="project-action project-delete"
+              aria-label={`${strings.project.deleteLabel} ${project.title}`}
+              tabIndex={-1}
+              onClick={() => setConfirming(true)}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Cell({
   projectId,
   date,
@@ -234,6 +344,7 @@ function Cell({
   isWeekend: weekend,
   showCreateHint,
   nodes,
+  stages,
   activeId,
   grab,
   focused,
@@ -254,6 +365,7 @@ function Cell({
   isWeekend: boolean;
   showCreateHint: boolean;
   nodes: FixtureNode[];
+  stages: StageView[];
   activeId: string | null;
   grab: KeyboardGrab | null;
   focused: boolean;
@@ -330,7 +442,7 @@ function Cell({
       }}
     >
       {nodes.length === 0 && showCreateHint ? (
-        <span className="cell-create-hint">+ New node</span>
+        <span className="cell-create-hint">{strings.matrix.createHint}</span>
       ) : null}
       {nodes.map((node, index) => (
         <Fragment key={node.id}>
@@ -339,6 +451,7 @@ function Cell({
           ) : null}
           <MatrixNode
             node={node}
+            stage={node.stageId ? (stages.find((s) => s.id === node.stageId) ?? null) : null}
             active={node.id === activeId}
             grabbed={grab?.nodeId === node.id}
             selected={node.id === selectedNodeId}
@@ -363,6 +476,7 @@ function Cell({
 
 function MatrixNode({
   node,
+  stage,
   active,
   grabbed,
   selected,
@@ -372,6 +486,7 @@ function MatrixNode({
   onEditTitle,
 }: {
   node: FixtureNode;
+  stage: StageView | null;
   active: boolean;
   grabbed: boolean;
   selected: boolean;
@@ -422,6 +537,7 @@ function MatrixNode({
     "node",
     `node-${node.kind}`,
     `node-${node.status}`,
+    stage ? "node-staged" : "",
     active ? "node-dimmed" : "",
     grabbed ? "node-keyboard-grab" : "",
     selected ? "node-selected" : "",
@@ -429,6 +545,9 @@ function MatrixNode({
   ]
     .filter(Boolean)
     .join(" ");
+  const stageStyle = stage
+    ? { background: `var(--stage-chip-${stage.colorToken})` }
+    : undefined;
 
   if (editing) {
     return (
@@ -437,7 +556,7 @@ function MatrixNode({
           className="node-edit-input"
           defaultValue={node.title}
           autoFocus
-          aria-label={`Edit title ${node.title}`}
+          aria-label={strings.matrix.editTitleLabel(node.title)}
           onFocus={(e) => e.target.select()}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
@@ -464,9 +583,10 @@ function MatrixNode({
       onDoubleClick={() => setEditing(true)}
       {...listeners}
       {...attributes}
+      style={stageStyle}
       // The gridcell owns the roving tab stop; the node is operated via its cell.
       tabIndex={-1}
-      aria-label={nodeAccessibleName(node)}
+      aria-label={nodeAccessibleName(node, stage)}
       title={node.title}
     >
       {confirming ? (
@@ -474,7 +594,7 @@ function MatrixNode({
           ref={deleteButtonRef}
           type="button"
           className="node-delete node-delete-confirm"
-          aria-label={`Confirm delete ${node.title}`}
+          aria-label={strings.matrix.confirmDeleteLabel(node.title)}
           tabIndex={-1}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onDeleteNode(node.id)}
@@ -485,7 +605,7 @@ function MatrixNode({
         <button
           type="button"
           className="node-delete"
-          aria-label={`Delete ${node.title}`}
+          aria-label={strings.matrix.deleteLabel(node.title)}
           tabIndex={-1}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setConfirming(true)}
@@ -493,7 +613,7 @@ function MatrixNode({
           ×
         </button>
       )}
-      <NodeBody node={node} />
+      <NodeBody node={node} stage={stage} />
     </motion.div>
   );
 }

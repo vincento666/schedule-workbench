@@ -1,12 +1,14 @@
 // HTTP implementation of the ScheduleAdapter seam, backed by the Next.js API
 // routes. All data access for the prototype UI lives behind this module.
 
-import type { Project, ScheduleItem } from "@schedule-workbench/core";
+import type { Project, ScheduleItem, Stage, StageColorToken } from "@schedule-workbench/core";
 import type {
   CreateNodeInput,
   CreateNodeResult,
   CreateProjectInput,
   CreateProjectResult,
+  CreateStageInput,
+  CreateStageResult,
   ImportResult,
   MoveItemInput,
   MoveItemResult,
@@ -66,12 +68,81 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
       return res.ok;
     },
 
-    async updateNode(itemId: string, patch: { title: string }): Promise<boolean> {
+    async updateNode(
+      itemId: string,
+      patch: {
+        title?: string;
+        kind?: string;
+        status?: string;
+        projectId?: string;
+        stageId?: string | null;
+        plainDate?: string | null;
+        startsAt?: string | null;
+        endsAt?: string | null;
+      },
+    ): Promise<boolean> {
       const res = await fetch(`/api/items/${itemId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      return res.ok;
+    },
+
+    async createStage(input: CreateStageInput): Promise<CreateStageResult> {
+      const res = await fetch("/api/stages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!res.ok) return { ok: false, error: await readError(res, "Failed to create stage") };
+      const body = (await res.json()) as { stage: Stage };
+      return { ok: true, stage: body.stage };
+    },
+
+    async renameStage(stageId: string, title: string): Promise<boolean> {
+      const res = await fetch(`/api/stages/${stageId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      return res.ok;
+    },
+
+    async recolorStage(stageId: string, colorToken: StageColorToken): Promise<boolean> {
+      const res = await fetch(`/api/stages/${stageId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ colorToken }),
+      });
+      return res.ok;
+    },
+
+    async moveStage(stageId: string, direction: "up" | "down"): Promise<boolean> {
+      const res = await fetch(`/api/stages/${stageId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ direction }),
+      });
+      return res.ok;
+    },
+
+    async deleteStage(stageId: string): Promise<boolean> {
+      const res = await fetch(`/api/stages/${stageId}`, { method: "DELETE" });
+      return res.ok;
+    },
+
+    async renameProject(projectId: string, title: string): Promise<boolean> {
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      return res.ok;
+    },
+
+    async deleteProject(projectId: string): Promise<boolean> {
+      const res = await fetch(`/api/projects/${projectId}`, { method: "DELETE" });
       return res.ok;
     },
 
