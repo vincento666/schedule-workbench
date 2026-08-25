@@ -24,6 +24,7 @@ import {
   type Project,
   type ProjectColorToken,
 } from "../domain/project.js";
+import { stageSchema, type Stage, type StageColorToken } from "../domain/stage.js";
 import {
   readJson,
   readJsonDirectory,
@@ -280,8 +281,174 @@ export async function deleteItem(root: string, id: string): Promise<boolean> {
   }
 }
 
-export async function putProject(
+async function readWorkspaceFile(root: string): Promise<Workspace> {
+  return workspaceSchema.parse(await readJson(join(root, "workspace.json")));
+}
+
+async function writeWorkspaceFile(
   root: string,
+  workspace: Workspace,
+): Promise<Workspace> {
+  const updated = workspaceSchema.parse({
+    ...workspace,
+    version: workspace.version + 1,
+    updatedAt: new Date().toISOString(),
+  });
+  await writeJsonAtomic(join(root, "workspace.json"), updated);
+  return updated;
+}
+
+export async function listStages(root: string): Promise<Stage[]> {
+  const workspace = await readWorkspaceFile(root);
+  return workspace.stages ?? [];
+}
+
+export async function addStage(
+  root: string,
+  input: { id?: string; title: string; colorToken: StageColorToken },
+): Promise<Stage> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  let id = input.id ?? slugifyTitle(input.title);
+  const existingById = stages.find((stage) => stage.id === id);
+  // Mirrors putProject: an explicit id always wins; a generated slug that is
+  // empty (non-Latin titles) or collides with a different title falls back.
+  if (!input.id && (!id || (existingById && existingById.title !== input.title))) {
+    id = `s-${randomUUID().slice(0, 8)}`;
+  }
+  const stage = stageSchema.parse({
+    id,
+    title: input.title,
+    colorToken: input.colorToken,
+  });
+  const replaced = stages.some((candidate) => candidate.id === stage.id);
+  const nextStages = replaced
+    ? stages.map((candidate) => (candidate.id === stage.id ? stage : candidate))
+    : [...stages, stage];
+  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  return stage;
+}
+
+export async function renameStage(
+  root: string,
+  id: string,
+  title: string,
+): Promise<Stage> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  const index = stages.findIndex((stage) => stage.id === id);
+  const existing = stages[index];
+  if (!existing) {
+    throw new Error(`stage not found: ${id}`);
+  }
+  const renamed = stageSchema.parse({ ...existing, title });
+  const nextStages = stages.map((stage) => (stage.id === id ? renamed : stage));
+  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  return renamed;
+}
+
+export async function recolorStage(
+  root: string,
+  id: string,
+  colorToken: StageColorToken,
+): Promise<Stage> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  const existing = stages.find((stage) => stage.id === id);
+  if (!existing) {
+    throw new Error(`stage not found: ${id}`);
+  }
+  const recolored = stageSchema.parse({ ...existing, colorToken });
+  const nextStages = stages.map((stage) => (stage.id === id ? recolored : stage));
+  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  return recolored;
+}
+
+export async function moveStage(
+  root: string,
+  id: string,
+  direction: "up" | "down",
+): Promise<Stage[]> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  const index = stages.findIndex((stage) => stage.id === id);
+  if (index === -1) {
+    throw new Error(`stage not found: ${id}`);
+  }
+  const target = direction === "up" ? index - 1 : index + 1;
+  // Moving past either edge is a no-op: no write, no version bump.
+  if (target < 0 || target >= stages.length) {
+    return stages;
+  }
+  const nextStages = [...stages];
+  const current = nextStages[index];
+  const neighbour = nextStages[target];
+  if (!current || !neighbour) {
+    return stages;
+  }
+  nextStages[index] = neighbour;
+  nextStages[target] = current;
+  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  return nextStages;
+}
+
+export async function deleteStage(root: string, id: string): Promise<void> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  if (!stages.some((stage) => stage.id === id)) {
+    throw new Error(`stage not found: ${id}`);
+  }
+  // Cascade: clear stageId on every referencing item with a normal
+  // version + 1 / updatedAt rewrite.
+  const items = (await readJsonDirectory(join(root, "items"))).map((document) =>
+    itemSchema.parse(document),
+  );
+  for (const item of items) {
+    if (item.stageId !== id) {
+      continue;
+    }
+    const { stageId: _cleared, ...rest } = item;
+    const updated = itemSchema.parse({
+      ...rest,
+      version: item.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    await writeJsonAtomic(join(root, "items", `${item.id}.json`), updated);
+  }
+  await writeWorkspaceFile(root, {
+    ...workspace,
+    stages: stages.filter((stage) => stage.id !== id),
+  });
+}
+
+export async function deleteProject(root: string, id: string): Promise<boolean> {
+  if (!rawIdPattern.test(id)) return false;
+  try {
+    await unlink(join(root, "projects", `${id}.json`));
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+  // Cascade: remove every item of the project (dated and undated alike).
+  const items = (await readJsonDirectory(join(root, "items"))).map((document) =>
+    itemSchema.parse(document),
+  );
+  for (const item of items) {
+    if (item.projectId !== id) continue;
+    try {
+      await unlink(join(root, "items", `${item.id}.json`));
+    } catch (error: unknown) {
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+        throw error;
+      }
+    }
+  }
+  return true;
+}
+
+export async function putProject(  root: string,
   input: { id?: string; title: string; colorToken?: ProjectColorToken },
 ): Promise<Project> {
   const projects = await listProjects(root);

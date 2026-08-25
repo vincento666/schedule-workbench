@@ -1,8 +1,11 @@
 export * from "./domain/project.js";
+export * from "./domain/stage.js";
 export * from "./domain/item.js";
 export * from "./domain/workspace.js";
 export * from "./domain/proposal.js";
 export * from "./domain/audit.js";
+export { todayInTimeZone } from "./today.js";
+export { isWallClockEnd, isWallClockStart } from "./wall-clock.js";
 export {
   putItem,
   getItem,
@@ -10,6 +13,13 @@ export {
   listItems,
   listProjects,
   putProject,
+  deleteProject,
+  listStages,
+  addStage,
+  renameStage,
+  recolorStage,
+  moveStage,
+  deleteStage,
   approveProposalOperation,
   setAiWritePolicy,
 } from "./application/schedule-service.js";

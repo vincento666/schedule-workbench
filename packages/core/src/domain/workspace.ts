@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { stageSchema } from "./stage.js";
+
 export const aiWritePolicySchema = z.enum(["manual_each", "auto_apply"]);
 
 function isSupportedTimeZone(value: string): boolean {
@@ -24,6 +26,7 @@ export const workspaceSchema = z.object({
   defaultTimeZone: timeZoneSchema,
   weekStart: z.enum(["monday", "sunday"]),
   aiWritePolicy: aiWritePolicySchema,
+  stages: z.array(stageSchema).optional(),
   version: z.number().int().positive(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
