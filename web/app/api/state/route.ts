@@ -5,6 +5,7 @@ import {
   listItems,
   listProjects,
   readJsonIfExists,
+  todayInTimeZone,
   workspaceSchema,
   writeJsonAtomic,
 } from "@schedule-workbench/core";
@@ -31,8 +32,9 @@ function toISODate(d: Date): string {
 
 export async function GET() {
   const root = getWorkspaceRoot();
-  let workspace = await readJsonIfExists(join(root, "workspace.json"));
-  if (!workspace) {
+  const stored = await readJsonIfExists(join(root, "workspace.json"));
+  let workspace;
+  if (!stored) {
     const timestamp = new Date().toISOString();
     const newWorkspace = workspaceSchema.parse({
       schemaVersion: 1,
@@ -49,17 +51,21 @@ export async function GET() {
     await writeJsonAtomic(join(root, "workspace.json"), newWorkspace);
     workspace = newWorkspace;
   } else {
-    workspace = workspaceSchema.parse(workspace);
+    workspace = workspaceSchema.parse(stored);
   }
 
   const ref = getReferenceDate();
-  const monday = getMonday(ref);
-  const today = toISODate(ref);
+  // "Today" is a local calendar day in the workspace's time zone — the same
+  // rule the browser-local month/week views follow. The grid range is then
+  // derived from that local day (plain dates, so the weekday math stays UTC).
+  const today = todayInTimeZone(ref, workspace.defaultTimeZone);
+  const monday = getMonday(new Date(`${today}T00:00:00Z`));
   const rangeStart = toISODate(monday);
   const rangeEnd = toISODate(addDays(monday, 27));
 
   const { canonical: items } = await listItems(root, false);
   const projects = await listProjects(root);
+  const stages = workspace.stages ?? [];
 
-  return NextResponse.json({ workspace, today, rangeStart, rangeEnd, projects, items });
+  return NextResponse.json({ workspace, today, rangeStart, rangeEnd, projects, items, stages });
 }

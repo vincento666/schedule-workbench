@@ -1,28 +1,28 @@
 # Current Loop
 
 project: schedule-workbench
-initialized_at: 2026-07-23T04:52:48Z
-template_version: 2026-07-22
 mode: Closed Loop
 shape: Goal
-readiness_level: L0
-contract: specs/003-local-first-core/spec.md
-current_unit: slice-003-goal-satisfied
-web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
-success_predicate: A shared `@schedule-workbench/core` package backs a local-first web workbench that creates projects/nodes, moves them by pointer and keyboard, undoes item-level mutations, survives refresh, and imports/exports JSON backups; separate human UAT without mutating non-default workspace paths.
+readiness_level: L1
+contract: specs/004-views-and-inbox/spec.md
+contract_anchor: Accepted Scope
+current_unit: 004.12
+state: WAITING_HUMAN_UAT
 verifier: loop/VERIFIERS.md
+verifier_anchor: 004-views-inbox
+web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
+success_predicate: Matrix/month-calendar/week-agenda view switching with localStorage persistence; undated inbox with two-way drag scheduling incl. week-grid drops; workspace-level custom stage sets with management UI; Chinese localization via central strings module; fold-ins (turbopack.root build repair, local-today fix, editable inspector, project rename/delete); all new data mutations undoable; Slice 0/1 regression green; human UAT PASS.
 max_attempts: 3 per failing behavior
 ttl_or_deadline: current development turn
-budget_policy: Slice 0 only
+budget_policy: Slice 2 (004) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: empty repository
-merge_target: none for local bootstrap
-worktree_state_at_init: Slice 003 complete on main: Checker ALL GREEN, Reviewer PASS (incremental), human UAT PASS (11 correction rounds). No next unit accepted.
-frozen_scope: local-first single-user core loop; no workspace picker, collaboration, sync, AI/model, MCP, deploy, push, project deletion, node editing, status change, time-of-day precision, date navigation, project catalog sidebar, search/filter, mobile agenda, or large-data virtualization.
-evidence_location: specs/003-local-first-core/tasks.md
-next: Slice 1 (003) Goal SATISFIED. Stop code execution; produce Product Re-entry Review for Slice 2 candidates (single-user board completion: view switching + calendar detailed-schedule sub-view, timeline range bars, undated inbox, custom stage sets, localization, search/filter; engineering follow-ups incl. Chinese-title slug crash, turbopack.root). No new code without human acceptance.
+base: 58c632a40cc1a1aefbd3e0d40f5cc38109b085ae
+merge_target: main
+frozen_scope: single-user view completion + inbox + stages + localization + listed fold-ins; no table view, search/filter, timeline range bars, focus/execution layer (timers, progress, rollover, capacity warnings), i18n framework, collaboration, sync, AI/model, MCP, deploy, push.
+evidence_location: specs/004-views-and-inbox/tasks.md
+next: Start 004.1 per the spec RED/TDD plan (core tests first: local-today boundary, stages schema/service). Record evidence in specs/004-views-and-inbox/tasks.md.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.
