@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
-import { deleteItem, getItem, putItem } from "@schedule-workbench/core";
+import { deleteItem, getItem, isWallClockEnd, isWallClockStart, putItem } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
 
 const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+// Only core schema (Zod) messages are safe to echo; anything else may carry
+// server filesystem paths. ZodError is matched by name so the web package
+// needs no direct zod dependency.
+function isZodError(error: unknown): error is Error {
+  return error instanceof Error && error.name === "ZodError";
+}
 
 function invalidIdResponse(id: string) {
   return recordIdPattern.test(id)
@@ -27,10 +34,16 @@ export async function PUT(
     projectId?: unknown;
     plainDate?: unknown;
     title?: unknown;
+    kind?: unknown;
+    status?: unknown;
+    stageId?: unknown;
+    startsAt?: unknown;
+    endsAt?: unknown;
   } | null;
 
-  // Move (projectId/plainDate) and title edit share this route; absent fields
-  // keep their existing values.
+  // Move (projectId/plainDate), title edit, and stage assignment share this
+  // route; absent fields keep their existing values. stageId accepts a string
+  // (assign) or null (clear).
   let title = existing.title;
   if (body?.title !== undefined) {
     if (typeof body.title !== "string" || !body.title.trim()) {
@@ -42,27 +55,99 @@ export async function PUT(
     title = body.title.trim();
   }
 
+  let stageId = existing.stageId;
+  if (body?.stageId !== undefined) {
+    if (body.stageId === null) {
+      stageId = undefined;
+    } else if (typeof body.stageId === "string" && recordIdPattern.test(body.stageId)) {
+      stageId = body.stageId;
+    } else {
+      return NextResponse.json({ error: "invalid stageId" }, { status: 400 });
+    }
+  }
+
+  // Kind/status patches (inspector form). Changing kind away from time_block
+  // requires clearing the time range in the same patch (core schema rule).
+  let kind = existing.kind;
+  if (body?.kind !== undefined) {
+    if (typeof body.kind !== "string" || !["milestone", "task", "time_block"].includes(body.kind)) {
+      return NextResponse.json({ error: "invalid kind" }, { status: 400 });
+    }
+    kind = body.kind as typeof kind;
+  }
+  let status = existing.status;
+  if (body?.status !== undefined) {
+    if (typeof body.status !== "string" || !["planned", "in_progress", "done"].includes(body.status)) {
+      return NextResponse.json({ error: "invalid status" }, { status: 400 });
+    }
+    status = body.status as typeof status;
+  }
+
+  // Time-range patch (week agenda move/resize): both ends together, HH:mm;
+  // explicit null pair clears the range (unschedule). endsAt may be 24:00
+  // (day boundary); startsAt must be a regular HH:mm.
+  let startsAt = existing.startsAt;
+  let endsAt = existing.endsAt;
+  if (body?.startsAt !== undefined || body?.endsAt !== undefined) {
+    if (body?.startsAt === null && body?.endsAt === null) {
+      startsAt = undefined;
+      endsAt = undefined;
+    } else if (
+      typeof body?.startsAt !== "string" ||
+      !isWallClockStart(body.startsAt) ||
+      typeof body?.endsAt !== "string" ||
+      !isWallClockEnd(body.endsAt)
+    ) {
+      return NextResponse.json(
+        { error: "startsAt and endsAt must both be HH:mm" },
+        { status: 400 },
+      );
+    } else {
+      startsAt = body.startsAt;
+      endsAt = body.endsAt;
+    }
+  }
+
   const projectId =
     typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
-  const plainDate =
-    typeof body?.plainDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.plainDate)
-      ? body.plainDate
-      : (existing.plainDate ?? null);
+  // plainDate: string sets, explicit null clears (unschedule to inbox),
+  // absent keeps the existing value. Undated items are valid (inbox).
+  let plainDate = existing.plainDate ?? null;
+  if (body?.plainDate !== undefined) {
+    if (body.plainDate === null) {
+      plainDate = null;
+    } else if (typeof body.plainDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.plainDate)) {
+      plainDate = body.plainDate;
+    } else {
+      return NextResponse.json({ error: "plainDate must be YYYY-MM-DD" }, { status: 400 });
+    }
+  }
   if (!projectId) {
     return NextResponse.json({ error: "projectId is required" }, { status: 400 });
   }
-  if (!plainDate) {
-    return NextResponse.json({ error: "plainDate must be YYYY-MM-DD" }, { status: 400 });
-  }
 
-  const result = await putItem(root, "human", {
-    id: existing.id,
-    projectId,
-    plainDate,
-    title,
-    kind: existing.kind,
-    status: existing.status,
-  });
+  let result;
+  try {
+    result = await putItem(root, "human", {
+      id: existing.id,
+      projectId,
+      ...(plainDate ? { plainDate } : {}),
+      title,
+      kind,
+      status,
+      // Preserve fields this route does not edit so moves/edits never strip them.
+      ...(stageId ? { stageId } : {}),
+      ...(startsAt && endsAt ? { startsAt, endsAt } : {}),
+    });
+  } catch (error) {
+    // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).
+    // Only ZodError messages are safe to echo; anything else may carry
+    // server filesystem paths, so it gets a fixed message.
+    if (isZodError(error)) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ error: "internal error" }, { status: 500 });
+  }
   return NextResponse.json({ item: result.record });
 }
 
