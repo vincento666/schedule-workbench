@@ -1,27 +1,47 @@
+import { useRef, useState } from "react";
+import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { FixtureNode } from "../fixtures";
+import { strings } from "../lib/strings";
+
+export interface NodeEditPatch {
+  title?: string;
+  kind?: string;
+  status?: string;
+  stageId?: string | null;
+  plainDate?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+}
 
 export function Inspector({
   node,
   projects,
+  stages,
   notice,
   collapsed,
   onToggleCollapsed,
+  onCommit,
 }: {
   node: FixtureNode | null;
   projects: { id: string; title: string }[];
+  stages: { id: string; title: string }[];
   notice: string | null;
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  onCommit: (itemId: string, patch: NodeEditPatch) => Promise<boolean>;
 }) {
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
+  const [error, setError] = useState<string | null>(null);
+  const startRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLInputElement>(null);
 
   if (collapsed) {
     return (
-      <aside aria-label="Inspector" className="inspector inspector-rail" data-testid="inspector">
+      <aside aria-label={strings.inspector.panelLabel} className="inspector inspector-rail" data-testid="inspector">
         <button
           type="button"
           className="inspector-toggle"
-          aria-label="Expand inspector"
+          aria-label={strings.inspector.expand}
           aria-expanded="false"
           onClick={onToggleCollapsed}
         >
@@ -31,14 +51,81 @@ export function Inspector({
     );
   }
 
+  function commitTitle(input: HTMLInputElement) {
+    if (!node) return;
+    const trimmed = input.value.trim();
+    if (trimmed === node.title) return;
+    if (!trimmed) {
+      setError(strings.inspector.titleRequired);
+      input.value = node.title;
+      return;
+    }
+    setError(null);
+    void onCommit(node.id, { title: trimmed });
+  }
+
+  function commitTimeRange() {
+    if (!node || node.kind !== "time_block") return;
+    const start = startRef.current?.value.trim() ?? "";
+    const end = endRef.current?.value.trim() ?? "";
+    if (start === (node.startsAt ?? "") && end === (node.endsAt ?? "")) return;
+    // endsAt may be 24:00 (day boundary, 004.10b); startsAt must be a
+    // regular HH:mm. Lexicographic compare stays correct: any valid startsAt
+    // is ≤ 23:59 < "24:00".
+    if (!isWallClockStart(start) || !isWallClockEnd(end) || end <= start) {
+      setError(strings.weekAgenda.timeRangeInvalid);
+      if (startRef.current) startRef.current.value = node.startsAt ?? "";
+      if (endRef.current) endRef.current.value = node.endsAt ?? "";
+      return;
+    }
+    setError(null);
+    void onCommit(node.id, { startsAt: start, endsAt: end });
+  }
+
+  function commitKind(kind: string) {
+    if (!node || kind === node.kind) return;
+    setError(null);
+    // Leaving time_block drops the time range (undo restores it).
+    if (node.kind === "time_block" && kind !== "time_block" && node.startsAt) {
+      void onCommit(node.id, { kind, startsAt: null, endsAt: null });
+      return;
+    }
+    void onCommit(node.id, { kind });
+  }
+
+  function commitStatus(status: string) {
+    if (!node || status === node.status) return;
+    setError(null);
+    void onCommit(node.id, { status });
+  }
+
+  function commitStage(stageId: string) {
+    if (!node) return;
+    if ((stageId || undefined) === node.stageId) return;
+    setError(null);
+    void onCommit(node.id, { stageId: stageId || null });
+  }
+
+  function commitDate(value: string) {
+    if (!node || value === node.date) return;
+    setError(null);
+    // Empty date = unscheduled; the node moves to the inbox. No date means no
+    // time range either (004.6 drag-unschedule triple-clear semantics); the
+    // node-edit undo snapshot restores both symmetrically.
+    void onCommit(
+      node.id,
+      value ? { plainDate: value } : { plainDate: null, startsAt: null, endsAt: null },
+    );
+  }
+
   return (
-    <aside aria-label="Inspector" className="inspector" data-testid="inspector">
+    <aside aria-label={strings.inspector.panelLabel} className="inspector" data-testid="inspector">
       <div className="inspector-header">
-        <h2 className="inspector-title">Inspector</h2>
+        <h2 className="inspector-title">{strings.inspector.panelLabel}</h2>
         <button
           type="button"
           className="inspector-toggle"
-          aria-label="Collapse inspector"
+          aria-label={strings.inspector.collapse}
           aria-expanded="true"
           onClick={onToggleCollapsed}
         >
@@ -51,18 +138,118 @@ export function Inspector({
         </p>
       ) : null}
       {node ? (
-        <dl className="inspector-detail">
-          <dt>Title</dt>
-          <dd>{node.title}</dd>
-          <dt>Project</dt>
-          <dd>{project?.title ?? node.projectId}</dd>
-          <dt>Date</dt>
-          <dd>{node.date}</dd>
-          <dt>Status</dt>
-          <dd>{node.status}</dd>
-        </dl>
+        <div className="inspector-form" key={node.id}>
+          <label className="inspector-field">
+            {strings.inspector.title}
+            <input
+              defaultValue={node.title}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") {
+                  e.currentTarget.value = node.title;
+                  setError(null);
+                  e.currentTarget.blur();
+                }
+              }}
+              onBlur={(e) => commitTitle(e.currentTarget)}
+            />
+          </label>
+          {error ? (
+            <p role="alert" className="popover-error">
+              {error}
+            </p>
+          ) : null}
+          <label className="inspector-field">
+            {strings.inspector.kindLabel}
+            <select
+              value={node.kind}
+              onChange={(e) => commitKind(e.target.value)}
+            >
+              {(
+                Object.entries(strings.inspector.kindNames) as [string, string][]
+              ).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inspector-field">
+            {strings.inspector.statusLabel}
+            <select
+              value={node.status}
+              onChange={(e) => commitStatus(e.target.value)}
+            >
+              {(
+                Object.entries(strings.inspector.statusNames) as [string, string][]
+              ).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {stages.length > 0 ? (
+            <label className="inspector-field">
+              {strings.stageManager.selectLabel}
+              <select
+                value={node.stageId ?? ""}
+                onChange={(e) => commitStage(e.target.value)}
+              >
+                <option value="">{strings.stageManager.none}</option>
+                {stages.map((stage) => (
+                  <option key={stage.id} value={stage.id}>
+                    {stage.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {node.kind === "time_block" ? (
+            <div className="popover-time-range">
+              <label className="inspector-field">
+                {strings.weekAgenda.startTime}
+                <input
+                  ref={startRef}
+                  defaultValue={node.startsAt ?? ""}
+                  placeholder="09:00"
+                  inputMode="numeric"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={() => commitTimeRange()}
+                />
+              </label>
+              <label className="inspector-field">
+                {strings.weekAgenda.endTime}
+                <input
+                  ref={endRef}
+                  defaultValue={node.endsAt ?? ""}
+                  placeholder="10:00"
+                  inputMode="numeric"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={() => commitTimeRange()}
+                />
+              </label>
+            </div>
+          ) : null}
+          <label className="inspector-field">
+            {strings.inspector.dateLabel}
+            <input
+              type="date"
+              value={node.date}
+              onChange={(e) => commitDate(e.target.value)}
+            />
+          </label>
+          <dl className="inspector-detail">
+            <dt>{strings.projectField}</dt>
+            <dd>{project?.title ?? node.projectId}</dd>
+          </dl>
+        </div>
       ) : (
-        <p className="inspector-empty">Drag a node to move it; its new location shows here.</p>
+        <p className="inspector-empty">{strings.inspector.empty}</p>
       )}
     </aside>
   );
