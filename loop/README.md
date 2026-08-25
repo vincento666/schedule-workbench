@@ -30,20 +30,26 @@ update the adapter when the project changes.
 ## Read Order
 
 1. Read the root instructions listed above and this file.
-2. Read [contract selection](spec-flow.md).
-3. Follow `CURRENT.md` to the active PRD/spec/change contract.
-4. Read `STATE.md`, `VERIFIERS.md`, and only the `Active Lessons` section of `LESSONS.md`.
-5. Read [Builder](agents/builder.md), [Checker](agents/checker.md), or
+2. Read [contract selection](spec-flow.md) only in Open Loop.
+3. Run `context-pack.sh --role <orchestrator|builder|checker|reviewer>` to load the active behavior
+   contract, optional parent/work item, and verifier excerpt.
+4. Read [Builder](agents/builder.md), [Checker](agents/checker.md), or
    [Reviewer](agents/reviewer.md) only when performing that role.
+5. Expand linked canonical files only for a concrete dependency, ambiguity, or risk.
 6. Read [Hook boundaries](hooks/README.md) when writing, committing, pushing, or configuring a host.
 7. Use [RepoWiki rules](repowiki/README.md) to create or maintain the human/agent module map.
+
+`CURRENT.md` is the sole compact machine-readable runtime authority. The hot chain is
+`CURRENT.md` -> named behavior contract section -> optional named work-item section -> named
+`VERIFIERS.md` section. `STATE.md` contributes only a recovery checkpoint and is never a gate.
 
 ## Resume Gate
 
 After interruption, context compaction, handoff, or a different terminal/session, confirm the exact
 repository/worktree, branch/HEAD, base, and active contract before new writes. Inspect staged,
-unstaged, and untracked state plus the active-scope diff, then reconcile it with `CURRENT.md`,
-`STATE.md`, the contract, and latest evidence. Report the recovered state, drift or ownership
+unstaged, and untracked state plus the active-scope diff, then reconcile it with `CURRENT.md`, the
+contract, and latest evidence. Treat `STATE.md` only as a recovery hint and replace it from
+canonical facts when it drifts. Report the recovered state, drift or ownership
 ambiguity, and next bounded action first. Stay read-only when overlapping changes make scope,
 ownership, or accepted behavior materially unclear.
 
@@ -55,8 +61,9 @@ This reruns Branch Preflight for recovery; it does not replace write, commit, or
 loop/
   README.md          # Single mechanism entry
   spec-flow.md       # Change classification and contract path
-  CURRENT.md         # Active pointer, frozen scope, limits, and authority
-  STATE.md           # Mutable run summary and evidence links
+  context-pack.sh    # Bounded active-section context
+  CURRENT.md         # Sole compact machine runtime authority
+  STATE.md           # Replaceable human recovery checkpoint; never a gate
   VERIFIERS.md       # Exact candidate/active verification commands
   LESSONS.md         # Local lessons and promotion candidates
   automation-spec.md # Time/Proactive activation contract
@@ -122,8 +129,11 @@ Enter Closed Loop only when the accepted contract identifies:
 - branch/worktree, authority, human gates, stop rules, and delivery boundary;
 - for long Goals: success predicate, independent verifier, max attempts, TTL/deadline, budget
   policy, exhaustion outcome, and fresh-context requirement when applicable.
+- traceability from requirement/problem to behavior contract, optional work item, verifier and
+  evidence; task files may decompose work but never replace behavior truth.
 
 Unresolved items remain in Open Loop. `CURRENT.md` points to the contract; it never replaces it.
+Orchestrator invalidates prior Checker/Reviewer verdicts before any new product write.
 
 ### Outer Goal/Loop
 
@@ -139,6 +149,9 @@ observable RED, implement minimum GREEN, refactor only as needed, and collect ev
 proves whether acceptance passes; Reviewer audits whether the diff, evidence, and claim are
 trustworthy. Both are read-only and Builder cannot approve its own completion.
 
+Only one Orchestrator per worktree updates `CURRENT.md`, `STATE.md`, `VERIFIERS.md`, and learning
+artifacts. Builder, Checker, Reviewer, and lenses return structured handoffs.
+
 ### Goal Gate
 
 Goal Gate is the orchestrator's state decision, not a fourth agent:
@@ -153,14 +166,15 @@ material direction decision, or absent authority follows the contracted outcome.
 
 ### Stage Checkpoint
 
-For a long task, after each accepted phase/spec/milestone and before the next one, replace the
-current checkpoint in `STATE.md` with the objective/contract, independently verified completion,
+For a long task, after each accepted phase/spec/milestone and before the next one, Orchestrator
+first replaces `CURRENT.md` runtime fields, then replaces the checkpoint in `STATE.md` with the objective/contract, independently verified completion,
 governing decisions, remaining problems/risks/gates, evidence location, and next bounded action.
 Create and report the same checkpoint before a material handoff or likely context boundary when
 progress occurred.
 
-Keep one concise current snapshot; do not append a transcript or duplicate specs, tasks, verifier
-output, or artifacts. It supports recovery and context compression but is not completion evidence.
+Use replacement/compression, not append-only history. Machine status, verdicts, fingerprint,
+evidence path and next live only in CURRENT. If interrupted, CURRENT wins and STATE is regenerated.
+The checkpoint is recovery context, not completion evidence.
 
 ### Compound Gate
 
@@ -221,9 +235,10 @@ after material harness changes.
 
 ## Facts And Learning
 
-- Behavior promise: accepted PRD/spec/change contract.
+- Product intent: accepted requirement/PRD when needed; behavior promise: accepted spec/change
+  contract. A task ledger is execution decomposition, never the behavior contract.
 - Runtime fact: code, tests, schema, migration, and configuration.
-- Execution pointer: `CURRENT.md`; run summary: `STATE.md`; commands: `VERIFIERS.md`.
+- Runtime authority: `CURRENT.md`; human recovery hint: `STATE.md`; commands: `VERIFIERS.md`.
 - Delivery proof: the artifact location selected by the active contract.
 - Module map: RepoWiki, with links back to the above facts.
 

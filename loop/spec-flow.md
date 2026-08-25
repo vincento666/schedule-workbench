@@ -41,6 +41,14 @@ Feedback automation.
 | Known bug fix | reproduction, expected/actual behavior, impact, regression test, frozen repair scope | not required | lightweight change contract unless behavior/architecture changes |
 | Bounded optimization | baseline, target, constraints, trade-off, measurement method | not required | lightweight change contract unless behavior/architecture changes |
 
+## Minimum SDD Capability
+
+File names and CLIs are project choices. Before Closed Loop, the selected contract system must
+provide requirement/problem provenance, observable behavior and boundaries, objective acceptance,
+verification and evidence, lifecycle truth, and traceability from requirement/problem -> behavior
+contract -> current work item -> verifier -> evidence. Add plan/tasks only when project complexity
+needs them; neither may replace the behavior contract.
+
 ## New Feature Path
 
 ```text
@@ -58,8 +66,8 @@ Use the project's existing spec system. If none exists, a minimal local fallback
 ```text
 specs/<change-id>/
   spec.md   # behavior, scope, acceptance
-  plan.md   # implementation direction and architecture decisions
-  tasks.md  # bounded units, status, and evidence links
+  plan.md   # optional: material architecture/migration decisions
+  tasks.md  # optional: bounded units, status, and evidence links
 ```
 
 OpenSpec is valid when the project explicitly selects it. A trial may compare the same change in
@@ -81,19 +89,30 @@ Set `contract: <relative-path>` in `CURRENT.md`. If the change reveals a product
 contract, architecture, data, permission, or security decision, return to Open Loop and upgrade the
 contract before continuing.
 
+## Active Traceability Fields
+
+`CURRENT.md` points `contract` + `contract_anchor` at accepted behavior, optional `parent_contract`
+at a broader contract, optional `work_items` + `work_item_anchor` at task decomposition,
+`verifier` at the check recipe, and `evidence_location` at observed receipts. Do not point
+`contract` at `tasks.md`.
+
+CURRENT also uniquely owns current unit, status, last run, Checker/Reviewer verdicts, review
+fingerprint, limits and next. Orchestrator replaces these at transitions and resets closure
+evidence before the next product write; no other always-used file mirrors them.
+
 ## Progress Ownership
 
 Do not create one global `progress.txt` for multiple changes. Keep:
 
 ```text
-loop/CURRENT.md          # one active operational pointer
-loop/STATE.md            # current run summary and evidence
+loop/CURRENT.md          # sole compact runtime authority and pointers
+loop/STATE.md            # replaceable human recovery checkpoint; no machine lifecycle fields
 <accepted spec>/tasks.md # feature/slice progress when the spec format provides it
 <artifact location>      # raw verification and review evidence
 ```
 
 For long or multi-unit Goals, `CURRENT.md` also records attempt/TTL/budget policy and the next unit;
-it does not duplicate behavior requirements.
+it does not duplicate behavior requirements or become a progress log.
 
 ## Skill And TDD Gate
 

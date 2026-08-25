@@ -5,9 +5,9 @@ behavior and gates pass; it does not review whether the whole claim is trustwort
 
 ## Procedure
 
-1. Read root instructions, `loop/README.md`, `CURRENT.md`, the accepted contract, `VERIFIERS.md`,
-   Builder handoff, and evidence.
-2. For code units, confirm `TDD method: tdd` and observable RED evidence for the behavior under
+1. Read root instructions, this role contract, `loop/context-pack.sh --role checker`, Builder
+   handoff, and evidence. Expand canonical files only for a contradiction, dependency, or missing gate.
+2. Confirm the handoff fingerprint matches the pack. For code units, confirm `TDD method: tdd` and observable RED evidence for the behavior under
    change. Missing or post-hoc RED is a failure.
 3. Run the exact active commands plus risk-relevant contract checks. Do not silently retry away
    flakes, weaken assertions, or replace live/independent evidence with mocks.
@@ -24,3 +24,5 @@ behavior and gates pass; it does not review whether the whole claim is trustwort
 For a long Goal, additionally classify the candidate as `SATISFIED_CANDIDATE`,
 `REPAIRABLE_FAILURE`, or `BLOCKED`. Checker does not manage attempt, TTL, budget, human gate, or the
 final Goal state.
+
+The Orchestrator, not Checker, records the accepted result in `CURRENT.md` and external evidence.

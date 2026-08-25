@@ -1,0 +1,386 @@
+#!/usr/bin/env bash
+# Emit a bounded, derived context pack for one Loop role.
+
+set -euo pipefail
+
+role="orchestrator"
+max_bytes="${LOOP_CONTEXT_MAX_BYTES:-24000}"
+manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --role)
+      role="${2:-}"
+      shift 2
+      ;;
+    --max-bytes)
+      max_bytes="${2:-}"
+      shift 2
+      ;;
+    *)
+      printf 'usage: %s [--role orchestrator|builder|checker|reviewer] [--max-bytes N]\n' "$0" >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$role" in
+  orchestrator|builder|checker|reviewer) ;;
+  *)
+    printf 'invalid role: %s\n' "$role" >&2
+    exit 2
+    ;;
+esac
+
+case "$max_bytes" in
+  ''|*[!0-9]*)
+    printf 'max bytes must be a positive integer\n' >&2
+    exit 2
+    ;;
+esac
+[ "$max_bytes" -gt 0 ] || {
+  printf 'max bytes must be a positive integer\n' >&2
+  exit 2
+}
+case "$manifest_max_paths" in
+  ''|*[!0-9]*)
+    printf 'LOOP_CONTEXT_MANIFEST_MAX_PATHS must be a non-negative integer\n' >&2
+    exit 2
+    ;;
+esac
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$repo_root"
+
+current="loop/CURRENT.md"
+state="loop/STATE.md"
+lessons="loop/LESSONS.md"
+
+[ -f "$current" ] || {
+  printf 'missing %s\n' "$current" >&2
+  exit 2
+}
+[ -f "$state" ] || {
+  printf 'missing %s\n' "$state" >&2
+  exit 2
+}
+
+field() {
+  local file="$1"
+  local key="$2"
+  sed -nE "s#^[[:space:]]*${key}:[[:space:]]*(.+)[[:space:]]*\$#\\1#Ip" "$file" | head -n 1
+}
+
+is_resolved() {
+  case "${1:-}" in
+    ""|UNRESOLVED|NONE|N/A) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+header() {
+  awk '/^## / { exit } { print }' "$1"
+}
+
+section() {
+  local file="$1"
+  local anchor="$2"
+  [ -f "$file" ] || return 1
+  if [ "$anchor" = "whole-file" ]; then
+    cat "$file"
+    return 0
+  fi
+  awk -v anchor="$anchor" '
+    function level(line, copy) {
+      copy = line
+      sub(/[^#].*$/, "", copy)
+      return length(copy)
+    }
+    function has_anchor(line, anchor, lower_line, lower_anchor, after) {
+      lower_line = tolower(line)
+      sub(/^#{1,6}[[:space:]]+/, "", lower_line)
+      lower_anchor = tolower(anchor)
+      if (substr(lower_line, 1, length(lower_anchor)) != lower_anchor) {
+        return 0
+      }
+      after = substr(lower_line, length(lower_anchor) + 1, 1)
+      return after == "" || after !~ /[[:alnum:]_]/
+    }
+    /^#{1,6}[[:space:]]/ {
+      current = level($0)
+      if (!found && has_anchor($0, anchor)) {
+        found = 1
+        start = current
+        print
+        next
+      }
+      if (found && current <= start) {
+        exit
+      }
+    }
+    found { print }
+    END {
+      if (!found) {
+        exit 3
+      }
+    }
+  ' "$file"
+}
+
+split_scope() {
+  printf '%s\n' "$1" \
+    | tr ',' '\n' \
+    | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' \
+    | sed '/^$/d'
+}
+
+hash_stream() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print $1}'
+  else
+    shasum -a 256 | awk '{print $1}'
+  fi
+}
+
+current_basis_hash() {
+  sed -E '/^[[:space:]]*(status|last_run|checker|reviewer|review_fingerprint|next):[[:space:]]*/Id' "$current" \
+    | git hash-object --stdin
+}
+
+contract_path="$(field "$current" contract)"
+contract_anchor="$(field "$current" contract_anchor)"
+parent_contract_path="$(field "$current" parent_contract)"
+parent_contract_anchor="$(field "$current" parent_contract_anchor)"
+work_items_path="$(field "$current" work_items)"
+work_item_anchor="$(field "$current" work_item_anchor)"
+verifier_path="$(field "$current" verifier)"
+verifier_anchor="$(field "$current" verifier_anchor)"
+current_unit="$(field "$current" current_unit)"
+base="$(field "$current" base)"
+scope="$(field "$current" frozen_scope)"
+evidence_path="$(field "$current" evidence_location)"
+
+verifier_path="${verifier_path:-loop/VERIFIERS.md}"
+verifier_anchor="${verifier_anchor:-$current_unit}"
+
+case "$contract_path" in
+  /*|*".."*)
+    printf 'contract must be repository-relative: %s\n' "$contract_path" >&2
+    exit 2
+    ;;
+esac
+case "$parent_contract_path" in
+  ""|UNRESOLVED|NONE|N/A) ;;
+  /*|*".."*)
+    printf 'parent contract must be repository-relative: %s\n' "$parent_contract_path" >&2
+    exit 2
+    ;;
+esac
+case "$work_items_path" in
+  ""|UNRESOLVED|NONE|N/A) ;;
+  /*|*".."*)
+    printf 'work items must be repository-relative: %s\n' "$work_items_path" >&2
+    exit 2
+    ;;
+esac
+case "$verifier_path" in
+  /*|*".."*)
+    printf 'verifier must be repository-relative: %s\n' "$verifier_path" >&2
+    exit 2
+    ;;
+esac
+case "$evidence_path" in
+  ""|UNRESOLVED) ;;
+  /*|*".."*)
+    printf 'evidence location must be repository-relative: %s\n' "$evidence_path" >&2
+    exit 2
+    ;;
+esac
+
+scope_args=()
+while IFS= read -r path; do
+  scope_args+=("$path")
+done <<EOF
+$(split_scope "$scope")
+EOF
+
+diff_base="$base"
+if [ -z "$diff_base" ] || [ "$diff_base" = "UNRESOLVED" ] || ! git rev-parse --verify "$diff_base^{commit}" >/dev/null 2>&1; then
+  if git rev-parse --verify "HEAD^{commit}" >/dev/null 2>&1; then
+    diff_base="HEAD"
+  else
+    diff_base="EMPTY"
+  fi
+fi
+if [ "$diff_base" != "EMPTY" ]; then
+  diff_base="$(git rev-parse "$diff_base^{commit}")"
+fi
+
+diff_fingerprint="$(
+  {
+    printf 'base %s\n' "$diff_base"
+    printf 'scope %s\n' "${scope:-UNRESOLVED}"
+    printf 'current-basis %s\n' "$(current_basis_hash)"
+    if [ -f "$contract_path" ]; then
+      printf 'contract %s %s\n' "$contract_path" "$(git hash-object "$contract_path")"
+    fi
+    if is_resolved "$parent_contract_path" && [ -f "$parent_contract_path" ]; then
+      printf 'parent-contract %s %s\n' "$parent_contract_path" "$(git hash-object "$parent_contract_path")"
+    fi
+    if is_resolved "$work_items_path" && [ -f "$work_items_path" ]; then
+      printf 'work-items %s %s\n' "$work_items_path" "$(git hash-object "$work_items_path")"
+    fi
+    if [ -f "$verifier_path" ]; then
+      printf 'verifier %s %s\n' "$verifier_path" "$(git hash-object "$verifier_path")"
+    fi
+    printf 'evidence %s\n' "${evidence_path:-UNRESOLVED}"
+    if [ -f "$evidence_path" ]; then
+      printf 'evidence-file %s %s\n' "$evidence_path" "$(git hash-object "$evidence_path")"
+    elif [ -d "$evidence_path" ]; then
+      find "$evidence_path" -type f -print | LC_ALL=C sort | while IFS= read -r path; do
+        printf 'evidence-file %s %s\n' "$path" "$(git hash-object "$path")"
+      done
+    fi
+    {
+      if [ "$diff_base" != "EMPTY" ]; then
+        git diff --name-only "$diff_base" -- .
+      else
+        git ls-files
+      fi
+      git ls-files --others --exclude-standard
+    } | sed '\#^loop/CURRENT\.md$#d; \#^loop/STATE\.md$#d' | sort -u | while IFS= read -r path; do
+      [ -n "$path" ] || continue
+      if [ -e "$path" ] || [ -L "$path" ]; then
+        printf 'path %s %s\n' "$path" "$(git hash-object "$path")"
+      else
+        printf 'deleted %s\n' "$path"
+      fi
+    done
+  } | hash_stream
+)"
+
+manifest="$(mktemp "${TMPDIR:-/tmp}/loop-manifest.XXXXXX")"
+if [ "${#scope_args[@]}" -gt 0 ]; then
+  {
+    if [ "$diff_base" != "EMPTY" ]; then
+      git diff --name-only "$diff_base" -- "${scope_args[@]}"
+    fi
+    git ls-files --others --exclude-standard -- "${scope_args[@]}"
+  } | sort -u >"$manifest"
+fi
+manifest_count="$(wc -l <"$manifest" | tr -d ' ')"
+
+pack="$(mktemp "${TMPDIR:-/tmp}/loop-context.XXXXXX")"
+trap 'rm -f "$pack" "$manifest"' EXIT
+
+{
+  printf '# Loop Context Pack\n\n'
+  printf 'role: %s\n' "$role"
+  printf 'source: derived; canonical files remain authoritative\n'
+  printf 'diff_fingerprint: %s\n\n' "$diff_fingerprint"
+
+  printf '## Runtime Pointer\n\n'
+  header "$current"
+
+  printf '\n## Recovery Snapshot\n\n'
+  if grep -Fq '## Current Checkpoint' "$state"; then
+    section "$state" "Current Checkpoint"
+  else
+    printf 'No current checkpoint recorded.\n'
+  fi
+
+  if is_resolved "$parent_contract_path"; then
+    [ -f "$parent_contract_path" ] || {
+      printf 'parent contract does not exist: %s\n' "$parent_contract_path" >&2
+      exit 2
+    }
+    is_resolved "$parent_contract_anchor" || {
+      printf 'CURRENT.md needs parent_contract_anchor when parent_contract is set\n' >&2
+      exit 2
+    }
+    printf '\n## Governing Parent Contract Excerpt\n\n'
+    section "$parent_contract_path" "$parent_contract_anchor" || {
+      printf 'parent contract anchor not found: %s in %s\n' "$parent_contract_anchor" "$parent_contract_path" >&2
+      exit 2
+    }
+  fi
+
+  if is_resolved "$contract_path"; then
+    [ -f "$contract_path" ] || {
+      printf 'active contract does not exist: %s\n' "$contract_path" >&2
+      exit 2
+    }
+    [ -n "$contract_anchor" ] || {
+      printf 'CURRENT.md needs contract_anchor for progressive loading\n' >&2
+      exit 2
+    }
+    printf '\n## Active Contract Excerpt\n\n'
+    section "$contract_path" "$contract_anchor" || {
+      printf 'contract anchor not found: %s in %s\n' "$contract_anchor" "$contract_path" >&2
+      exit 2
+    }
+  fi
+
+  if is_resolved "$work_items_path"; then
+    [ -f "$work_items_path" ] || {
+      printf 'work items do not exist: %s\n' "$work_items_path" >&2
+      exit 2
+    }
+    is_resolved "$work_item_anchor" || {
+      printf 'CURRENT.md needs work_item_anchor when work_items is set\n' >&2
+      exit 2
+    }
+    printf '\n## Active Work Item Excerpt\n\n'
+    section "$work_items_path" "$work_item_anchor" || {
+      printf 'work item anchor not found: %s in %s\n' "$work_item_anchor" "$work_items_path" >&2
+      exit 2
+    }
+  fi
+
+  if [ -f "$verifier_path" ] && [ -n "$verifier_anchor" ]; then
+    printf '\n## Active Verifier Excerpt\n\n'
+    section "$verifier_path" "$verifier_anchor" || {
+      printf 'verifier anchor not found: %s in %s\n' "$verifier_anchor" "$verifier_path" >&2
+      exit 2
+    }
+  fi
+
+  if [ -f "$lessons" ] && grep -Fq '## Active Lessons' "$lessons"; then
+    printf '\n## Active Lessons\n\n'
+    section "$lessons" "Active Lessons" | sed '1d'
+  fi
+
+  printf '\n## Change Manifest\n\n'
+  printf 'base: %s\n' "$diff_base"
+  printf 'frozen_scope: %s\n' "${scope:-UNRESOLVED}"
+  printf 'changed_path_count: %s\n' "$manifest_count"
+  printf 'changed_paths:\n'
+  if [ "$manifest_count" -eq 0 ]; then
+    printf -- '- none\n'
+  elif [ "$manifest_max_paths" -eq 0 ]; then
+    printf -- '- omitted (inspect the scoped Git diff on demand)\n'
+    printf 'changed_paths_omitted: %s (inspect the scoped Git diff on demand)\n' \
+      "$manifest_count"
+  else
+    sed -n "1,${manifest_max_paths}p" "$manifest" | sed 's/^/- /'
+    if [ "$manifest_count" -gt "$manifest_max_paths" ]; then
+      printf 'changed_paths_omitted: %s (inspect the scoped Git diff on demand)\n' \
+        "$((manifest_count - manifest_max_paths))"
+    fi
+  fi
+
+  printf '\n## Role Boundary\n\n'
+  if [ "$role" = "orchestrator" ]; then
+    printf 'Use `loop/README.md`; open canonical files beyond this pack only when a finding, dependency, or risk requires it.\n'
+  else
+    printf 'Read `loop/agents/%s.md`; open canonical files beyond this pack only when a finding, dependency, or risk requires it.\n' "$role"
+  fi
+} >"$pack"
+
+size="$(wc -c <"$pack" | tr -d ' ')"
+if [ "$size" -gt "$max_bytes" ]; then
+  printf 'context pack is %s bytes; budget is %s. Narrow the active contract or verifier.\n' "$size" "$max_bytes" >&2
+  exit 2
+fi
+
+cat "$pack"

@@ -15,10 +15,12 @@ Reviewer asks “is this diff, evidence, and completion claim trustworthy?”
 
 ## Procedure
 
-1. Resolve base, merge target, frozen scope, and active contract from `CURRENT.md`; unresolved
-   baselines are blockers.
-2. Inspect HEAD vs base, staged, unstaged, and untracked text paths. Do not review only one diff.
-3. Read the accepted contract, relevant source/tests/configuration, Checker output, and artifacts.
+1. Read root instructions, this role contract, and `loop/context-pack.sh --role reviewer`;
+   unresolved baselines, scope, or fingerprint are blockers.
+2. Inventory every HEAD-vs-base, staged, unstaged, and untracked path to detect overlap and drift.
+   Semantically load only frozen-scope, dependency-crossing, and risk-triggered files.
+3. Start from the canonical excerpts in the pack, then read relevant source/tests/configuration,
+   Checker output, and artifacts. Expand the full contract only when a finding requires it.
 4. Audit intent/spec consistency; correctness and edge paths; schema/migration/serialization;
    transactions, concurrency, idempotency, retries, and cleanup; auth/privacy/secrets/input safety;
    performance, observability, maintainability, and coupling; regression coverage, RED, UAT,
@@ -28,22 +30,27 @@ Reviewer asks “is this diff, evidence, and completion claim trustworthy?”
 
 ## Risk-Based Review Fan-Out
 
-Reviewer remains the single final trust owner. Use one unified pass for small localized low-risk
+Keep one Reviewer as the final trust owner. Use one unified pass for small, localized, low-risk
 diffs. When risk or breadth warrants it, Reviewer selects the applicable lenses and Orchestrator
-dispatches them as independent read-only agents when verified Subagent capability exists. All
-lenses use the same contract, base/target, diff fingerprint, changed paths, and evidence.
+dispatches them as independent read-only agents when that capability is verified. All lenses use
+the same immutable review basis:
 
-- Security covers auth/permission, inputs, secrets/privacy, dependencies, data/deserialization,
-  commands/network, sandbox, and production exposure.
-- Test adequacy covers public behavior, failure/edge paths, concurrency, migrations, critical user
-  paths, and weakened assertions; it does not replace Checker execution.
-- Maintainability covers cross-module/architecture changes, lifecycle ownership, duplication,
-  naming, coupling, unnecessary abstraction, and long-term change cost.
+- **Security** for auth/permission, input boundaries, secrets/privacy, dependency, data,
+  deserialization, command/network, sandbox, or production exposure.
+- **Test adequacy** for public behavior, failure/edge paths, concurrency, migration, critical user
+  paths, weakened assertions, or a diff whose risk is not mapped to evidence. This audits coverage;
+  it does not replace Checker's verifier execution.
+- **Maintainability** for cross-module or architectural changes, lifecycle/concurrency ownership,
+  duplication, naming, coupling, unnecessary abstraction, or long-term change cost.
 
-Wait for all dispatched lenses, then deduplicate and severity-order one finding list with file:line
-and recommendations. Lenses never write files or expand scope. If fan-out is unavailable, run
-applicable lenses in the unified Reviewer and report `independent-lenses-unavailable`; do not claim
-parallel/fresh review or dispatch untriggered lenses.
+Provide every lens the same bounded Context Pack, base/target, diff fingerprint, changed paths, and
+evidence links. Lenses do not write files, commit, or expand scope. Wait for all dispatched lenses, then
+Reviewer deduplicates findings, orders them by severity, and owns the single PASS/BLOCK verdict with
+file:line locations and recommendations.
+
+If fan-out is unavailable, run the applicable lenses sequentially in the unified Reviewer and
+report `independent-lenses-unavailable`; do not claim parallel or fresh independent review. Do not
+dispatch a lens with no material trigger merely to increase agent count.
 
 ## Output
 
@@ -67,3 +74,5 @@ Findings:
 For a long Goal, append `Goal trust: PASS | BLOCK | fresh-context-unavailable` and
 `Review context: standard | fresh`. Reviewer does not manage attempts, TTL, budget, or final Goal
 state. The Orchestrator records the report in the active evidence location.
+Only after the report is stored does the Orchestrator replace the matching Reviewer verdict and
+fingerprint in `CURRENT.md`; Reviewer never edits Loop state directly.
