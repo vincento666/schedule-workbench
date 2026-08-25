@@ -4,7 +4,7 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
-  rectIntersection,
+  pointerWithin,
   useSensor,
   useSensors,
   type CollisionDetection,
@@ -14,12 +14,24 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Project, ScheduleItem } from "@schedule-workbench/core";
+import type { Project, ScheduleItem, Stage, StageColorToken } from "@schedule-workbench/core";
 import { createHttpScheduleAdapter } from "../adapters/http-adapter";
-import { Inspector } from "../components/inspector";
+import { Inspector, type NodeEditPatch } from "../components/inspector";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
+import { MonthCalendar } from "../components/month-calendar";
+import { InboxRail } from "../components/inbox";
+import { WeekAgenda } from "../components/week-agenda";
+import {
+  AXIS_END_MIN,
+  AXIS_START_MIN,
+  PX_PER_MIN,
+  minutesToTime,
+  snapTo,
+  timeToMinutes,
+} from "../components/week-agenda";
 import { Popover, type AnchorRect } from "../components/popover";
+import { StageManagerPopover } from "../components/stage-manager";
 import {
   ScheduleMatrix,
   type CreateCellRequest,
@@ -28,8 +40,9 @@ import {
   type ProjectView,
 } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
+import { strings } from "../lib/strings";
 import type { MoveItemResult, WorkspaceState } from "../actions";
-import { kindLabel, statusGlyph, statusLabel, type FixtureNode } from "../fixtures";
+import { statusGlyph, type FixtureNode } from "../fixtures";
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -50,6 +63,10 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     kind: item.kind,
     status: item.status,
     date: item.plainDate ?? "",
+    ...(item.stageId ? { stageId: item.stageId } : {}),
+    ...(item.startsAt && item.endsAt
+      ? { startsAt: item.startsAt, endsAt: item.endsAt }
+      : {}),
   };
 }
 
@@ -57,7 +74,72 @@ type UndoEntry =
   | { type: "move"; itemId: string; from: { projectId: string; date: string } }
   | { type: "create"; itemId: string }
   | { type: "delete"; node: FixtureNode }
-  | { type: "edit"; itemId: string; oldTitle: string };
+  | { type: "edit"; itemId: string; oldTitle: string }
+  // Inspector form edit: full-field snapshot for the inverse.
+  | {
+      type: "node-edit";
+      itemId: string;
+      before: {
+        title: string;
+        kind: FixtureNode["kind"];
+        status: FixtureNode["status"];
+        stageId?: string;
+        date: string;
+        startsAt?: string;
+        endsAt?: string;
+      };
+    }
+  | { type: "stage-add"; stageId: string }
+  | { type: "stage-rename"; stageId: string; oldTitle: string }
+  | { type: "stage-recolor"; stageId: string; oldColorToken: StageColorToken }
+  | { type: "stage-move"; stageId: string; direction: "up" | "down" }
+  // Snapshot for the inverse: the stage itself plus every item whose stageId
+  // the delete cascade cleared.
+  | { type: "stage-delete"; stage: Stage; affectedItemIds: string[] }
+  // Snapshot for the inverse: the project itself plus every node the delete
+  // cascade removed (dated and undated alike).
+  | { type: "project-delete"; project: Project; nodes: FixtureNode[] }
+  | { type: "project-rename"; projectId: string; oldTitle: string }
+  // Week-agenda move/resize and inbox schedule/unschedule: full snapshot for
+  // the inverse (projectId + date + time range).
+  | {
+      type: "node-schedule";
+      itemId: string;
+      before: {
+        projectId: string;
+        date: string;
+        startsAt?: string;
+        endsAt?: string;
+      };
+    };
+
+function swapStageLocal(
+  stages: Stage[],
+  stageId: string,
+  direction: "up" | "down",
+): Stage[] {
+  const index = stages.findIndex((s) => s.id === stageId);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index === -1 || target < 0 || target >= stages.length) return stages;
+  const next = [...stages];
+  const current = next[index]!;
+  next[index] = next[target]!;
+  next[target] = current;
+  return next;
+}
+
+type ViewMode = "matrix" | "calendar";
+type CalendarMode = "month" | "week";
+
+function readStoredView(): ViewMode {
+  if (typeof window === "undefined") return "matrix";
+  return window.localStorage.getItem("sw.view") === "calendar" ? "calendar" : "matrix";
+}
+
+function readStoredCalendarMode(): CalendarMode {
+  if (typeof window === "undefined") return "month";
+  return window.localStorage.getItem("sw.calendarMode") === "week" ? "week" : "month";
+}
 
 const UNDO_LIMIT = 10;
 
@@ -68,7 +150,28 @@ export function PrototypeWorkspace() {
       typeof window !== "undefined" &&
       window.localStorage.getItem("inspector-collapsed") === "1",
   );
+  const [inboxCollapsed, setInboxCollapsed] = useState<boolean>(
+    () =>
+      typeof window !== "undefined" &&
+      window.localStorage.getItem("inbox-collapsed") === "1",
+  );
+  // Pure UI state: never persisted to canonical data, never pushed to undo.
+  // The selection itself is mirrored to localStorage so it survives reload.
+  const [view, setViewState] = useState<ViewMode>(readStoredView);
+  const [calendarMode, setCalendarModeState] =
+    useState<CalendarMode>(readStoredCalendarMode);
+
+  function setView(next: ViewMode) {
+    window.localStorage.setItem("sw.view", next);
+    setViewState(next);
+  }
+
+  function setCalendarMode(next: CalendarMode) {
+    window.localStorage.setItem("sw.calendarMode", next);
+    setCalendarModeState(next);
+  }
   const [projects, setProjects] = useState<Project[]>([]);
+  const [stages, setStages] = useState<Stage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +187,7 @@ export function PrototypeWorkspace() {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [importAnchor, setImportAnchor] = useState<AnchorRect | null>(null);
+  const [stageAnchor, setStageAnchor] = useState<AnchorRect | null>(null);
   const [importPayload, setImportPayload] = useState<unknown | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -105,6 +209,7 @@ export function PrototypeWorkspace() {
     const snapshot = await adapter.loadState();
     setState(snapshot);
     setProjects(snapshot.projects);
+    setStages(snapshot.stages);
     setNodes(snapshot.items.map(itemToNode));
   }
 
@@ -116,7 +221,7 @@ export function PrototypeWorkspace() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "failed to load workspace");
+        setError(err instanceof Error ? err.message : strings.workspace.loadFailed);
         setLoading(false);
       });
     return () => {
@@ -178,39 +283,212 @@ export function PrototypeWorkspace() {
     const entry = undoRef.current[undoRef.current.length - 1];
     if (!entry) return;
     setUndoStack((prev) => prev.slice(0, -1));
-    if (entry.type === "move") {
-      const node = nodesRef.current.find((n) => n.id === entry.itemId);
-      if (node) applyMove(entry.itemId, entry.from.projectId, entry.from.date, false);
-      showNotice("Undid move");
-      return;
+    switch (entry.type) {
+      case "move": {
+        const node = nodesRef.current.find((n) => n.id === entry.itemId);
+        if (node) applyMove(entry.itemId, entry.from.projectId, entry.from.date, false);
+        showNotice(strings.notices.undoMove);
+        return;
+      }
+      case "create": {
+        setNodes((prev) => prev.filter((n) => n.id !== entry.itemId));
+        setSelectedNodeId((prev) => (prev === entry.itemId ? null : prev));
+        // Awaited so the notice signals the canonical undo has landed (a quick
+        // reload would otherwise cancel the in-flight request).
+        await adapter.deleteNode(entry.itemId);
+        showNotice(strings.notices.undoCreate);
+        return;
+      }
+      case "node-edit": {
+        const b = entry.before;
+        setNodes((prev) =>
+          prev.map((n) =>
+            n.id === entry.itemId
+              ? {
+                  ...n,
+                  title: b.title,
+                  kind: b.kind,
+                  status: b.status,
+                  stageId: b.stageId,
+                  date: b.date,
+                  startsAt: b.startsAt,
+                  endsAt: b.endsAt,
+                }
+              : n,
+          ),
+        );
+        await adapter.updateNode(entry.itemId, {
+          title: b.title,
+          kind: b.kind,
+          status: b.status,
+          stageId: b.stageId ?? null,
+          plainDate: b.date === "" ? null : b.date,
+          startsAt: b.startsAt ?? null,
+          endsAt: b.endsAt ?? null,
+        });
+        showNotice(strings.inspector.undo);
+        return;
+      }
+      case "edit": {
+        setNodes((prev) =>
+          prev.map((n) => (n.id === entry.itemId ? { ...n, title: entry.oldTitle } : n)),
+        );
+        await adapter.updateNode(entry.itemId, { title: entry.oldTitle });
+        showNotice(strings.notices.undoEdit);
+        return;
+      }
+      case "stage-add": {
+        setStages((prev) => prev.filter((s) => s.id !== entry.stageId));
+        await adapter.deleteStage(entry.stageId);
+        showNotice(strings.stageNotice.undo);
+        return;
+      }
+      case "stage-rename": {
+        setStages((prev) =>
+          prev.map((s) => (s.id === entry.stageId ? { ...s, title: entry.oldTitle } : s)),
+        );
+        await adapter.renameStage(entry.stageId, entry.oldTitle);
+        showNotice(strings.stageNotice.undo);
+        return;
+      }
+      case "stage-recolor": {
+        setStages((prev) =>
+          prev.map((s) =>
+            s.id === entry.stageId ? { ...s, colorToken: entry.oldColorToken } : s,
+          ),
+        );
+        await adapter.recolorStage(entry.stageId, entry.oldColorToken);
+        showNotice(strings.stageNotice.undo);
+        return;
+      }
+      case "stage-move": {
+        const opposite = entry.direction === "up" ? "down" : "up";
+        setStages((prev) => swapStageLocal(prev, entry.stageId, opposite));
+        await adapter.moveStage(entry.stageId, opposite);
+        showNotice(strings.stageNotice.undo);
+        return;
+      }
+      case "stage-delete": {
+        // Restore the stage (original id), then re-assign every item the delete
+        // cascade cleared. Awaited so the notice signals the canonical restore
+        // is complete (a reload before it finishes would drop the in-flight
+        // writes).
+        const restored = entry.stage;
+        setStages((prev) => [...prev, restored]);
+        setNodes((prev) =>
+          prev.map((n) =>
+            entry.affectedItemIds.includes(n.id) ? { ...n, stageId: restored.id } : n,
+          ),
+        );
+        const result = await adapter.createStage({
+          id: restored.id,
+          title: restored.title,
+          colorToken: restored.colorToken,
+        });
+        if (result.ok) {
+          for (const itemId of entry.affectedItemIds) {
+            await adapter.updateNode(itemId, { stageId: restored.id });
+          }
+        }
+        showNotice(strings.stageNotice.undo);
+        return;
+      }
+      case "project-rename": {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === entry.projectId ? { ...p, title: entry.oldTitle } : p,
+          ),
+        );
+        await adapter.renameProject(entry.projectId, entry.oldTitle);
+        showNotice(strings.project.undo);
+        return;
+      }
+      case "project-delete": {
+        // Restore the project first (original id and color), then every node the
+        // cascade removed (original ids, cells, stage, and time range). Awaited
+        // so the notice signals the canonical restore has landed (a reload
+        // before it finishes would drop the in-flight writes).
+        const project = entry.project;
+        setProjects((prev) => [...prev, project]);
+        setNodes((prev) => [...prev, ...entry.nodes]);
+        const result = await adapter.createProject({
+          id: project.id,
+          title: project.title,
+          colorToken: project.colorToken,
+        });
+        if (result.ok) {
+          for (const node of entry.nodes) {
+            await adapter.createNode({
+              id: node.id,
+              projectId: node.projectId,
+              ...(node.date ? { plainDate: node.date } : {}),
+              title: node.title,
+              kind: node.kind,
+              status: node.status,
+              ...(node.stageId ? { stageId: node.stageId } : {}),
+              ...(node.startsAt && node.endsAt
+                ? { startsAt: node.startsAt, endsAt: node.endsAt }
+                : {}),
+            });
+          }
+        }
+        showNotice(strings.project.undo);
+        return;
+      }
+      case "node-schedule": {
+        const before = entry.before;
+        setNodes((prev) =>
+          prev.map((n) =>
+            n.id === entry.itemId
+              ? {
+                  ...n,
+                  projectId: before.projectId,
+                  date: before.date,
+                  startsAt: before.startsAt,
+                  endsAt: before.endsAt,
+                }
+              : n,
+          ),
+        );
+        await adapter.updateNode(entry.itemId, {
+          projectId: before.projectId,
+          plainDate: before.date === "" ? null : before.date,
+          startsAt: before.startsAt ?? null,
+          endsAt: before.endsAt ?? null,
+        });
+        showNotice(strings.weekAgenda.undo);
+        return;
+      }
+      case "delete": {
+        // Restore the original record (same id). Full snapshot restore (same
+        // shape as the project-delete branch): stage and time range ride along
+        // with the core fields.
+        const restored = entry.node;
+        setNodes((prev) => [...prev, restored]);
+        setSelectedNodeId(restored.id);
+        await adapter.createNode({
+          id: restored.id,
+          projectId: restored.projectId,
+          ...(restored.date ? { plainDate: restored.date } : {}),
+          title: restored.title,
+          kind: restored.kind,
+          status: restored.status,
+          ...(restored.stageId ? { stageId: restored.stageId } : {}),
+          ...(restored.startsAt && restored.endsAt
+            ? { startsAt: restored.startsAt, endsAt: restored.endsAt }
+            : {}),
+        });
+        showNotice(strings.notices.undoDelete);
+        return;
+      }
+      default: {
+        // Compile-time exhaustive check: a new UndoEntry variant must get its
+        // own case — the old if-chain silently fell through to the delete
+        // restore, which this makes impossible.
+        const exhaustive: never = entry;
+        throw new Error(`unknown undo entry: ${JSON.stringify(exhaustive)}`);
+      }
     }
-    if (entry.type === "create") {
-      setNodes((prev) => prev.filter((n) => n.id !== entry.itemId));
-      setSelectedNodeId((prev) => (prev === entry.itemId ? null : prev));
-      void adapter.deleteNode(entry.itemId);
-      showNotice("Undid create");
-      return;
-    }
-    // entry.type === "delete": restore the original record (same id).
-    if (entry.type === "edit") {
-      setNodes((prev) =>
-        prev.map((n) => (n.id === entry.itemId ? { ...n, title: entry.oldTitle } : n)),
-      );
-      void adapter.updateNode(entry.itemId, { title: entry.oldTitle });
-      showNotice("Undid edit");
-      return;
-    }
-    const restored = entry.node;
-    setNodes((prev) => [...prev, restored]);
-    setSelectedNodeId(restored.id);
-    void adapter.createNode({
-      id: restored.id,
-      projectId: restored.projectId,
-      plainDate: restored.date,
-      title: restored.title,
-      kind: restored.kind,
-    });
-    showNotice("Undid delete");
   }
 
   // Global Ctrl/Cmd+Z (ignored while typing in form fields).
@@ -232,21 +510,46 @@ export function PrototypeWorkspace() {
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
 
+  // Alt held during a week-agenda drag switches the snap step 30 → 15 minutes.
+  const altRef = useRef(false);
+  useEffect(() => {
+    const down = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Alt") altRef.current = true;
+    };
+    const up = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Alt") altRef.current = false;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
   const collisionDetection: CollisionDetection = (args) => {
     // The drop target is the cell that geometrically contains the pointer —
     // not the max-area intersection, which picks the wrong row near borders
-    // when cells have different heights. Outside the matrix viewport: no drop.
+    // when cells have different heights. Outside the matrix viewport only the
+    // inbox rail is a valid drop target (keeps the 003.2 clipped-cell fix).
     const view = document
-      .querySelector('[role="grid"][aria-label="Schedule matrix"]')
+      .querySelector(`[role="grid"][aria-label="${strings.matrix.regionLabel}"]`)
       ?.getBoundingClientRect();
     const pointer = args.pointerCoordinates;
-    if (!view || !pointer) return rectIntersection(args);
+    if (!view || !pointer) return pointerWithin(args);
     const inside =
       pointer.x >= view.left &&
       pointer.x <= view.right &&
       pointer.y >= view.top &&
       pointer.y <= view.bottom;
-    if (!inside) return [];
+    if (!inside) {
+      return pointerWithin(args)
+        .filter((collision) => String(collision.id) === "inbox")
+        .map((collision) => ({
+          id: collision.id,
+          data: { droppableContainer: collision.data?.droppableContainer, value: 1 },
+        }));
+    }
     const match = args.droppableContainers.find((container) => {
       const rect = container.rect.current;
       return (
@@ -272,7 +575,18 @@ export function PrototypeWorkspace() {
       setDropTarget(null);
       return;
     }
-    const [projectId, date] = String(event.over.id).split(":");
+    const overId = String(event.over.id);
+    // Non-matrix droppables need no insertion-index tracking.
+    if (
+      overId.startsWith("month:") ||
+      overId.startsWith("week:") ||
+      overId.startsWith("week-allday:") ||
+      overId === "inbox"
+    ) {
+      setDropTarget(null);
+      return;
+    }
+    const [projectId, date] = overId.split(":");
     if (!projectId || !date) {
       setDropTarget(null);
       return;
@@ -305,9 +619,147 @@ export function PrototypeWorkspace() {
     setActiveId(null);
     const insert = dropTarget;
     setDropTarget(null);
+    const activeIdStr = String(active.id);
+
+    // Week-agenda bottom-edge resize: only the vertical delta matters.
+    if (activeIdStr.startsWith("resize:")) {
+      const itemId = activeIdStr.slice("resize:".length);
+      const node = nodesRef.current.find((n) => n.id === itemId);
+      if (!node?.startsAt || !node.endsAt) return;
+      const step = altRef.current ? 15 : 30;
+      const start = timeToMinutes(node.startsAt);
+      let newEnd = snapTo(timeToMinutes(node.endsAt) + event.delta.y / PX_PER_MIN, step);
+      // Duration floor = snap step; the end may reach 24:00 itself (004.10b:
+      // the day boundary is a valid endsAt).
+      newEnd = Math.max(start + step, Math.min(AXIS_END_MIN, newEnd));
+      void updateNodeSchedule(itemId, {
+        date: node.date,
+        startsAt: node.startsAt,
+        endsAt: minutesToTime(newEnd),
+      });
+      return;
+    }
+
+    // Any dated node dropped on the inbox rail: clear date (+time range).
+    // Checked before the block branch so week blocks can be unscheduled too.
+    if (over && String(over.id) === "inbox") {
+      const itemId = activeIdStr.startsWith("block:")
+        ? activeIdStr.slice("block:".length)
+        : activeIdStr;
+      const node = nodesRef.current.find((n) => n.id === itemId);
+      if (!node || !node.date) return;
+      void scheduleNode(itemId, { date: null, startsAt: null, endsAt: null }).then(() =>
+        showNotice(strings.inbox.unscheduled),
+      );
+      return;
+    }
+
+    // Week-agenda block body drag: cross-column date + snapped start time.
+    if (activeIdStr.startsWith("block:")) {
+      const itemId = activeIdStr.slice("block:".length);
+      const node = nodesRef.current.find((n) => n.id === itemId);
+      if (!node?.startsAt || !node.endsAt) return;
+      const step = altRef.current ? 15 : 30;
+      const duration = timeToMinutes(node.endsAt) - timeToMinutes(node.startsAt);
+      let newStart = snapTo(timeToMinutes(node.startsAt) + event.delta.y / PX_PER_MIN, step);
+      newStart = Math.max(AXIS_START_MIN, Math.min(AXIS_END_MIN - duration, newStart));
+      const date =
+        over && String(over.id).startsWith("week:")
+          ? String(over.id).slice("week:".length)
+          : node.date;
+      void updateNodeSchedule(itemId, {
+        date,
+        startsAt: minutesToTime(newStart),
+        endsAt: minutesToTime(newStart + duration),
+      });
+      return;
+    }
+
     if (!over) return;
-    const [targetProjectId, targetDate] = String(over.id).split(":");
+    const overId = String(over.id);
+
+    // Inbox chip onto the week all-day strip: set the date only.
+    if (overId.startsWith("week-allday:")) {
+      const targetDate = overId.slice("week-allday:".length);
+      const node = nodesRef.current.find((n) => n.id === activeIdStr);
+      if (!node || node.date) return;
+      void scheduleNode(node.id, {
+        date: targetDate,
+        startsAt: null,
+        endsAt: null,
+      }).then(() => showNotice(strings.inbox.scheduled));
+      setSelectedNodeId(node.id);
+      return;
+    }
+    // Inbox chip onto the week time grid: time_block gets a snapped startsAt
+    // plus a default 60-minute duration; other kinds take the date only and
+    // land in the all-day strip (kind is never silently changed).
+    if (overId.startsWith("week:")) {
+      const targetDate = overId.slice("week:".length);
+      const node = nodesRef.current.find((n) => n.id === activeIdStr);
+      if (!node || node.date) return;
+      if (node.kind === "time_block") {
+        const activator = event.activatorEvent as Partial<PointerEvent>;
+        const pointerY =
+          typeof activator.clientY === "number"
+            ? activator.clientY + event.delta.y
+            : null;
+        const colTop = over.rect?.top ?? null;
+        let startMin = 9 * 60;
+        if (pointerY !== null && colTop !== null) {
+          startMin = snapTo(
+            AXIS_START_MIN + (pointerY - colTop) / PX_PER_MIN,
+            30,
+          );
+        }
+        startMin = Math.max(AXIS_START_MIN, Math.min(AXIS_END_MIN - 60, startMin));
+        void scheduleNode(node.id, {
+          date: targetDate,
+          startsAt: minutesToTime(startMin),
+          endsAt: minutesToTime(startMin + 60),
+        }).then(() => showNotice(strings.inbox.scheduled));
+      } else {
+        void scheduleNode(node.id, {
+          date: targetDate,
+          startsAt: null,
+          endsAt: null,
+        }).then(() => showNotice(strings.inbox.scheduled));
+      }
+      setSelectedNodeId(node.id);
+      return;
+    }
+    // Month-calendar drop: only the date changes; the node keeps its project.
+    if (overId.startsWith("month:")) {
+      const targetDate = overId.slice("month:".length);
+      const node = nodesRef.current.find((n) => n.id === String(active.id));
+      if (!node || node.date === targetDate) return;
+      // Inbox (undated) chip: schedule with the full snapshot undo command.
+      if (!node.date) {
+        void scheduleNode(node.id, { date: targetDate }).then(() => {
+          showNotice(strings.inbox.scheduled);
+        });
+        setSelectedNodeId(node.id);
+        return;
+      }
+      const result = applyMove(String(active.id), node.projectId, targetDate, true);
+      if (result.ok) setSelectedNodeId(String(active.id));
+      return;
+    }
+    const [targetProjectId, targetDate] = overId.split(":");
     if (!targetProjectId || !targetDate) return;
+    // Inbox (undated) chip onto a matrix cell: set project + date in one
+    // undoable command (the target row's project may differ).
+    const dragged = nodesRef.current.find((n) => n.id === String(active.id));
+    if (dragged && !dragged.date) {
+      void scheduleNode(dragged.id, {
+        projectId: targetProjectId,
+        date: targetDate,
+      }).then(() => {
+        showNotice(strings.inbox.scheduled);
+      });
+      setSelectedNodeId(dragged.id);
+      return;
+    }
     const index =
       insert?.projectId === targetProjectId && insert?.date === targetDate
         ? insert.index
@@ -374,7 +826,7 @@ export function PrototypeWorkspace() {
   if (loading) {
     return (
       <main className="prototype">
-        <div className="loading">Loading workspace…</div>
+        <div className="loading">{strings.workspace.loading}</div>
       </main>
     );
   }
@@ -382,7 +834,7 @@ export function PrototypeWorkspace() {
   if (error || !state) {
     return (
       <main className="prototype">
-        <div className="error">{error ?? "Unable to load workspace"}</div>
+        <div className="error">{error ?? strings.workspace.loadFailed}</div>
       </main>
     );
   }
@@ -402,13 +854,239 @@ export function PrototypeWorkspace() {
     return null;
   }
 
-  async function createNode(title: string, kind: NodeKind): Promise<string | null> {
-    if (!createRequest) return "No target cell";
+  async function addStage(title: string): Promise<void> {
+    const result = await adapter.createStage({ title, colorToken: "blue" });
+    if (!result.ok) return;
+    setStages((prev) => [...prev, result.stage]);
+    pushUndo({ type: "stage-add", stageId: result.stage.id });
+    showNotice(strings.stageNotice.added);
+  }
+
+  async function renameStageById(stageId: string, title: string): Promise<void> {
+    const oldTitle = stages.find((s) => s.id === stageId)?.title;
+    const ok = await adapter.renameStage(stageId, title);
+    if (!ok) return;
+    setStages((prev) => prev.map((s) => (s.id === stageId ? { ...s, title } : s)));
+    if (oldTitle !== undefined) pushUndo({ type: "stage-rename", stageId, oldTitle });
+    showNotice(strings.stageNotice.renamed);
+  }
+
+  async function deleteStageById(stageId: string): Promise<void> {
+    const stage = stages.find((s) => s.id === stageId);
+    if (!stage) return;
+    const affectedItemIds = nodesRef.current
+      .filter((n) => n.stageId === stageId)
+      .map((n) => n.id);
+    const ok = await adapter.deleteStage(stageId);
+    if (!ok) return;
+    setStages((prev) => prev.filter((s) => s.id !== stageId));
+    // Mirror the core cascade locally: referencing nodes lose their stageId.
+    setNodes((prev) =>
+      prev.map((n) => {
+        if (n.stageId !== stageId) return n;
+        const { stageId: _cleared, ...rest } = n;
+        return rest;
+      }),
+    );
+    pushUndo({ type: "stage-delete", stage, affectedItemIds });
+    showNotice(strings.stageNotice.deleted);
+  }
+
+  async function recolorStageById(stageId: string, colorToken: StageColorToken): Promise<void> {
+    const oldColorToken = stages.find((s) => s.id === stageId)?.colorToken;
+    const ok = await adapter.recolorStage(stageId, colorToken);
+    if (!ok) return;
+    setStages((prev) => prev.map((s) => (s.id === stageId ? { ...s, colorToken } : s)));
+    if (oldColorToken !== undefined) {
+      pushUndo({ type: "stage-recolor", stageId, oldColorToken });
+    }
+    showNotice(strings.stageNotice.recolored);
+  }
+
+  async function moveStageById(stageId: string, direction: "up" | "down"): Promise<void> {
+    const ok = await adapter.moveStage(stageId, direction);
+    if (!ok) return;
+    setStages((prev) => swapStageLocal(prev, stageId, direction));
+    pushUndo({ type: "stage-move", stageId, direction });
+    showNotice(strings.stageNotice.moved);
+  }
+
+  async function renameProjectById(projectId: string, title: string): Promise<void> {
+    const project = projects.find((p) => p.id === projectId);
+    if (!project || project.title === title) return;
+    const ok = await adapter.renameProject(projectId, title);
+    if (!ok) return;
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, title } : p)));
+    pushUndo({ type: "project-rename", projectId, oldTitle: project.title });
+    showNotice(strings.project.renamed);
+  }
+
+  async function deleteProjectById(projectId: string): Promise<void> {
+    const project = projects.find((p) => p.id === projectId);
+    if (!project) return;
+    // Snapshot before the cascade so a single undo restores everything.
+    const removedNodes = nodesRef.current.filter((n) => n.projectId === projectId);
+    const ok = await adapter.deleteProject(projectId);
+    if (!ok) return;
+    // The API cascades to every item of the project; mirror that locally.
+    setProjects((prev) => prev.filter((p) => p.id !== projectId));
+    setNodes((prev) => prev.filter((n) => n.projectId !== projectId));
+    setSelectedNodeId((prev) =>
+      prev && removedNodes.some((n) => n.id === prev) ? null : prev,
+    );
+    pushUndo({ type: "project-delete", project, nodes: removedNodes });
+    showNotice(strings.project.deleted);
+  }
+
+  async function updateNodeSchedule(
+    itemId: string,
+    patch: { date: string; startsAt: string; endsAt: string },
+  ): Promise<void> {
+    const node = nodesRef.current.find((n) => n.id === itemId);
+    if (!node) return;
+    if (
+      node.date === patch.date &&
+      node.startsAt === patch.startsAt &&
+      node.endsAt === patch.endsAt
+    ) {
+      return;
+    }
+    const before = {
+      projectId: node.projectId,
+      date: node.date,
+      startsAt: node.startsAt,
+      endsAt: node.endsAt,
+    };
+    const previous = nodesRef.current;
+    setNodes((prev) =>
+      prev.map((n) =>
+        n.id === itemId
+          ? { ...n, date: patch.date, startsAt: patch.startsAt, endsAt: patch.endsAt }
+          : n,
+      ),
+    );
+    pushUndo({ type: "node-schedule", itemId, before });
+    const ok = await adapter.updateNode(itemId, {
+      plainDate: patch.date,
+      startsAt: patch.startsAt,
+      endsAt: patch.endsAt,
+    });
+    if (!ok) setNodes(previous);
+  }
+
+  /** Inbox schedule/unschedule: project, date, and time range in one command. */
+  async function scheduleNode(
+    itemId: string,
+    patch: {
+      projectId?: string;
+      date: string | null;
+      startsAt?: string | null;
+      endsAt?: string | null;
+    },
+  ): Promise<void> {
+    const node = nodesRef.current.find((n) => n.id === itemId);
+    if (!node) return;
+    const before = {
+      projectId: node.projectId,
+      date: node.date,
+      startsAt: node.startsAt,
+      endsAt: node.endsAt,
+    };
+    const previous = nodesRef.current;
+    const nextDate = patch.date === null ? "" : patch.date;
+    const nextStartsAt =
+      patch.startsAt === null ? undefined : (patch.startsAt ?? node.startsAt);
+    const nextEndsAt = patch.endsAt === null ? undefined : (patch.endsAt ?? node.endsAt);
+    setNodes((prev) =>
+      prev.map((n) =>
+        n.id === itemId
+          ? {
+              ...n,
+              projectId: patch.projectId ?? n.projectId,
+              date: nextDate,
+              startsAt: nextStartsAt,
+              endsAt: nextEndsAt,
+            }
+          : n,
+      ),
+    );
+    pushUndo({ type: "node-schedule", itemId, before });
+    const ok = await adapter.updateNode(itemId, {
+      ...(patch.projectId ? { projectId: patch.projectId } : {}),
+      plainDate: patch.date,
+      ...(patch.startsAt !== undefined || patch.endsAt !== undefined
+        ? {
+            startsAt: patch.startsAt ?? null,
+            endsAt: patch.endsAt ?? null,
+          }
+        : {}),
+    });
+    if (!ok) setNodes(previous);
+  }
+
+  /** Inspector form commit: full-field snapshot undo, revert on failure. */
+  async function commitNodeEdit(
+    itemId: string,
+    patch: NodeEditPatch,
+  ): Promise<boolean> {
+    const node = nodesRef.current.find((n) => n.id === itemId);
+    if (!node) return false;
+    const before = {
+      title: node.title,
+      kind: node.kind,
+      status: node.status,
+      stageId: node.stageId,
+      date: node.date,
+      startsAt: node.startsAt,
+      endsAt: node.endsAt,
+    };
+    const previous = nodesRef.current;
+    setNodes((prev) =>
+      prev.map((n) => {
+        if (n.id !== itemId) return n;
+        const next = { ...n };
+        if (patch.title !== undefined) next.title = patch.title;
+        if (patch.kind !== undefined) next.kind = patch.kind as FixtureNode["kind"];
+        if (patch.status !== undefined) next.status = patch.status as FixtureNode["status"];
+        if (patch.stageId !== undefined) next.stageId = patch.stageId ?? undefined;
+        if (patch.plainDate !== undefined) next.date = patch.plainDate ?? "";
+        if (patch.startsAt !== undefined) next.startsAt = patch.startsAt ?? undefined;
+        if (patch.endsAt !== undefined) next.endsAt = patch.endsAt ?? undefined;
+        return next;
+      }),
+    );
+    pushUndo({ type: "node-edit", itemId, before });
+    const ok = await adapter.updateNode(itemId, patch);
+    if (!ok) {
+      setNodes(previous);
+      return false;
+    }
+    showNotice(strings.inspector.updated);
+    return true;
+  }
+
+  async function createNode(
+    title: string,
+    kind: NodeKind,
+    stageId?: string,
+    projectIdArg?: string,
+    startsAt?: string,
+    endsAt?: string,
+    toInbox?: boolean,
+  ): Promise<string | null> {
+    if (!createRequest) return strings.newNode.noTargetCell;
+    const projectId = projectIdArg ?? createRequest.projectId;
+    if (!projectId) return strings.newNode.noProject;
+    const undated = createRequest.undated || toInbox;
     const result = await adapter.createNode({
-      projectId: createRequest.projectId,
-      plainDate: createRequest.date,
+      projectId,
+      ...(undated ? {} : { plainDate: createRequest.date }),
       title,
       kind,
+      ...(stageId ? { stageId } : {}),
+      // No date means no time range: an inbox-bound node is submitted without
+      // a time range, even if the form had one filled in.
+      ...(undated || !startsAt || !endsAt ? {} : { startsAt, endsAt }),
     });
     if (!result.ok) return result.error;
     setNodes((prev) => [...prev, itemToNode(result.item)]);
@@ -457,14 +1135,14 @@ export function PrototypeWorkspace() {
       setImportPayload(JSON.parse(text));
     } catch {
       setImportPayload(null);
-      setImportError("Invalid workspace file: not valid JSON");
+      setImportError(strings.importWorkspace.invalidFile);
     }
   }
 
   async function confirmImport() {
     const result = await adapter.importWorkspace(importPayload);
     if (!result.ok) {
-      setImportError(result.error);
+      setImportError(strings.importWorkspace.failed);
       return;
     }
     setImportAnchor(null);
@@ -472,7 +1150,7 @@ export function PrototypeWorkspace() {
     setImportError(null);
     setUndoStack([]);
     await loadState();
-    showNotice("Workspace imported");
+    showNotice(strings.notices.imported);
   }
 
   async function downloadExport() {
@@ -503,10 +1181,30 @@ export function PrototypeWorkspace() {
     >
       <main className="prototype">
         <header className="toolbar">
+          <div role="tablist" aria-label={strings.viewSwitcher.label} className="view-switcher">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "matrix"}
+              className="view-switcher-tab"
+              onClick={() => setView("matrix")}
+            >
+              {strings.viewSwitcher.matrix}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "calendar"}
+              className="view-switcher-tab"
+              onClick={() => setView("calendar")}
+            >
+              {strings.viewSwitcher.calendar}
+            </button>
+          </div>
           <button
             type="button"
             className="toolbar-action"
-            aria-label="Undo"
+            aria-label={strings.toolbar.undo}
             disabled={undoStack.length === 0}
             onClick={() => void undo()}
           >
@@ -527,7 +1225,7 @@ export function PrototypeWorkspace() {
               fileInputRef.current?.click();
             }}
           >
-            Import
+            {strings.toolbar.import}
           </button>
           <input
             ref={fileInputRef}
@@ -545,7 +1243,7 @@ export function PrototypeWorkspace() {
             className="toolbar-action"
             onClick={() => void downloadExport()}
           >
-            Export
+            {strings.toolbar.export}
           </button>
           <button
             type="button"
@@ -560,17 +1258,102 @@ export function PrototypeWorkspace() {
               });
             }}
           >
-            New project
+            {strings.toolbar.newProject}
+          </button>
+          <button
+            type="button"
+            className="toolbar-action"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setStageAnchor({
+                top: rect.top,
+                left: rect.left,
+                right: rect.right,
+                bottom: rect.bottom,
+              });
+            }}
+          >
+            {strings.stageManager.open}
           </button>
           <ThemeToggle />
         </header>
-        {isEmpty ? (
+        <div className="view-area">
+          <InboxRail
+            nodes={nodes}
+            projects={projectViews}
+            stages={stages}
+            collapsed={inboxCollapsed}
+            onToggleCollapsed={() =>
+              setInboxCollapsed((prev) => {
+                window.localStorage.setItem("inbox-collapsed", prev ? "0" : "1");
+                return !prev;
+              })
+            }
+            onQuickAdd={(anchor) =>
+              setCreateRequest({ date: "", anchor, undated: true })
+            }
+            onSelectNode={selectNode}
+          />
+          {view === "calendar" ? (
+          <section className="calendar-view">
+            <div
+              role="tablist"
+              aria-label={strings.calendarMode.label}
+              className="view-switcher"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={calendarMode === "month"}
+                className="view-switcher-tab"
+                onClick={() => setCalendarMode("month")}
+              >
+                {strings.calendarMode.month}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={calendarMode === "week"}
+                className="view-switcher-tab"
+                onClick={() => setCalendarMode("week")}
+              >
+                {strings.calendarMode.week}
+              </button>
+            </div>
+            {calendarMode === "month" ? (
+              <MonthCalendar
+                nodes={nodes}
+                stages={stages}
+                weekStart={state.workspace.weekStart ?? "monday"}
+                onCreateAt={(date, anchor) => setCreateRequest({ date, anchor })}
+                onSelectNode={selectNode}
+              />
+            ) : (
+              <WeekAgenda
+                nodes={nodes}
+                stages={stages}
+                weekStart={state.workspace.weekStart ?? "monday"}
+                onCreateBlock={(request) =>
+                  setCreateRequest({
+                    date: request.date,
+                    anchor: request.anchor,
+                    startsAt: request.startsAt,
+                    endsAt: request.endsAt,
+                    lockKind: "time_block",
+                  })
+                }
+                onSelectNode={selectNode}
+              />
+            )}
+          </section>
+        ) : isEmpty ? (
           <div className="empty-matrix">
             <ScheduleMatrix
               projects={projectViews}
               days={days}
               today={state.today}
               nodes={nodes}
+              stages={stages}
               activeId={activeId}
               grab={grab}
               onNodeKeyDown={handleNodeKeyDown}
@@ -578,13 +1361,15 @@ export function PrototypeWorkspace() {
               onDeleteNode={deleteNode}
               onSelectNode={selectNode}
             onEditTitle={editNodeTitle}
+              onRenameProject={(id, title) => void renameProjectById(id, title)}
+              onDeleteProject={(id) => void deleteProjectById(id)}
               onCancelGrab={() => setGrab(null)}
               dropTarget={dropTarget}
               selectedNodeId={selectedNodeId}
             />
             <div className="empty-state-overlay">
-              <h2>No projects yet</h2>
-              <p>Click “New project” in the toolbar to start scheduling.</p>
+              <h2>{strings.workspace.emptyTitle}</h2>
+              <p>{strings.workspace.emptyHint}</p>
             </div>
           </div>
         ) : (
@@ -593,6 +1378,7 @@ export function PrototypeWorkspace() {
             days={days}
             today={state.today}
             nodes={nodes}
+            stages={stages}
             activeId={activeId}
             grab={grab}
             onNodeKeyDown={handleNodeKeyDown}
@@ -600,16 +1386,21 @@ export function PrototypeWorkspace() {
             onDeleteNode={deleteNode}
             onSelectNode={selectNode}
               onEditTitle={editNodeTitle}
+              onRenameProject={(id, title) => void renameProjectById(id, title)}
+              onDeleteProject={(id) => void deleteProjectById(id)}
             onCancelGrab={() => setGrab(null)}
             dropTarget={dropTarget}
             selectedNodeId={selectedNodeId}
           />
-        )}
+          )}
+        </div>
         <Inspector
           node={selectedNode}
           projects={projectViews}
+          stages={stages}
           notice={notice}
           collapsed={inspectorCollapsed}
+          onCommit={commitNodeEdit}
           onToggleCollapsed={() =>
             setInspectorCollapsed((prev) => {
               window.localStorage.setItem("inspector-collapsed", prev ? "0" : "1");
@@ -625,8 +1416,38 @@ export function PrototypeWorkspace() {
             onClose={() => setNewProjectAnchor(null)}
           />
         ) : null}
+        {stageAnchor ? (
+          <StageManagerPopover
+            anchor={stageAnchor}
+            stages={stages}
+            onAdd={addStage}
+            onRename={renameStageById}
+            onRecolor={recolorStageById}
+            onMove={moveStageById}
+            onDelete={deleteStageById}
+            onClose={() => setStageAnchor(null)}
+          />
+        ) : null}
         {createRequest
           ? (() => {
+              // Matrix cells carry a fixed project; the month view offers a
+              // project select instead.
+              if (!createRequest.projectId) {
+                return (
+                  <NewNodePopover
+                    anchor={createRequest.anchor}
+                    projects={projectViews}
+                    date={createRequest.date}
+                    stages={stages}
+                    lockKind={createRequest.lockKind}
+                    initialStartsAt={createRequest.startsAt}
+                    initialEndsAt={createRequest.endsAt}
+                    undated={createRequest.undated}
+                    onSubmit={createNode}
+                    onClose={() => setCreateRequest(null)}
+                  />
+                );
+              }
               const project = projects.find((p) => p.id === createRequest.projectId);
               if (!project) return null;
               return (
@@ -635,6 +1456,7 @@ export function PrototypeWorkspace() {
                   projectTitle={project.title}
                   projectColorToken={project.colorToken}
                   date={createRequest.date}
+                  stages={stages}
                   onSubmit={createNode}
                   onClose={() => setCreateRequest(null)}
                 />
@@ -644,7 +1466,7 @@ export function PrototypeWorkspace() {
         {importAnchor && (importPayload !== null || importError) ? (
           <Popover
             anchor={importAnchor}
-            label="Import workspace"
+            label={strings.importWorkspace.dialogLabel}
             onClose={() => {
               setImportAnchor(null);
               setImportPayload(null);
@@ -653,8 +1475,7 @@ export function PrototypeWorkspace() {
           >
             <div className="popover-form">
               <p className="popover-context">
-                Import will replace the current workspace. A timestamped backup is created
-                automatically before anything is written.
+                {strings.importWorkspace.description}
               </p>
               {importError ? (
                 <p role="alert" className="popover-error">
@@ -668,7 +1489,7 @@ export function PrototypeWorkspace() {
                   disabled={importPayload === null}
                   onClick={() => void confirmImport()}
                 >
-                  Import
+                  {strings.importWorkspace.confirm}
                 </button>
               </div>
             </div>
@@ -676,22 +1497,33 @@ export function PrototypeWorkspace() {
         ) : null}
       </main>
       <DragOverlay dropAnimation={null}>
-        {activeNode ? <DragOverlayNode node={activeNode} /> : null}
+        {activeNode ? (
+          <DragOverlayNode
+            node={activeNode}
+            stage={
+              activeNode.stageId
+                ? (stages.find((s) => s.id === activeNode.stageId) ?? null)
+                : null
+            }
+          />
+        ) : null}
       </DragOverlay>
     </DndContext>
   );
 }
 
-function DragOverlayNode({ node }: { node: FixtureNode }) {
+function DragOverlayNode({ node, stage }: { node: FixtureNode; stage: Stage | null }) {
   return (
     <div
       data-testid="schedule-node"
-      className={`node node-${node.kind} node-${node.status} node-dragging`}
-      aria-label={`${node.title}, ${kindLabel[node.kind]}, ${statusLabel[node.status]}`}
+      className={`node node-${node.kind} node-${node.status}${stage ? " node-staged" : ""} node-dragging`}
+      style={stage ? { background: `var(--stage-chip-${stage.colorToken})` } : undefined}
+      aria-label={`${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
     >
       <span className="node-status" aria-hidden="true">
         {statusGlyph[node.status]}
       </span>
+      {stage ? <span className="node-stage-label">{stage.title}</span> : null}
       <span className="node-title">{node.title}</span>
     </div>
   );

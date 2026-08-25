@@ -5,14 +5,16 @@ test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async 
   await seedFixtures(page);
   await page.goto("/prototype");
 
-  const grid = page.getByRole("grid", { name: "Schedule matrix" });
+  const grid = page.getByRole("grid", { name: "日程矩阵" });
   await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
 
   // Tab through the toolbar until the grid's tab stop (the first cell that
-  // contains a node, Alpha / 2026-07-22) receives focus.
+  // contains a node, Alpha / 2026-07-22) receives focus. The cap stays
+  // generous so adding toolbar chrome (e.g. the 004.2 view switcher tabs)
+  // does not break the traversal.
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
   const firstNodeCell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
     if (await firstNodeCell.evaluate((el) => el === document.activeElement)) break;
   }
