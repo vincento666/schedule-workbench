@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
+import { strings } from "../lib/strings";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -12,7 +13,7 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
-      aria-label="Toggle theme"
+      aria-label={strings.toolbar.themeToggle}
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       {isDark ? "☀" : "☾"}

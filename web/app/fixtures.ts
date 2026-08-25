@@ -14,6 +14,9 @@ export interface FixtureNode {
   kind: FixtureNodeKind;
   status: FixtureNodeStatus;
   date: string; // plainDate YYYY-MM-DD
+  stageId?: string;
+  startsAt?: string; // local wall-clock HH:mm, time_block only
+  endsAt?: string;
 }
 
 export const fixtureProjects: FixtureProject[] = [
@@ -42,19 +45,6 @@ export const fixtureNodes: FixtureNode[] = [
 export function nodesOn(projectId: string, date: string): FixtureNode[] {
   return fixtureNodes.filter((node) => node.projectId === projectId && node.date === date);
 }
-
-// Human-readable labels for accessible names (status must not rely on color alone).
-export const kindLabel: Record<FixtureNodeKind, string> = {
-  milestone: "milestone",
-  task: "task",
-  time_block: "time block",
-};
-
-export const statusLabel: Record<FixtureNodeStatus, string> = {
-  planned: "planned",
-  in_progress: "in progress",
-  done: "done",
-};
 
 // Shape-based status glyph (non-color): empty / half / full.
 export const statusGlyph: Record<FixtureNodeStatus, string> = {

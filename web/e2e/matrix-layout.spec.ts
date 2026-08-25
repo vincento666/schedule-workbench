@@ -40,7 +40,7 @@ test("matrix layout: chip width stays constant through hover and delete-confirm"
   const idle = await widthOf();
   await node.hover();
   const hovered = await widthOf();
-  await node.getByRole("button", { name: /delete launch/i }).click();
+  await node.getByRole("button", { name: "删除 Launch" }).click();
   const confirming = await widthOf();
 
   expect(Math.abs(hovered - idle)).toBeLessThanOrEqual(1);
@@ -102,7 +102,7 @@ test("matrix layout: weekend day columns are visually marked", async ({ page }) 
 test("matrix layout: day columns align across project rows", async ({ page }) => {
   await seedFixtures(page);
   await page.goto("/prototype");
-  await expect(page.getByRole("grid", { name: "Schedule matrix" })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
 
   const misaligned = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('[role="row"]')];

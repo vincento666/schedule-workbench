@@ -19,5 +19,5 @@ test("grab mode: pointer interaction cancels a latched keyboard grab", async ({ 
   await emptyCell.click();
 
   await expect(alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]')).not.toHaveClass(/cell-keyboard-target/);
-  await expect(page.getByRole("dialog", { name: "New node" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "新建节点" })).toBeVisible();
 });

@@ -10,11 +10,11 @@ test("002.4b screenshots: capture light and dark prototype for UAT evidence", as
   await seedFixtures(page);
   await seedFixtures(page);
   await page.goto("/prototype");
-  await expect(page.getByRole("grid", { name: "Schedule matrix" })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
 
   await page.screenshot({ path: `${outDir}/prototype-light.png` });
 
-  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await page.getByRole("button", { name: "切换主题" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await page.screenshot({ path: `${outDir}/prototype-dark.png` });

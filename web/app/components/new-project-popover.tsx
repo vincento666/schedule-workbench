@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { strings } from "../lib/strings";
 import { Popover, type AnchorRect } from "./popover";
 
 export function NewProjectPopover({
@@ -24,15 +25,15 @@ export function NewProjectPopover({
   async function submit() {
     const trimmed = title.trim();
     if (!trimmed) {
-      setError("Title is required");
+      setError(strings.newProject.titleRequired);
       return;
     }
     if (trimmed.length > 40) {
-      setError("Title must be 40 characters or fewer");
+      setError(strings.newProject.titleTooLong);
       return;
     }
     if (existingTitles.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
-      setError(`A project named "${trimmed}" already exists`);
+      setError(strings.newProject.duplicate(trimmed));
       return;
     }
     setBusy(true);
@@ -46,7 +47,7 @@ export function NewProjectPopover({
   }
 
   return (
-    <Popover anchor={anchor} label="New project" onClose={onClose}>
+    <Popover anchor={anchor} label={strings.newProject.dialogLabel} onClose={onClose}>
       <form
         className="popover-form"
         onSubmit={(e) => {
@@ -55,7 +56,7 @@ export function NewProjectPopover({
         }}
       >
         <label className="popover-field">
-          Title
+          {strings.newProject.titleField}
           <input
             ref={inputRef}
             value={title}
@@ -64,7 +65,7 @@ export function NewProjectPopover({
               setError(null);
             }}
             maxLength={80}
-            placeholder="Project name"
+            placeholder={strings.newProject.titlePlaceholder}
             disabled={busy}
           />
         </label>
@@ -75,7 +76,7 @@ export function NewProjectPopover({
         ) : null}
         <div className="popover-actions">
           <button type="submit" className="popover-primary" disabled={busy}>
-            Create
+            {strings.newProject.create}
           </button>
         </div>
       </form>

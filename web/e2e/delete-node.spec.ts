@@ -12,12 +12,12 @@ test("003.5 delete node: hover delete icon -> red confirm -> node removed", asyn
   const node = cell.getByTestId("schedule-node").filter({ hasText: "Design review" });
 
   await node.hover();
-  const deleteButton = node.getByRole("button", { name: /delete design review/i });
+  const deleteButton = node.getByRole("button", { name: "删除 Design review" });
   await expect(deleteButton).toBeVisible();
   await deleteButton.click();
 
   // Inline red confirm state.
-  const confirmButton = node.getByRole("button", { name: /confirm delete/i });
+  const confirmButton = node.getByRole("button", { name: /确认删除/ });
   await expect(confirmButton).toBeVisible();
   await confirmButton.click();
 
@@ -35,11 +35,11 @@ test("003.5 delete node: Escape cancels the confirm state and keeps the node", a
   const node = cell.getByTestId("schedule-node").filter({ hasText: "User interviews" });
 
   await node.hover();
-  await node.getByRole("button", { name: /delete user interviews/i }).click();
-  await expect(node.getByRole("button", { name: /confirm delete/i })).toBeVisible();
+  await node.getByRole("button", { name: "删除 User interviews" }).click();
+  await expect(node.getByRole("button", { name: /确认删除/ })).toBeVisible();
 
   await page.keyboard.press("Escape");
-  await expect(node.getByRole("button", { name: /confirm delete/i })).toHaveCount(0);
+  await expect(node.getByRole("button", { name: /确认删除/ })).toHaveCount(0);
   await expect(node).toBeVisible();
 });
 
@@ -52,12 +52,12 @@ test("003.5 delete node: clicking elsewhere cancels the confirm state", async ({
   const node = cell.getByTestId("schedule-node").filter({ hasText: "Launch" });
 
   await node.hover();
-  await node.getByRole("button", { name: /delete launch/i }).click();
-  await expect(node.getByRole("button", { name: /confirm delete/i })).toBeVisible();
+  await node.getByRole("button", { name: "删除 Launch" }).click();
+  await expect(node.getByRole("button", { name: /确认删除/ })).toBeVisible();
 
   // Click a different cell (outside the node).
   await gammaRow.locator('[role="gridcell"][data-date="2026-08-04"]').click();
-  await expect(node.getByRole("button", { name: /confirm delete/i })).toHaveCount(0);
+  await expect(node.getByRole("button", { name: /确认删除/ })).toHaveCount(0);
   await expect(node).toBeVisible();
 });
 
@@ -69,9 +69,9 @@ test("003.5 delete node: confirm state is a red block with a light-weight check"
 
   const node = page.getByTestId("schedule-node").filter({ hasText: "Launch" });
   await node.hover();
-  await node.getByRole("button", { name: /delete launch/i }).click();
+  await node.getByRole("button", { name: "删除 Launch" }).click();
 
-  const confirmButton = node.getByRole("button", { name: /confirm delete/i });
+  const confirmButton = node.getByRole("button", { name: /确认删除/ });
   const styles = await confirmButton.evaluate((el) => {
     const s = getComputedStyle(el);
     return { background: s.backgroundColor, color: s.color, weight: s.fontWeight };

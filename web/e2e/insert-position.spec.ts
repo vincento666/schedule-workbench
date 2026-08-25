@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { scrollMatrixColumnIntoView, seedFixtures } from "./fixtures";
 
 async function createNodeInCell(
   page: import("@playwright/test").Page,
@@ -7,8 +7,8 @@ async function createNodeInCell(
   title: string,
 ) {
   await cell.click();
-  const popover = page.getByRole("dialog", { name: "New node" });
-  await popover.getByLabel("Title").fill(title);
+  const popover = page.getByRole("dialog", { name: "新建节点" });
+  await popover.getByLabel("标题").fill(title);
   await page.keyboard.press("Enter");
   await expect(cell.getByTestId("schedule-node").filter({ hasText: title })).toBeVisible();
 }
@@ -21,6 +21,7 @@ test("insert position: dragging over a cell shows a gap placeholder at the inser
 
   const betaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Beta" }) });
   const targetCell = betaRow.locator('[role="gridcell"][data-date="2026-07-24"]');
+  await scrollMatrixColumnIntoView(page, "2026-07-22");
   await createNodeInCell(page, targetCell, "First");
   await createNodeInCell(page, targetCell, "Second");
 
@@ -61,6 +62,7 @@ test("insert position: dropping near the bottom appends after existing nodes", a
 
   const betaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Beta" }) });
   const targetCell = betaRow.locator('[role="gridcell"][data-date="2026-07-25"]');
+  await scrollMatrixColumnIntoView(page, "2026-07-23");
   await createNodeInCell(page, targetCell, "First");
 
   const node = page.getByTestId("schedule-node").filter({ hasText: "User interviews" });

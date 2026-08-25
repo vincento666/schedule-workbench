@@ -7,8 +7,8 @@ test("003.2 workspace init: a fresh default workspace shows an empty state", asy
   await page.goto("/prototype");
 
   // The matrix header still renders.
-  await expect(page.getByRole("grid", { name: "Schedule matrix" })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
 
   // Empty-state message. The "New project" CTA arrives in 003.3.
-  await expect(page.getByText("No projects yet")).toBeVisible();
+  await expect(page.getByText("还没有项目")).toBeVisible();
 });

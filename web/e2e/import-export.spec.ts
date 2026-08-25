@@ -7,7 +7,7 @@ test("003.8 export: downloads the whole workspace as JSON", async ({ page }) => 
   await page.goto("/prototype");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "导出" }).click();
   const download = await downloadPromise;
   const path = await download.path();
   if (!path) throw new Error("download path unavailable");
@@ -34,17 +34,17 @@ test("003.8 import: replaces the workspace after confirmation", async ({ page })
   };
   exported.projects[0]!.title = "Omega";
 
-  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByRole("button", { name: "导入" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "workspace.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(exported)),
   });
 
-  const confirm = page.getByRole("dialog", { name: "Import workspace" });
+  const confirm = page.getByRole("dialog", { name: "导入工作区" });
   await expect(confirm).toBeVisible();
-  await expect(confirm).toContainText(/replace/i);
-  await confirm.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(confirm).toContainText(/替换/);
+  await confirm.getByRole("button", { name: "导入", exact: true }).click();
 
   await expect(page.getByRole("rowheader", { name: "Omega" })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Alpha" })).toHaveCount(0);
@@ -56,16 +56,16 @@ test("003.8 import: invalid JSON is rejected without touching existing data", as
   await seedFixtures(page);
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByRole("button", { name: "导入" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "broken.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ workspace: { bogus: true }, projects: [], items: [] })),
   });
 
-  const confirm = page.getByRole("dialog", { name: "Import workspace" });
-  await confirm.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(confirm.getByRole("alert")).toContainText(/invalid/i);
+  const confirm = page.getByRole("dialog", { name: "导入工作区" });
+  await confirm.getByRole("button", { name: "导入", exact: true }).click();
+  await expect(confirm.getByRole("alert")).toContainText(/无效/);
 
   // Existing rows are intact and no new state was loaded.
   await expect(page.getByRole("rowheader", { name: "Alpha" })).toBeVisible();

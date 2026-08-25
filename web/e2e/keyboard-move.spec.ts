@@ -27,7 +27,7 @@ test("002.3 keyboard move: Space + arrows move a node via the same move_item sea
   await expect(
     alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]').getByTestId("schedule-node"),
   ).toHaveCount(0);
-  await expect(page.getByRole("complementary", { name: "Inspector" })).toContainText("Beta");
+  await expect(page.getByRole("complementary", { name: "检查器" })).toContainText("Beta");
   // Focus follows the committed node to its target cell.
   await expect(targetCell).toBeFocused();
 });

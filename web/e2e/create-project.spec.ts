@@ -7,18 +7,18 @@ test("003.3 create project: toolbar popover creates a project row at the matrix 
   await seedFixtures(page);
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "New project" }).click();
-  const popover = page.getByRole("dialog", { name: "New project" });
+  await page.getByRole("button", { name: "新建项目" }).click();
+  const popover = page.getByRole("dialog", { name: "新建项目" });
   await expect(popover).toBeVisible();
-  await popover.getByLabel("Title").fill("Delta");
+  await popover.getByLabel("标题").fill("Delta");
   await page.keyboard.press("Enter");
 
   // New row appears at the bottom of the matrix with a create hint in its first cell.
-  const matrix = page.getByRole("grid", { name: "Schedule matrix" });
+  const matrix = page.getByRole("grid", { name: "日程矩阵" });
   await expect(matrix.getByRole("rowheader", { name: "Delta" })).toBeVisible();
   await expect(matrix.getByRole("rowheader").last()).toHaveText("Delta");
   const deltaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Delta" }) });
-  await expect(deltaRow.locator('[role="gridcell"]').first()).toContainText("+ New node");
+  await expect(deltaRow.locator('[role="gridcell"]').first()).toContainText("+ 新建节点");
 });
 
 test("003.3 create project: first project from an empty workspace keeps a grid tab stop", async ({
@@ -27,15 +27,17 @@ test("003.3 create project: first project from an empty workspace keeps a grid t
   await page.request.post("/api/clear-workspace");
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "New project" }).click();
-  await page.getByRole("dialog", { name: "New project" }).getByLabel("Title").fill("Delta");
+  await page.getByRole("button", { name: "新建项目" }).click();
+  await page.getByRole("dialog", { name: "新建项目" }).getByLabel("标题").fill("Delta");
   await page.keyboard.press("Enter");
 
   const deltaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Delta" }) });
   await expect(deltaRow).toBeVisible();
 
-  // The grid must offer a tab stop even though it was empty at mount.
-  for (let i = 0; i < 8; i++) {
+  // The grid must offer a tab stop even though it was empty at mount. The cap
+  // stays generous so new toolbar/rail chrome (view tabs, inbox quick-add)
+  // does not break the traversal.
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
     const onCell = await page.evaluate(
       () => document.activeElement?.getAttribute("role") === "gridcell",
@@ -51,8 +53,8 @@ test("003.3 create project: non-Latin (Chinese) titles create a project row", as
   await page.request.post("/api/clear-workspace");
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "New project" }).click();
-  await page.getByRole("dialog", { name: "New project" }).getByLabel("Title").fill("内容生产");
+  await page.getByRole("button", { name: "新建项目" }).click();
+  await page.getByRole("dialog", { name: "新建项目" }).getByLabel("标题").fill("内容生产");
   await page.keyboard.press("Enter");
 
   await expect(page.getByRole("rowheader", { name: "内容生产" })).toBeVisible();
@@ -62,9 +64,9 @@ test("003.3 create project: invalid or duplicate title is rejected", async ({ pa
   await seedFixtures(page);
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "New project" }).click();
-  const popover = page.getByRole("dialog", { name: "New project" });
-  const titleInput = popover.getByLabel("Title");
+  await page.getByRole("button", { name: "新建项目" }).click();
+  const popover = page.getByRole("dialog", { name: "新建项目" });
+  const titleInput = popover.getByLabel("标题");
 
   // Empty title: stays in the popover with an error.
   await titleInput.fill("   ");
@@ -76,12 +78,12 @@ test("003.3 create project: invalid or duplicate title is rejected", async ({ pa
   await titleInput.fill("Alpha");
   await page.keyboard.press("Enter");
   await expect(popover).toBeVisible();
-  await expect(popover.getByRole("alert")).toContainText(/already exists/i);
+  await expect(popover.getByRole("alert")).toContainText(/已存在名为/);
 
   // Escape cancels without creating.
   await page.keyboard.press("Escape");
   await expect(popover).not.toBeVisible();
   await expect(
-    page.getByRole("grid", { name: "Schedule matrix" }).getByRole("rowheader"),
+    page.getByRole("grid", { name: "日程矩阵" }).getByRole("rowheader"),
   ).toHaveCount(3);
 });

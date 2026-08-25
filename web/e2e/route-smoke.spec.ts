@@ -9,7 +9,7 @@ test("002.1 route smoke: prototype route renders the fixture matrix and inspecto
   const response = await page.goto("/prototype");
   expect(response?.status()).toBeLessThan(400);
 
-  const matrix = page.getByRole("grid", { name: "Schedule matrix" });
+  const matrix = page.getByRole("grid", { name: "日程矩阵" });
   await expect(matrix).toBeVisible();
 
   // At least three project rows (rowheader = project name cell).
@@ -22,5 +22,5 @@ test("002.1 route smoke: prototype route renders the fixture matrix and inspecto
   await expect(page.getByTestId("schedule-node").first()).toBeVisible();
 
   // Non-blocking right inspector panel.
-  await expect(page.getByRole("complementary", { name: "Inspector" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "检查器" })).toBeVisible();
 });

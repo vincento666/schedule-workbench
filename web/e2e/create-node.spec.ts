@@ -11,18 +11,18 @@ test("003.4 create node: single-click empty cell creates a node with chosen kind
   const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-24"]');
   await cell.click();
 
-  const popover = page.getByRole("dialog", { name: "New node" });
+  const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
-  await expect(popover).toContainText("Alpha · 7/24");
+  await expect(popover).toContainText("Alpha · 7月24日");
 
-  await popover.getByLabel("Title").fill("Sprint planning");
-  await popover.getByRole("radio", { name: "Milestone" }).check();
+  await popover.getByLabel("标题").fill("Sprint planning");
+  await popover.getByRole("radio", { name: "里程碑" }).check();
   await page.keyboard.press("Enter");
 
   const chip = cell.getByTestId("schedule-node").filter({ hasText: "Sprint planning" });
   await expect(chip).toBeVisible();
-  await expect(chip).toHaveAttribute("aria-label", /milestone/i);
-  await expect(chip).toHaveAttribute("aria-label", /planned/i);
+  await expect(chip).toHaveAttribute("aria-label", /里程碑/);
+  await expect(chip).toHaveAttribute("aria-label", /计划中/);
 });
 
 test("003.4 create node: Enter on a focused empty cell opens the popover; invalid title rejected", async ({
@@ -36,11 +36,11 @@ test("003.4 create node: Enter on a focused empty cell opens the popover; invali
   await cell.focus();
   await page.keyboard.press("Enter");
 
-  const popover = page.getByRole("dialog", { name: "New node" });
+  const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
 
   // Blank title is rejected inline.
-  await popover.getByLabel("Title").fill("   ");
+  await popover.getByLabel("标题").fill("   ");
   await page.keyboard.press("Enter");
   await expect(popover).toBeVisible();
   await expect(popover.getByRole("alert")).toBeVisible();
@@ -59,14 +59,14 @@ test("003.4 create node: kind defaults to task", async ({ page }) => {
   const cell = gammaRow.locator('[role="gridcell"][data-date="2026-07-28"]');
   await cell.dblclick();
 
-  const popover = page.getByRole("dialog", { name: "New node" });
-  await expect(popover.getByRole("radio", { name: "Task" })).toBeChecked();
-  await popover.getByLabel("Title").fill("Research spike");
+  const popover = page.getByRole("dialog", { name: "新建节点" });
+  await expect(popover.getByRole("radio", { name: "任务" })).toBeChecked();
+  await popover.getByLabel("标题").fill("Research spike");
   await page.keyboard.press("Enter");
 
   const chip = cell.getByTestId("schedule-node").filter({ hasText: "Research spike" });
   await expect(chip).toBeVisible();
-  await expect(chip).toHaveAttribute("aria-label", /task/i);
+  await expect(chip).toHaveAttribute("aria-label", /任务/);
 });
 
 test("create node: matrix rows keep natural height and the popover stays in the viewport", async ({
@@ -75,8 +75,8 @@ test("create node: matrix rows keep natural height and the popover stays in the 
   await page.request.post("/api/clear-workspace");
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "New project" }).click();
-  await page.getByRole("dialog", { name: "New project" }).getByLabel("Title").fill("Delta");
+  await page.getByRole("button", { name: "新建项目" }).click();
+  await page.getByRole("dialog", { name: "新建项目" }).getByLabel("标题").fill("Delta");
   await page.keyboard.press("Enter");
 
   const deltaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Delta" }) });
@@ -89,7 +89,7 @@ test("create node: matrix rows keep natural height and the popover stays in the 
 
   // The create popover must open fully inside the viewport.
   await deltaRow.locator('[role="gridcell"]').first().click();
-  const popover = page.getByRole("dialog", { name: "New node" });
+  const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
   const popBox = await popover.boundingBox();
   if (!popBox) throw new Error("popover not found");
@@ -109,9 +109,9 @@ test("create node: an occupied cell accepts another node via Enter", async ({ pa
 
   await cell.focus();
   await page.keyboard.press("Enter");
-  const popover = page.getByRole("dialog", { name: "New node" });
+  const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
-  await popover.getByLabel("Title").fill("Follow-up");
+  await popover.getByLabel("标题").fill("Follow-up");
   await page.keyboard.press("Enter");
 
   await expect(cell.getByTestId("schedule-node")).toHaveCount(2);

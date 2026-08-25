@@ -17,7 +17,7 @@ test("002.4b a11y scan: no serious/critical violations in light or dark theme", 
 
   expect(await seriousViolations(page), "light theme").toEqual([]);
 
-  await page.getByRole("button", { name: /toggle theme/i }).click();
+  await page.getByRole("button", { name: "切换主题" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   expect(await seriousViolations(page), "dark theme").toEqual([]);
