@@ -29,6 +29,7 @@ import {
   minutesToTime,
   snapTo,
   timeToMinutes,
+  type WeekDropPreview,
 } from "../components/week-agenda";
 import { Popover, type AnchorRect } from "../components/popover";
 import { StageManagerPopover } from "../components/stage-manager";
@@ -55,6 +56,48 @@ function generateDays(start: string, end: string): string[] {
   return days;
 }
 
+/**
+ * Pointer position (viewport coords) of a dnd-kit drag event: activator point
+ * plus the current translate. Week columns never scroll horizontally, so
+ * delta.x needs no scroll adjustment.
+ */
+function weekPointerFrom(event: DragMoveEvent | DragEndEvent): { x: number; y: number } | null {
+  const activator = event.activatorEvent as Partial<PointerEvent>;
+  if (typeof activator.clientX !== "number" || typeof activator.clientY !== "number") {
+    return null;
+  }
+  return { x: activator.clientX + event.delta.x, y: activator.clientY + event.delta.y };
+}
+
+interface WeekGridTarget {
+  date: string;
+  colTop: number;
+}
+
+/**
+ * The ONE week-grid drop resolution shared by the ghost preview and the drop
+ * (004.UAT R4 item 3): hit-test the pointer against the live `.week-day-col`
+ * rects. Never key this off dnd-kit's `over` — onDragMove fires with a
+ * one-render-stale `over` (dnd-kit syncs its over state only after the move
+ * effect runs), which left the ghost in the previous column, or lingering
+ * over the inter-column gap, while the release landed elsewhere.
+ */
+function resolveWeekGridTarget(pointer: { x: number; y: number } | null): WeekGridTarget | null {
+  if (!pointer) return null;
+  for (const col of document.querySelectorAll<HTMLElement>(".week-day-col")) {
+    const rect = col.getBoundingClientRect();
+    if (
+      pointer.x >= rect.left &&
+      pointer.x <= rect.right &&
+      pointer.y >= rect.top &&
+      pointer.y <= rect.bottom
+    ) {
+      return { date: col.dataset.date!, colTop: rect.top };
+    }
+  }
+  return null;
+}
+
 function itemToNode(item: ScheduleItem): FixtureNode {
   return {
     id: item.id,
@@ -63,6 +106,7 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     kind: item.kind,
     status: item.status,
     date: item.plainDate ?? "",
+    updatedAt: item.updatedAt,
     ...(item.stageId ? { stageId: item.stageId } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }
@@ -179,6 +223,7 @@ export function PrototypeWorkspace() {
   // immediately; every mutation also persists through the mutation API.
   const [nodes, setNodes] = useState<FixtureNode[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [weekPreview, setWeekPreview] = useState<WeekDropPreview | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -567,19 +612,90 @@ export function PrototypeWorkspace() {
   const selectedNode = selectedNodeId ? (nodes.find((n) => n.id === selectedNodeId) ?? null) : null;
 
   function handleDragStart(event: DragStartEvent) {
-    setActiveId(String(event.active.id));
+    const id = String(event.active.id);
+    setActiveId(id);
+    // The accent selection ring follows the dragged block (004.UAT R3):
+    // without this, pointer-down focus selects the cell's FIRST node and the
+    // highlight lands on a chip other than the one being dragged.
+    const itemId = id.startsWith("block:")
+      ? id.slice("block:".length)
+      : id.startsWith("resize:")
+        ? null
+        : id;
+    if (itemId && nodesRef.current.some((n) => n.id === itemId)) {
+      setSelectedNodeId(itemId);
+    }
+  }
+
+  /**
+   * Ghost landing preview while a week block (or inbox time_block chip) hovers
+   * a week day column. Grab-offset aware by construction: the block top tracks
+   * the pointer delta wherever inside the block the drag was grabbed, so the
+   * preview uses the same start+delta math the drop applies.
+   *
+   * The target column comes from resolveWeekGridTarget (004.UAT R4 item 3) —
+   * the same shared resolution the drop applies — never from dnd-kit's `over`.
+   */
+  function weekPreviewFor(event: DragMoveEvent, target: WeekGridTarget): WeekDropPreview | null {
+    const activeStr = String(event.active.id);
+    const step = altRef.current ? 15 : 30;
+    if (activeStr.startsWith("block:")) {
+      const node = nodesRef.current.find((n) => n.id === activeStr.slice("block:".length));
+      if (!node?.startsAt || !node.endsAt) return null;
+      const duration = timeToMinutes(node.endsAt) - timeToMinutes(node.startsAt);
+      const startMin = Math.max(
+        AXIS_START_MIN,
+        Math.min(
+          AXIS_END_MIN - duration,
+          snapTo(timeToMinutes(node.startsAt) + event.delta.y / PX_PER_MIN, step),
+        ),
+      );
+      return { date: target.date, startMin, durationMin: duration };
+    }
+    // Chip → week grid: mirror the drop handler (time_block kind without an
+    // existing time range — inbox chips and untimed dated chips alike),
+    // snapped to the pointer with the default 60-minute duration.
+    const node = nodesRef.current.find((n) => n.id === activeStr);
+    if (!node || node.kind !== "time_block" || (node.date && node.startsAt)) return null;
+    const pointerY = weekPointerFrom(event)?.y ?? null;
+    if (pointerY === null) return null;
+    const startMin = Math.max(
+      AXIS_START_MIN,
+      Math.min(
+        AXIS_END_MIN - 60,
+        snapTo(AXIS_START_MIN + (pointerY - target.colTop) / PX_PER_MIN, 30),
+      ),
+    );
+    return { date: target.date, startMin, durationMin: 60 };
   }
 
   function handleDragMove(event: DragMoveEvent) {
+    // Week-grid ghost: the target column resolves from the pointer position
+    // (shared with the drop), never from dnd-kit's `over` — onDragMove fires
+    // with a one-render-stale `over` (004.UAT R4 item 3).
+    const weekTarget = resolveWeekGridTarget(weekPointerFrom(event));
+    if (weekTarget) {
+      setDropTarget(null);
+      const next = weekPreviewFor(event, weekTarget);
+      setWeekPreview((prev) =>
+        prev?.date === next?.date &&
+        prev?.startMin === next?.startMin &&
+        prev?.durationMin === next?.durationMin
+          ? prev
+          : next,
+      );
+      return;
+    }
+    setWeekPreview(null);
     if (!event.over) {
       setDropTarget(null);
       return;
     }
     const overId = String(event.over.id);
-    // Non-matrix droppables need no insertion-index tracking.
+    // Non-matrix droppables need no insertion-index tracking. (The week time
+    // grid is owned by resolveWeekGridTarget above.)
     if (
       overId.startsWith("month:") ||
-      overId.startsWith("week:") ||
       overId.startsWith("week-allday:") ||
       overId === "inbox"
     ) {
@@ -617,6 +733,7 @@ export function PrototypeWorkspace() {
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveId(null);
+    setWeekPreview(null);
     const insert = dropTarget;
     setDropTarget(null);
     const activeIdStr = String(active.id);
@@ -663,10 +780,10 @@ export function PrototypeWorkspace() {
       const duration = timeToMinutes(node.endsAt) - timeToMinutes(node.startsAt);
       let newStart = snapTo(timeToMinutes(node.startsAt) + event.delta.y / PX_PER_MIN, step);
       newStart = Math.max(AXIS_START_MIN, Math.min(AXIS_END_MIN - duration, newStart));
-      const date =
-        over && String(over.id).startsWith("week:")
-          ? String(over.id).slice("week:".length)
-          : node.date;
+      // Same shared resolution as the ghost preview (004.UAT R4 item 3): the
+      // drop lands exactly where the ghost sat, even when dnd-kit's `over` is
+      // stale or null (inter-column gap).
+      const date = resolveWeekGridTarget(weekPointerFrom(event))?.date ?? node.date;
       void updateNodeSchedule(itemId, {
         date,
         startsAt: minutesToTime(newStart),
@@ -678,37 +795,42 @@ export function PrototypeWorkspace() {
     if (!over) return;
     const overId = String(over.id);
 
-    // Inbox chip onto the week all-day strip: set the date only.
+    // Chip onto the week all-day strip: set the date only. Inbox chips get
+    // the 已排期 notice; all-day strip chips (dated) move date-only like a
+    // matrix move (004.UAT R3), keeping any time range they carry.
     if (overId.startsWith("week-allday:")) {
       const targetDate = overId.slice("week-allday:".length);
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
-      if (!node || node.date) return;
+      if (!node || node.date === targetDate) return;
       void scheduleNode(node.id, {
         date: targetDate,
-        startsAt: null,
-        endsAt: null,
-      }).then(() => showNotice(strings.inbox.scheduled));
+        // Inbox chips carry no times; a dated chip keeps its time range.
+        ...(node.date ? {} : { startsAt: null, endsAt: null }),
+      }).then(() => {
+        if (!node.date) showNotice(strings.inbox.scheduled);
+      });
       setSelectedNodeId(node.id);
       return;
     }
-    // Inbox chip onto the week time grid: time_block gets a snapped startsAt
-    // plus a default 60-minute duration; other kinds take the date only and
-    // land in the all-day strip (kind is never silently changed).
-    if (overId.startsWith("week:")) {
-      const targetDate = overId.slice("week:".length);
+    // Chip onto the week time grid: time_block gets a snapped startsAt plus a
+    // default 60-minute duration; other kinds take the date only and land in
+    // the all-day strip (kind is never silently changed). Inbox chips and
+    // dated all-day strip chips follow the same rules (004.UAT R3); a dated
+    // chip keeps its existing time range when it lands date-only.
+    // The target column uses the same shared resolution as the ghost preview
+    // (004.UAT R4 item 3), so preview ≡ drop by construction.
+    const weekTarget = resolveWeekGridTarget(weekPointerFrom(event));
+    if (weekTarget) {
+      const targetDate = weekTarget.date;
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
-      if (!node || node.date) return;
-      if (node.kind === "time_block") {
-        const activator = event.activatorEvent as Partial<PointerEvent>;
-        const pointerY =
-          typeof activator.clientY === "number"
-            ? activator.clientY + event.delta.y
-            : null;
-        const colTop = over.rect?.top ?? null;
+      if (!node) return;
+      const fromInbox = !node.date;
+      if (node.kind === "time_block" && (fromInbox || !node.startsAt)) {
+        const pointerY = weekPointerFrom(event)?.y ?? null;
         let startMin = 9 * 60;
-        if (pointerY !== null && colTop !== null) {
+        if (pointerY !== null) {
           startMin = snapTo(
-            AXIS_START_MIN + (pointerY - colTop) / PX_PER_MIN,
+            AXIS_START_MIN + (pointerY - weekTarget.colTop) / PX_PER_MIN,
             30,
           );
         }
@@ -717,13 +839,18 @@ export function PrototypeWorkspace() {
           date: targetDate,
           startsAt: minutesToTime(startMin),
           endsAt: minutesToTime(startMin + 60),
-        }).then(() => showNotice(strings.inbox.scheduled));
+        }).then(() => {
+          if (fromInbox) showNotice(strings.inbox.scheduled);
+        });
       } else {
+        if (node.date === targetDate) return;
         void scheduleNode(node.id, {
           date: targetDate,
-          startsAt: null,
-          endsAt: null,
-        }).then(() => showNotice(strings.inbox.scheduled));
+          // Inbox chips carry no times; a dated chip keeps its time range.
+          ...(fromInbox ? { startsAt: null, endsAt: null } : {}),
+        }).then(() => {
+          if (fromInbox) showNotice(strings.inbox.scheduled);
+        });
       }
       setSelectedNodeId(node.id);
       return;
@@ -771,6 +898,7 @@ export function PrototypeWorkspace() {
   function handleDragCancel(_: DragCancelEvent) {
     setActiveId(null);
     setDropTarget(null);
+    setWeekPreview(null);
   }
 
   function handleNodeKeyDown(node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) {
@@ -1006,6 +1134,9 @@ export function PrototypeWorkspace() {
               date: nextDate,
               startsAt: nextStartsAt,
               endsAt: nextEndsAt,
+              // Mirror the server write: the item just changed, so it is the
+              // newest — the all-day strip orders by updatedAt (004.UAT R4).
+              updatedAt: new Date().toISOString(),
             }
           : n,
       ),
@@ -1179,7 +1310,9 @@ export function PrototypeWorkspace() {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <main className="prototype">
+      {/* dnd-dragging suppresses hover/focus affordances (chip delete overlay,
+          week hover "+") for the duration of a drag (004.UAT R3). */}
+      <main className={`prototype${activeId ? " dnd-dragging" : ""}`}>
         <header className="toolbar">
           <div role="tablist" aria-label={strings.viewSwitcher.label} className="view-switcher">
             <button
@@ -1333,6 +1466,7 @@ export function PrototypeWorkspace() {
                 nodes={nodes}
                 stages={stages}
                 weekStart={state.workspace.weekStart ?? "monday"}
+                dropPreview={weekPreview}
                 onCreateBlock={(request) =>
                   setCreateRequest({
                     date: request.date,
@@ -1341,6 +1475,9 @@ export function PrototypeWorkspace() {
                     endsAt: request.endsAt,
                     lockKind: "time_block",
                   })
+                }
+                onCreateDateItem={(request) =>
+                  setCreateRequest({ date: request.date, anchor: request.anchor })
                 }
                 onSelectNode={selectNode}
               />

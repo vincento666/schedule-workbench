@@ -515,6 +515,289 @@ test("004.10b week: resizing the bottom edge past the boundary clamps to 24:00",
   ).toContainText("22:00–24:00");
 });
 
+test("004.UAT week: clicking an empty all-day cell creates a date-level item on that date", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const cell = region.locator(`.week-allday-cell[data-date="${week[2]!}"]`);
+
+  // Click the empty cell surface (no chip inside).
+  const cellBox = (await cell.boundingBox())!;
+  await page.mouse.click(cellBox.x + cellBox.width / 2, cellBox.y + cellBox.height / 2);
+
+  // Same popover as month click-create: kind selectable (not locked), no
+  // prefilled time range.
+  const popover = page.getByRole("dialog", { name: "新建节点" });
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole("radiogroup", { name: "类型" })).toBeVisible();
+  await expect(popover.getByLabel("开始时间")).toHaveCount(0);
+  await expect(popover.getByLabel("项目")).toHaveValue("alpha");
+
+  await popover.getByLabel("标题").fill("全天事项");
+  const persisted = page.waitForResponse(isCreatePost);
+  await page.keyboard.press("Enter");
+  await persisted;
+
+  // The item lands in that day's all-day strip, not on the time axis.
+  await expect(
+    cell.getByTestId("schedule-node").filter({ hasText: "全天事项" }),
+  ).toBeVisible();
+  await expect(
+    region
+      .locator(`.week-day-col[data-date="${week[2]!}"]`)
+      .getByTestId("week-block")
+      .filter({ hasText: "全天事项" }),
+  ).toHaveCount(0);
+
+  // Clicking an existing chip selects it instead of opening the create popover.
+  await cell.getByTestId("schedule-node").filter({ hasText: "全天事项" }).click();
+  await expect(page.getByRole("dialog", { name: "新建节点" })).toHaveCount(0);
+
+  // Canonical: the item survives a reload in the same cell.
+  await page.reload();
+  const region2 = await openWeekAgenda(page);
+  await expect(
+    region2
+      .locator(`.week-allday-cell[data-date="${week[2]!}"]`)
+      .getByTestId("schedule-node")
+      .filter({ hasText: "全天事项" }),
+  ).toBeVisible();
+});
+
+test("004.UAT week: a resize drag stretches the block live and turns it translucent", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "反馈块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const block = () => region.getByTestId("week-block").filter({ hasText: "反馈块" });
+  await expect(block()).toContainText("09:00–10:00");
+  await expect(block()).not.toHaveClass(/week-block-resizing/);
+  const initialBox = (await block().boundingBox())!;
+  expect(Math.round(initialBox.height)).toBe(60);
+  // The rejected floating hint label from the first design is gone for good.
+  await expect(page.getByTestId("week-resize-hint")).toHaveCount(0);
+
+  // Drag the bottom edge +35px: while the pointer is down the block itself
+  // stretches to the 30-minute-snapped live end (10:30 → 90px) and renders
+  // translucent (the resize-drag treatment).
+  const handleBox = (await block().getByTestId("week-block-resize").boundingBox())!;
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + 35, { steps: 8 });
+  await expect(block()).toHaveClass(/week-block-resizing/);
+  const dragBox = (await block().boundingBox())!;
+  expect(Math.round(dragBox.height)).toBe(90);
+  const dragOpacity = await block().evaluate((el) =>
+    parseFloat(getComputedStyle(el).opacity),
+  );
+  expect(dragOpacity).toBeLessThan(1);
+
+  const persisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await persisted;
+  await expect(block()).not.toHaveClass(/week-block-resizing/);
+  const releasedOpacity = await block().evaluate((el) =>
+    parseFloat(getComputedStyle(el).opacity),
+  );
+  expect(releasedOpacity).toBe(1);
+  await expect(block()).toContainText("09:00–10:30");
+  const finalBox = (await block().boundingBox())!;
+  expect(Math.round(finalBox.height)).toBe(90);
+});
+
+test("004.UAT week: today's day column and all-day cell carry the today highlight", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  const today = todayLocal();
+  const other = week.find((d) => d !== today)!;
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  await expect(region.locator(`.week-day-col[data-date="${today}"]`)).toHaveClass(
+    /week-day-today/,
+  );
+  await expect(region.locator(`.week-allday-cell[data-date="${today}"]`)).toHaveClass(
+    /week-day-today/,
+  );
+  await expect(region.locator(`.week-day-col[data-date="${other}"]`)).not.toHaveClass(
+    /week-day-today/,
+  );
+  await expect(region.locator(`.week-allday-cell[data-date="${other}"]`)).not.toHaveClass(
+    /week-day-today/,
+  );
+});
+
+test("004.UAT week: dragging a block shows a snapped ghost preview at the landing position", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "预览块",
+    kind: "time_block",
+    plainDate: week[1]!,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const colOf = (d: string) => region.locator(`.week-day-col[data-date="${d}"]`);
+  const block = () => region.getByTestId("week-block").filter({ hasText: "预览块" });
+
+  const blockBox = (await block().boundingBox())!;
+  const targetBox = (await colOf(week[3]!).boundingBox())!;
+  // Grab 10px below the block's top edge; move +65px (65 min → snaps to +60).
+  await page.mouse.move(blockBox.x + blockBox.width / 2, blockBox.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, blockBox.y + 10 + 65, { steps: 12 });
+
+  // Mid-drag: a ghost preview sits in the target column at the snapped landing
+  // slot (10:00 → 240px from axis start), block duration tall (60px).
+  const preview = colOf(week[3]!).getByTestId("week-drop-preview");
+  await expect(preview).toBeVisible();
+  const previewBox = (await preview.boundingBox())!;
+  expect(Math.round(previewBox.y - targetBox.y)).toBe(240);
+  expect(Math.round(previewBox.height)).toBe(60);
+
+  // On drop the ghost disappears and the real block lands at the preview slot.
+  const persisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await persisted;
+  await expect(page.getByTestId("week-drop-preview")).toHaveCount(0);
+  await expect(block()).toContainText("10:00–11:00");
+  const landedBox = (await block().boundingBox())!;
+  const landedColBox = (await colOf(week[3]!).boundingBox())!;
+  expect(Math.round(landedBox.y - landedColBox.y)).toBe(240);
+});
+
+test("004.UAT week: the drop preview matches the pointer-resolved slot at every step and at release", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "对齐块",
+    kind: "time_block",
+    plainDate: week[1]!,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const colOf = (d: string) => region.locator(`.week-day-col[data-date="${d}"]`);
+  const block = () => region.getByTestId("week-block").filter({ hasText: "对齐块" });
+
+  // Column rects are static during a drag; capture them up front so the test
+  // can resolve the pointer's column the same way a release would.
+  const cols = new Map<string, { left: number; right: number }>();
+  for (const d of week) {
+    const b = (await colOf(d).boundingBox())!;
+    cols.set(d, { left: b.x, right: b.x + b.width });
+  }
+  const columnAt = (x: number) =>
+    week.find((d) => {
+      const c = cols.get(d)!;
+      return x >= c.left && x <= c.right;
+    }) ?? null;
+
+  const blockBox = (await block().boundingBox())!;
+  // Grab the wide block's RIGHT half, 10px below its top edge, so the pointer
+  // crosses into the next column while the block's own body still straddles
+  // the original one.
+  const grabX = blockBox.x + blockBox.width * 0.8;
+  const grabY = blockBox.y + 10;
+  await page.mouse.move(grabX, grabY);
+  await page.mouse.down();
+  // Wake the drag: the first move past the 8px activation distance only fires
+  // DragStart; the ghost appears from the first DragMove on. Both jiggle
+  // points stay inside the original column and on the same snap tick.
+  await page.mouse.move(grabX + 10, grabY);
+  await page.mouse.move(grabX, grabY);
+
+  const preview = page.getByTestId("week-drop-preview");
+  const readGhost = async () => {
+    if ((await preview.count()) === 0) return null;
+    return preview.evaluate((el) => {
+      const col = el.closest(".week-day-col") as HTMLElement;
+      const rect = el.getBoundingClientRect();
+      const colRect = col.getBoundingClientRect();
+      return {
+        date: col.dataset.date!,
+        startMin: 360 + Math.round(rect.top - colRect.top),
+        durationMin: Math.round(rect.height),
+      };
+    });
+  };
+  // 09:00 = 540min, PX_PER_MIN = 1, snap 30, clamped to the axis (duration 120).
+  const expectedStartMin = (pointerY: number) => {
+    const snapped = Math.round((540 + (pointerY - grabY)) / 30) * 30;
+    return Math.max(360, Math.min(1440 - 120, snapped));
+  };
+
+  // Drag slowly toward the next column's center; at every sampled pointer
+  // position the ghost must sit exactly where a release would resolve.
+  const target = cols.get(week[2]!)!;
+  const targetX = (target.left + target.right) / 2;
+  const targetY = grabY + 30;
+  const steps = 10;
+  let lastGhost: { date: string; startMin: number; durationMin: number } | null = null;
+  for (let i = 1; i <= steps; i++) {
+    const x = grabX + ((targetX - grabX) * i) / steps;
+    const y = grabY + ((targetY - grabY) * i) / steps;
+    await page.mouse.move(x, y);
+    const expectedCol = columnAt(x);
+    if (expectedCol === null) {
+      // Pointer in the gap between columns: no drop target, no ghost.
+      await expect(preview).toHaveCount(0);
+      lastGhost = null;
+      continue;
+    }
+    const expected = {
+      date: expectedCol,
+      startMin: expectedStartMin(y),
+      durationMin: 120,
+    };
+    await expect
+      .poll(() => readGhost(), { message: `ghost at step ${i} (x=${Math.round(x)})` })
+      .toEqual(expected);
+    lastGhost = await readGhost();
+  }
+
+  const persisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await persisted;
+
+  // The release lands exactly where the last ghost sat: same day, same slot.
+  expect(lastGhost).not.toBeNull();
+  const landedDate = await block().evaluate(
+    (el) => (el.closest(".week-day-col") as HTMLElement).dataset.date,
+  );
+  expect(landedDate).toBe(lastGhost!.date);
+  const mm = (min: number) =>
+    `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  await expect(block()).toContainText(
+    `${mm(lastGhost!.startMin)}–${mm(lastGhost!.startMin + lastGhost!.durationMin)}`,
+  );
+});
+
 test("004.10b week: body-dragging a late block to the axis bottom lands on 23:00–24:00", async ({
   page,
 }) => {
@@ -555,4 +838,255 @@ test("004.10b week: body-dragging a late block to the axis bottom lands on 23:00
   await expect(
     region2.getByTestId("week-block").filter({ hasText: "到底的块" }),
   ).toContainText("23:00–24:00");
+});
+
+
+test("004.UAT week: all-day chips are draggable to another day's strip and the move persists", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, { title: "全天拖拽", kind: "task", plainDate: week[1]! });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const cellOf = (d: string) => region.locator(`.week-allday-cell[data-date="${d}"]`);
+  const chip = () => cellOf(week[1]!).getByTestId("schedule-node").filter({ hasText: "全天拖拽" });
+  await expect(chip()).toBeVisible();
+
+  const chipBox = (await chip().boundingBox())!;
+  const targetBox = (await cellOf(week[3]!).boundingBox())!;
+  await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 8,
+  });
+  const persisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await persisted;
+
+  // The chip lands in the target day's strip and leaves the source day.
+  await expect(
+    cellOf(week[3]!).getByTestId("schedule-node").filter({ hasText: "全天拖拽" }),
+  ).toBeVisible();
+  await expect(cellOf(week[1]!).getByTestId("schedule-node")).toHaveCount(0);
+
+  // Canonical: the date move survives a reload.
+  await page.reload();
+  const region2 = await openWeekAgenda(page);
+  await expect(
+    region2
+      .locator(`.week-allday-cell[data-date="${week[3]!}"]`)
+      .getByTestId("schedule-node")
+      .filter({ hasText: "全天拖拽" }),
+  ).toBeVisible();
+});
+
+test("004.UAT week: an all-day chip dragged into another day lands after the chips already there", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  // A then B on day X; C already on day Y.
+  await apiCreateNode(page, { title: "甲", kind: "task", plainDate: week[1]! });
+  await apiCreateNode(page, { title: "乙", kind: "task", plainDate: week[1]! });
+  await apiCreateNode(page, { title: "丙", kind: "task", plainDate: week[3]! });
+
+  // /api/state returns items sorted by item ID (readJsonDirectory sorts
+  // filenames), so without arrival ordering the strip order is effectively the
+  // ID draw. Make the repro deterministic: the dragged chip's ID must sort
+  // BEFORE 丙's, so pre-fix it visibly jumps ahead. Recreation keeps 甲 the
+  // newest by updatedAt, so the expected post-fix order is unchanged.
+  const idOf = async (title: string): Promise<string> => {
+    const res = await page.request.get("/api/state");
+    const state = (await res.json()) as { items: Array<{ id: string; title: string }> };
+    return state.items.find((item) => item.title === title)!.id;
+  };
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if ((await idOf("甲")) < (await idOf("丙"))) break;
+    await page.request.delete(`/api/items/${await idOf("甲")}`);
+    await apiCreateNode(page, { title: "甲", kind: "task", plainDate: week[1]! });
+  }
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const cellOf = (d: string) => region.locator(`.week-allday-cell[data-date="${d}"]`);
+  const titlesOf = (d: string) =>
+    cellOf(d).locator('[data-testid="schedule-node"] .node-title').allTextContents();
+  await expect(cellOf(week[1]!).getByTestId("schedule-node")).toHaveCount(2);
+  await expect(cellOf(week[3]!).getByTestId("schedule-node")).toHaveCount(1);
+
+  // Drag A from day X onto day Y's strip.
+  const chipA = cellOf(week[1]!).getByTestId("schedule-node").filter({ hasText: "甲" });
+  const chipBox = (await chipA.boundingBox())!;
+  const targetBox = (await cellOf(week[3]!).boundingBox())!;
+  await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 8,
+  });
+  const persisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await persisted;
+
+  // Arrival order: C was there first, A arrives last. Source day keeps B.
+  await expect(cellOf(week[3]!).getByTestId("schedule-node")).toHaveCount(2);
+  expect(await titlesOf(week[3]!)).toEqual(["丙", "甲"]);
+  expect(await titlesOf(week[1]!)).toEqual(["乙"]);
+
+  // Canonical: the arrival order survives a reload (updatedAt is persisted).
+  await page.reload();
+  const region2 = await openWeekAgenda(page);
+  expect(
+    await region2
+      .locator(`.week-allday-cell[data-date="${week[3]!}"]`)
+      .locator('[data-testid="schedule-node"] .node-title')
+      .allTextContents(),
+  ).toEqual(["丙", "甲"]);
+});
+
+test("004.UAT week: dragging an all-day chip onto the time grid follows the 004.6 kind rules", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, { title: "全天任务", kind: "task", plainDate: week[1]! });
+  // A dated time_block without times lives in the strip; the grid drop gives
+  // it a snapped start plus the default 60-minute duration.
+  await apiCreateNode(page, { title: "未定时段", kind: "time_block", plainDate: week[2]! });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const cellOf = (d: string) => region.locator(`.week-allday-cell[data-date="${d}"]`);
+  const colOf = (d: string) => region.locator(`.week-day-col[data-date="${d}"]`);
+
+  // Task chip → grid column: lands date-only in that day's strip (no block).
+  const taskChip = cellOf(week[1]!).getByTestId("schedule-node").filter({ hasText: "全天任务" });
+  const taskBox = (await taskChip.boundingBox())!;
+  const taskColBox = (await colOf(week[3]!).boundingBox())!;
+  await page.mouse.move(taskBox.x + taskBox.width / 2, taskBox.y + taskBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(taskColBox.x + taskColBox.width / 2, taskColBox.y + 240, { steps: 8 });
+  const taskPersisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await taskPersisted;
+  await expect(
+    cellOf(week[3]!).getByTestId("schedule-node").filter({ hasText: "全天任务" }),
+  ).toBeVisible();
+  await expect(
+    colOf(week[3]!).getByTestId("week-block").filter({ hasText: "全天任务" }),
+  ).toHaveCount(0);
+
+  // Untimed time_block chip → grid column at the 10:00 tick: becomes a timed
+  // 10:00–11:00 block (same rule as the inbox → week-grid drop).
+  const blockChip = cellOf(week[2]!).getByTestId("schedule-node").filter({ hasText: "未定时段" });
+  const blockBox = (await blockChip.boundingBox())!;
+  const blockColBox = (await colOf(week[4]!).boundingBox())!;
+  await page.mouse.move(blockBox.x + blockBox.width / 2, blockBox.y + blockBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(blockColBox.x + blockColBox.width / 2, blockColBox.y + 240, { steps: 8 });
+  const blockPersisted = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await blockPersisted;
+  await expect(
+    colOf(week[4]!).getByTestId("week-block").filter({ hasText: "未定时段" }),
+  ).toContainText("10:00–11:00");
+  await expect(
+    cellOf(week[4]!).getByTestId("schedule-node").filter({ hasText: "未定时段" }),
+  ).toHaveCount(0);
+});
+
+
+test("004.UAT week: hovering a day column shows a + fixed at the column's top-right corner", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const col = region.locator(`.week-day-col[data-date="${week[2]!}"]`);
+  const plus = col.getByTestId("week-plus");
+  await expect(plus).toHaveCount(0);
+
+  // Hover low in the column: the "+" is a fixed corner affordance, it does NOT
+  // follow the pointer to the hovered tick.
+  const colBox = (await col.boundingBox())!;
+  await page.mouse.move(colBox.x + colBox.width / 2, colBox.y + 400);
+  await expect(plus).toBeVisible();
+  await expect(plus).toHaveText("+");
+  const firstBox = (await plus.boundingBox())!;
+  expect(firstBox.y - colBox.y).toBeLessThanOrEqual(12);
+  expect(colBox.x + colBox.width - (firstBox.x + firstBox.width)).toBeLessThanOrEqual(12);
+
+  // Moving the pointer within the column leaves the "+" exactly where it was.
+  await page.mouse.move(colBox.x + colBox.width / 2, colBox.y + 120);
+  const secondBox = (await plus.boundingBox())!;
+  expect(secondBox.y).toBe(firstBox.y);
+  expect(secondBox.x).toBe(firstBox.x);
+
+  // Leaving the column hides the affordance.
+  await region.getByRole("button", { name: "今天" }).hover();
+  await expect(col.getByTestId("week-plus")).toHaveCount(0);
+});
+
+
+test("004.UAT week: a dragged block keeps its exact size while moving", async ({ page }) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "尺寸块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const block = () => region.getByTestId("week-block").filter({ hasText: "尺寸块" });
+  await expect(block()).toBeVisible();
+  const beforeBox = (await block().boundingBox())!;
+
+  // Hold a body drag mid-way: the dragged representation must keep the
+  // block's exact width and duration-encoded height (004.UAT R3 item 8).
+  await page.mouse.move(beforeBox.x + beforeBox.width / 2, beforeBox.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(beforeBox.x + beforeBox.width / 2, beforeBox.y + 10 + 65, { steps: 8 });
+
+  const dragged = region.locator(".week-block-dragging");
+  await expect(dragged).toBeVisible();
+  const dragBox = (await dragged.boundingBox())!;
+  expect(Math.abs(dragBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(dragBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
+
+  await page.mouse.up();
+});
+
+test("004.UAT week: the drag overlay matches an all-day chip's size", async ({ page }) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, { title: "全天尺寸", kind: "task", plainDate: week[1]! });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const cellOf = (d: string) => region.locator(`.week-allday-cell[data-date="${d}"]`);
+  const chip = cellOf(week[1]!).getByTestId("schedule-node").filter({ hasText: "全天尺寸" });
+  await expect(chip).toBeVisible();
+  const beforeBox = (await chip.boundingBox())!;
+  const targetBox = (await cellOf(week[3]!).boundingBox())!;
+
+  await page.mouse.move(beforeBox.x + beforeBox.width / 2, beforeBox.y + beforeBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 6,
+  });
+
+  const overlay = page.locator(".node-dragging");
+  await expect(overlay).toBeVisible();
+  const overlayBox = (await overlay.boundingBox())!;
+  expect(Math.abs(overlayBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(overlayBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
+
+  await page.mouse.up();
 });

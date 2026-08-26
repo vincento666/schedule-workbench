@@ -5,6 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
 import type { AnchorRect } from "./popover";
+import { layoutBlocks, timeToMinutes, type BlockLayout } from "./week-agenda-layout";
+
+// Re-exported so existing importers (e.g. the workspace) keep working.
+export { layoutBlocks, timeToMinutes };
+export type { BlockLayout };
 
 export const AXIS_START_MIN = 6 * 60; // 06:00
 export const AXIS_END_MIN = 24 * 60; // 24:00
@@ -12,6 +17,13 @@ export const PX_PER_MIN = 1;
 
 export function snapTo(minutes: number, step: number): number {
   return Math.round(minutes / step) * step;
+}
+
+/** Ghost landing preview during a block/chip drag over a week day column. */
+export interface WeekDropPreview {
+  date: string;
+  startMin: number;
+  durationMin: number;
 }
 
 export interface WeekStageView {
@@ -43,80 +55,22 @@ export function isDateLevel(node: FixtureNode): boolean {
   return !(node.kind === "time_block" && node.startsAt && node.endsAt);
 }
 
-export function timeToMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h! * 60 + m!;
-}
-
 export function minutesToTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-export interface BlockLayout {
-  leftPct: number;
-  widthPct: number;
-}
-
-/**
- * Overlap layout: sort by startsAt, group chain-overlapping blocks into
- * clusters, assign each block a greedy column inside its cluster, and share
- * the cluster width equally (no capacity blocking — overlaps are allowed).
- */
-export function layoutBlocks(blocks: FixtureNode[]): Map<string, BlockLayout> {
-  const sorted = [...blocks].sort(
-    (a, b) => timeToMinutes(a.startsAt!) - timeToMinutes(b.startsAt!),
-  );
-  const layout = new Map<string, BlockLayout>();
-  let cluster: FixtureNode[] = [];
-  let clusterMaxEnd = -1;
-
-  function flush() {
-    if (cluster.length === 0) return;
-    const colEnds: number[] = [];
-    const assignment = new Map<string, number>();
-    for (const block of cluster) {
-      const start = timeToMinutes(block.startsAt!);
-      const end = timeToMinutes(block.endsAt!);
-      let col = colEnds.findIndex((colEnd) => colEnd <= start);
-      if (col === -1) {
-        col = colEnds.length;
-        colEnds.push(end);
-      } else {
-        colEnds[col] = end;
-      }
-      assignment.set(block.id, col);
-    }
-    const cols = colEnds.length;
-    for (const block of cluster) {
-      layout.set(block.id, {
-        leftPct: (assignment.get(block.id)! / cols) * 100,
-        widthPct: 100 / cols,
-      });
-    }
-    cluster = [];
-    clusterMaxEnd = -1;
-  }
-
-  for (const block of sorted) {
-    const start = timeToMinutes(block.startsAt!);
-    const end = timeToMinutes(block.endsAt!);
-    if (cluster.length > 0 && start >= clusterMaxEnd) flush();
-    cluster.push(block);
-    clusterMaxEnd = Math.max(clusterMaxEnd, end);
-  }
-  flush();
-  return layout;
 }
 
 function WeekBlock({
   node,
   stage,
   layout,
+  altRef,
   onSelectNode,
 }: {
   node: FixtureNode;
   stage: WeekStageView | null;
   layout: BlockLayout;
+  /** Alt held during a resize switches the live-stretch snap step from 30 to 15 minutes. */
+  altRef: React.RefObject<boolean>;
   onSelectNode: (nodeId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -125,14 +79,23 @@ function WeekBlock({
   const resize = useDraggable({ id: `resize:${node.id}` });
   const start = timeToMinutes(node.startsAt!);
   const end = timeToMinutes(node.endsAt!);
+  // Live end while the bottom edge drags: same snap/clamp the drop applies.
+  let liveEnd: number | null = null;
+  if (resize.isDragging && resize.transform) {
+    const step = altRef.current ? 15 : 30;
+    liveEnd = Math.max(
+      start + step,
+      Math.min(AXIS_END_MIN, snapTo(end + resize.transform.y / PX_PER_MIN, step)),
+    );
+  }
   return (
     <div
       ref={setNodeRef}
       data-testid="week-block"
-      className={`week-block${stage ? " node-staged" : ""}${isDragging ? " week-block-dragging" : ""}`}
+      className={`week-block${stage ? " node-staged" : ""}${isDragging ? " week-block-dragging" : ""}${liveEnd !== null ? " week-block-resizing" : ""}`}
       style={{
         top: (start - AXIS_START_MIN) * PX_PER_MIN,
-        height: (end - start) * PX_PER_MIN,
+        height: ((liveEnd ?? end) - start) * PX_PER_MIN,
         left: `${layout.leftPct}%`,
         width: `${layout.widthPct}%`,
         background: stage ? `var(--stage-chip-${stage.colorToken})` : "var(--node-time-block)",
@@ -169,19 +132,84 @@ function WeekBlock({
   );
 }
 
+/** All-day strip chip: draggable into the outer DndContext (004.UAT R3) —
+    another day's strip moves the date; the time grid follows the 004.6 rules. */
+function AllDayChip({
+  node,
+  stage,
+  onSelectNode,
+}: {
+  node: FixtureNode;
+  stage: WeekStageView | null;
+  onSelectNode: (nodeId: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: node.id,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid="schedule-node"
+      className={[
+        "node",
+        "month-node",
+        `node-${node.kind}`,
+        `node-${node.status}`,
+        stage ? "node-staged" : "",
+        isDragging ? "node-dimmed" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={
+        stage ? { background: `var(--stage-chip-${stage.colorToken})` } : undefined
+      }
+      aria-label={`${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
+      title={node.title}
+      onClick={() => onSelectNode(node.id)}
+      {...listeners}
+      {...attributes}
+    >
+      <span className="node-status" aria-hidden="true">
+        {statusGlyph[node.status]}
+      </span>
+      {stage ? <span className="node-stage-label">{stage.title}</span> : null}
+      <span className="node-title">{node.title}</span>
+    </div>
+  );
+}
+
 function AllDayCell({
   date,
+  isToday,
+  onCreateDateItem,
   children,
 }: {
   date: string;
+  isToday: boolean;
+  onCreateDateItem: (request: { date: string; anchor: AnchorRect }) => void;
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `week-allday:${date}` });
   return (
     <div
       ref={setNodeRef}
-      className={`week-allday-cell${isOver ? " week-col-over" : ""}`}
+      className={`week-allday-cell${isToday ? " week-day-today" : ""}${isOver ? " week-col-over" : ""}`}
       data-date={date}
+      onClick={(e) => {
+        // Only clicks on the cell's own surface create; clicks on chips
+        // bubble up with a different target (same rule as month cells).
+        if (e.target !== e.currentTarget) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        onCreateDateItem({
+          date,
+          anchor: {
+            top: rect.top,
+            left: rect.left,
+            right: rect.right,
+            bottom: rect.bottom,
+          },
+        });
+      }}
     >
       {children}
     </div>
@@ -191,14 +219,27 @@ function AllDayCell({
 function WeekDayColumn({
   date,
   draft,
+  preview,
+  showPlus,
+  isToday,
   onBackgroundPointerDown,
+  onColumnPointerMove,
   children,
 }: {
   date: string;
   draft: { startMin: number; currentMin: number } | null;
+  /** Ghost landing slot for an in-flight block/chip drag (004.UAT R3). */
+  preview: { startMin: number; durationMin: number } | null;
+  /** Hover "+" corner affordance (004.UAT R4: fixed top-right, no tracking). */
+  showPlus: boolean;
+  isToday: boolean;
   onBackgroundPointerDown: (
     date: string,
     event: React.PointerEvent<HTMLDivElement>,
+  ) => void;
+  onColumnPointerMove: (
+    date: string,
+    event: React.PointerEvent<HTMLDivElement> | null,
   ) => void;
   children: React.ReactNode;
 }) {
@@ -206,9 +247,11 @@ function WeekDayColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`week-day-col${isOver ? " week-col-over" : ""}`}
+      className={`week-day-col${isToday ? " week-day-today" : ""}${isOver ? " week-col-over" : ""}`}
       data-date={date}
       onPointerDown={(e) => onBackgroundPointerDown(date, e)}
+      onPointerMove={(e) => onColumnPointerMove(date, e)}
+      onPointerLeave={() => onColumnPointerMove(date, null)}
     >
       {Array.from({ length: AXIS_END_MIN / 60 - AXIS_START_MIN / 60 }, (_, h) => (
         <div
@@ -229,6 +272,26 @@ function WeekDayColumn({
           }}
         />
       ) : null}
+      {preview ? (
+        <div
+          data-testid="week-drop-preview"
+          aria-hidden="true"
+          className="week-drop-preview"
+          style={{
+            top: (preview.startMin - AXIS_START_MIN) * PX_PER_MIN,
+            height: preview.durationMin * PX_PER_MIN,
+          }}
+        />
+      ) : null}
+      {showPlus ? (
+        <div
+          data-testid="week-plus"
+          aria-hidden="true"
+          className="week-plus"
+        >
+          +
+        </div>
+      ) : null}
       {children}
     </div>
   );
@@ -238,18 +301,24 @@ export function WeekAgenda({
   nodes,
   stages,
   weekStart,
+  dropPreview,
   onCreateBlock,
+  onCreateDateItem,
   onSelectNode,
 }: {
   nodes: FixtureNode[];
   stages: WeekStageView[];
   weekStart: "monday" | "sunday";
+  /** Ghost landing slot for an in-flight block/chip drag (004.UAT R3). */
+  dropPreview: WeekDropPreview | null;
   onCreateBlock: (request: {
     date: string;
     startsAt: string;
     endsAt: string;
     anchor: AnchorRect;
   }) => void;
+  /** All-day strip click: create a date-level item (no time range) on that date. */
+  onCreateDateItem: (request: { date: string; anchor: AnchorRect }) => void;
   onSelectNode: (nodeId: string) => void;
 }) {
   const [weekAnchor, setWeekAnchor] = useState(() => mondayOfWeek(new Date(), weekStart));
@@ -258,6 +327,18 @@ export function WeekAgenda({
     startMin: number;
     currentMin: number;
   } | null>(null);
+  // Hover "+" affordance (004.UAT R4): fixed at the hovered column's top-right
+  // corner — it no longer tracks the pointer or previews the snapped tick.
+  const [hoverPlusDate, setHoverPlusDate] = useState<string | null>(null);
+
+  // Sticky overlap lanes (004.UAT R4): each render's per-day layout feeds the
+  // next render as `prev`, so a drag that changes a block's sort position does
+  // not visibly swap lanes. Collected during render, committed in an effect.
+  const prevLayoutsRef = useRef(new Map<string, Map<string, BlockLayout>>());
+  const computedLayouts = new Map<string, Map<string, BlockLayout>>();
+  useEffect(() => {
+    prevLayoutsRef.current = computedLayouts;
+  });
 
   // Alt held during a drag switches the snap step from 30 to 15 minutes.
   const altRef = useRef(false);
@@ -276,6 +357,22 @@ export function WeekAgenda({
     };
   }, []);
 
+  /** Hover "+" tracking: remembers only WHICH column is hovered. */
+  function handleColumnPointerMove(
+    date: string,
+    event: React.PointerEvent<HTMLDivElement> | null,
+  ) {
+    if (
+      event === null ||
+      draft !== null ||
+      (event.target as HTMLElement).closest(".week-block")
+    ) {
+      setHoverPlusDate(null);
+      return;
+    }
+    setHoverPlusDate(date);
+  }
+
   /** Empty-grid press-and-drag creates a time_block range (snap on release). */
   function handleBackgroundPointerDown(
     date: string,
@@ -284,6 +381,7 @@ export function WeekAgenda({
     if (event.button !== 0) return;
     if ((event.target as HTMLElement).closest(".week-block")) return;
     event.preventDefault();
+    setHoverPlusDate(null);
     const rect = event.currentTarget.getBoundingClientRect();
     const toMin = (clientY: number) =>
       Math.max(
@@ -395,41 +493,28 @@ export function WeekAgenda({
       <div className="week-allday-row" data-testid="week-allday">
         <div className="week-corner week-allday-label">{strings.weekAgenda.allDay}</div>
         {days.map((d, i) => (
-          <AllDayCell key={dayDates[i]} date={dayDates[i]!}>
+          <AllDayCell
+            key={dayDates[i]}
+            date={dayDates[i]!}
+            isToday={dayDates[i] === today}
+            onCreateDateItem={onCreateDateItem}
+          >
             {nodes
               .filter((n) => n.date === dayDates[i] && isDateLevel(n))
-              .map((node) => {
-                const stage = stageOf(node);
-                return (
-                  <div
-                    key={node.id}
-                    data-testid="schedule-node"
-                    className={[
-                      "node",
-                      "month-node",
-                      `node-${node.kind}`,
-                      `node-${node.status}`,
-                      stage ? "node-staged" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    style={
-                      stage
-                        ? { background: `var(--stage-chip-${stage.colorToken})` }
-                        : undefined
-                    }
-                    aria-label={`${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
-                    title={node.title}
-                    onClick={() => onSelectNode(node.id)}
-                  >
-                    <span className="node-status" aria-hidden="true">
-                      {statusGlyph[node.status]}
-                    </span>
-                    {stage ? <span className="node-stage-label">{stage.title}</span> : null}
-                    <span className="node-title">{node.title}</span>
-                  </div>
-                );
-              })}
+              // Arrival order (004.UAT R4): sort by updatedAt ascending — a
+              // chip dragged into this cell has the newest timestamp and lands
+              // last, while chips already here stay ahead. Known side effect:
+              // ANY edit (e.g. a title rename) also bumps updatedAt and moves
+              // the chip to the end of the strip.
+              .sort((a, b) => (a.updatedAt ?? "").localeCompare(b.updatedAt ?? ""))
+              .map((node) => (
+                <AllDayChip
+                  key={node.id}
+                  node={node}
+                  stage={stageOf(node)}
+                  onSelectNode={onSelectNode}
+                />
+              ))}
           </AllDayCell>
         ))}
       </div>
@@ -443,13 +528,25 @@ export function WeekAgenda({
         </div>
         {days.map((d, i) => {
             const timed = nodes.filter((n) => n.date === dayDates[i] && !isDateLevel(n));
-            const layouts = layoutBlocks(timed);
+            const layouts = layoutBlocks(timed, prevLayoutsRef.current.get(dayDates[i]!));
+            computedLayouts.set(dayDates[i]!, layouts);
             return (
               <WeekDayColumn
                 key={dayDates[i]}
                 date={dayDates[i]!}
                 draft={draft && draft.date === dayDates[i] ? draft : null}
+                preview={
+                  dropPreview && dropPreview.date === dayDates[i]
+                    ? {
+                        startMin: dropPreview.startMin,
+                        durationMin: dropPreview.durationMin,
+                      }
+                    : null
+                }
+                showPlus={hoverPlusDate === dayDates[i]}
+                isToday={dayDates[i] === today}
                 onBackgroundPointerDown={handleBackgroundPointerDown}
+                onColumnPointerMove={handleColumnPointerMove}
               >
                 {timed.map((block) => (
                   <WeekBlock
@@ -457,6 +554,7 @@ export function WeekAgenda({
                     node={block}
                     stage={stageOf(block)}
                     layout={layouts.get(block.id)!}
+                    altRef={altRef}
                     onSelectNode={onSelectNode}
                   />
                 ))}

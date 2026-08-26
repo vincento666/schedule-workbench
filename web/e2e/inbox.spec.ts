@@ -420,3 +420,34 @@ test("004.10 inbox: 先放入收件箱 ignores filled time fields (canonical has
   expect(created?.startsAt).toBeUndefined();
   expect(created?.endsAt).toBeUndefined();
 });
+
+
+test("004.UAT inbox: the drag overlay matches the inbox chip's size", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "收集箱拖拽", kind: "task" });
+  await page.goto("/prototype");
+
+  const rail = page.getByRole("complementary", { name: /收件箱/ });
+  const chip = rail.getByTestId("schedule-node").filter({ hasText: "收集箱拖拽" });
+  await expect(chip).toBeVisible();
+  const beforeBox = (await chip.boundingBox())!;
+
+  // Drag out of the rail toward the matrix and hold mid-drag: the overlay
+  // clone must keep the source chip's exact size (004.UAT R3 item 8).
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const targetCell = alphaRow.locator('[role="gridcell"][data-date="2026-07-23"]');
+  const cellBox = (await targetCell.boundingBox())!;
+  await page.mouse.move(beforeBox.x + beforeBox.width / 2, beforeBox.y + beforeBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cellBox.x + cellBox.width / 2, cellBox.y + cellBox.height / 2, {
+    steps: 6,
+  });
+
+  const overlay = page.locator(".node-dragging");
+  await expect(overlay).toBeVisible();
+  const overlayBox = (await overlay.boundingBox())!;
+  expect(Math.abs(overlayBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(overlayBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
+
+  await page.mouse.up();
+});

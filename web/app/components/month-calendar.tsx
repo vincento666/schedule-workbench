@@ -51,10 +51,13 @@ function buildCells(
 function MonthChip({
   node,
   stage,
+  popover,
   onSelectNode,
 }: {
   node: FixtureNode;
   stage: MonthStageView | null;
+  /** Popover variant: timed chips show start (top) and end (bottom) times. */
+  popover?: boolean;
   onSelectNode: (nodeId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef } = useDraggable({ id: node.id });
@@ -64,6 +67,7 @@ function MonthChip({
     `node-${node.kind}`,
     `node-${node.status}`,
     stage ? "node-staged" : "",
+    popover ? "month-popover-node" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -83,7 +87,16 @@ function MonthChip({
         {statusGlyph[node.status]}
       </span>
       {stage ? <span className="node-stage-label">{stage.title}</span> : null}
-      {node.startsAt ? <span className="node-time">{node.startsAt}</span> : null}
+      {node.startsAt ? (
+        popover ? (
+          <span className="month-popover-times">
+            <span className="node-time">{node.startsAt}</span>
+            <span className="node-time">{node.endsAt}</span>
+          </span>
+        ) : (
+          <span className="node-time">{node.startsAt}</span>
+        )
+      ) : null}
       <span className="node-title">{node.title}</span>
     </div>
   );
@@ -97,6 +110,30 @@ export function sortMonthNodes(nodes: FixtureNode[]): FixtureNode[] {
     if (b.startsAt) return 1;
     return 0;
   });
+}
+
+/**
+ * Group sorted day nodes by identical time slot (same startsAt AND endsAt);
+ * date-level nodes form their own trailing group. Consecutive grouping only
+ * merges adjacent equal slots — two equal slots separated by a different
+ * endsAt render as two same-time rows (cosmetic edge case, data-safe).
+ */
+export function groupMonthSlots(sorted: FixtureNode[]): FixtureNode[][] {
+  const slotKey = (n: FixtureNode) =>
+    n.startsAt && n.endsAt ? `${n.startsAt}–${n.endsAt}` : null;
+  const groups: FixtureNode[][] = [];
+  for (const node of sorted) {
+    const key = slotKey(node);
+    const last = groups[groups.length - 1];
+    if (key !== null && last && slotKey(last[0]!) === key) {
+      last.push(node);
+    } else if (key === null && last && slotKey(last[0]!) === null) {
+      last.push(node);
+    } else {
+      groups.push([node]);
+    }
+  }
+  return groups;
 }
 
 function MonthDayCell({
@@ -191,6 +228,10 @@ function MonthDayCell({
           +{hidden} {strings.monthCalendar.moreSuffix}
         </button>
       ) : null}
+      {/* Hover "+" create affordance — matrix parity (004.UAT R3). */}
+      <span className="cell-plus month-cell-plus" aria-hidden="true">
+        +
+      </span>
     </div>
   );
 }
@@ -297,20 +338,25 @@ export function MonthCalendar({
           onClose={() => setDayPopover(null)}
         >
           <div className="month-day-popover">
-            {sortMonthNodes(nodes.filter((n) => n.date === dayPopover.date)).map(
-              (node) => (
-                <MonthChip
-                  key={node.id}
-                  node={node}
-                  stage={
-                    node.stageId
-                      ? (stages.find((s) => s.id === node.stageId) ?? null)
-                      : null
-                  }
-                  onSelectNode={onSelectNode}
-                />
-              ),
-            )}
+            {groupMonthSlots(
+              sortMonthNodes(nodes.filter((n) => n.date === dayPopover.date)),
+            ).map((group) => (
+              <div key={group[0]!.id} className="month-slot-row">
+                {group.map((node) => (
+                  <MonthChip
+                    key={node.id}
+                    node={node}
+                    stage={
+                      node.stageId
+                        ? (stages.find((s) => s.id === node.stageId) ?? null)
+                        : null
+                    }
+                    popover
+                    onSelectNode={onSelectNode}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </Popover>
       ) : null}

@@ -17,6 +17,7 @@ export interface FixtureNode {
   stageId?: string;
   startsAt?: string; // local wall-clock HH:mm, time_block only
   endsAt?: string;
+  updatedAt?: string; // ISO datetime from the API payload
 }
 
 export const fixtureProjects: FixtureProject[] = [

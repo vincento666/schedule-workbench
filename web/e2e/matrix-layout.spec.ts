@@ -129,3 +129,47 @@ test("matrix layout: day columns align across project rows", async ({ page }) =>
 
   expect(misaligned).toEqual([]);
 });
+
+
+test("004.UAT matrix layout: node chips fill the full width of their day cell", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Created before goto: the workspace loads state once on mount. The node is
+  // dated today (outside the pinned matrix range), so it shows up only in the
+  // month view and does not disturb the matrix assertions below.
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const res = await page.request.post("/api/items", {
+    data: { projectId: "alpha", title: "月度宽度", kind: "task", plainDate: todayIso },
+  });
+  if (!res.ok()) throw new Error(`create node failed: ${await res.text()}`);
+  await page.goto("/prototype");
+
+  // Matrix chips fill the cell's content width (cell padding is 4px per side).
+  const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
+  const chip = cell.getByTestId("schedule-node").filter({ hasText: "Design review" });
+  await expect(chip).toBeVisible();
+  const cellBox = (await cell.boundingBox())!;
+  const chipBox = (await chip.boundingBox())!;
+  expect(Math.abs(chipBox.width - (cellBox.width - 8))).toBeLessThanOrEqual(1);
+
+  // Other surfaces are untouched by the matrix-scoped fill: month chips keep
+  // their existing sizing. (Note: .month-node/.inbox-node were already
+  // width:100% before this fix — the "content-sized" premise in the R3 brief
+  // did not match the code; this guards against the fill leaking or the
+  // existing month sizing regressing.)
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  const region = page.getByRole("region", { name: "月日历" });
+  await expect(region).toBeVisible();
+  const monthCell = region.locator(`[role="gridcell"][data-date="${todayIso}"]`);
+  const monthChip = monthCell.getByTestId("schedule-node").filter({ hasText: "月度宽度" });
+  await expect(monthChip).toBeVisible();
+  const monthCellBox = (await monthCell.boundingBox())!;
+  const monthChipBox = (await monthChip.boundingBox())!;
+  expect(Math.abs(monthChipBox.width - (monthCellBox.width - 8))).toBeLessThanOrEqual(1);
+});

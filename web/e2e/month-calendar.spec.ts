@@ -152,6 +152,72 @@ test("004.4 month: a day with more than 3 nodes collapses into a +N more popover
   await expect(cell.getByTestId("schedule-node")).toHaveCount(3);
 });
 
+test("004.UAT month: the +N popover groups same-slot items on one row with start and end times", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const day = offsetLocal(2);
+  await apiCreateNode(page, {
+    title: "同槽A",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "同槽B",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "午间块",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "12:00",
+    endsAt: "13:00",
+  });
+  await apiCreateNode(page, { title: "整天事", kind: "task", plainDate: day });
+  await page.goto("/prototype");
+
+  const region = await openMonthCalendar(page);
+  const cell = region.locator(`[role="gridcell"][data-date="${day}"]`);
+  await cell.getByRole("button", { name: /\+\d+ 更多/ }).click();
+  const popover = page.getByRole("dialog");
+
+  const chipA = popover.getByTestId("schedule-node").filter({ hasText: "同槽A" });
+  const chipB = popover.getByTestId("schedule-node").filter({ hasText: "同槽B" });
+  await expect(chipA).toBeVisible();
+  await expect(chipB).toBeVisible();
+
+  // Identical 09:00–10:00 slot → both chips share one row (same y) and sit
+  // side by side (disjoint x ranges).
+  const boxA = (await chipA.boundingBox())!;
+  const boxB = (await chipB.boundingBox())!;
+  expect(Math.abs(boxA.y - boxB.y)).toBeLessThanOrEqual(2);
+  const xOverlap =
+    Math.min(boxA.x + boxA.width, boxB.x + boxB.width) - Math.max(boxA.x, boxB.x);
+  expect(xOverlap).toBeLessThanOrEqual(2);
+
+  // Each timed popover chip shows both the start and the end time; the
+  // date-level chip shows neither.
+  for (const chip of [chipA, chipB]) {
+    await expect(chip).toContainText("09:00");
+    await expect(chip).toContainText("10:00");
+  }
+  await expect(
+    popover.getByTestId("schedule-node").filter({ hasText: "整天事" }),
+  ).not.toContainText("09:00");
+
+  // A different slot stacks on its own row.
+  const boxNoon = (await popover
+    .getByTestId("schedule-node")
+    .filter({ hasText: "午间块" })
+    .boundingBox())!;
+  expect(Math.abs(boxNoon.y - boxA.y)).toBeGreaterThan(10);
+});
+
 test("004.4 month: prev/next navigation and the today button", async ({ page }) => {
   await seedFixtures(page);
   const now = new Date();
@@ -272,4 +338,63 @@ test("004.4 month: dragging a chip to another day reschedules it (persisted, und
       .getByTestId("schedule-node")
       .filter({ hasText: "拖拽节点" }),
   ).toBeVisible();
+});
+
+
+test("004.UAT month: hovering a day cell's empty area reveals the + create affordance", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const region = await openMonthCalendar(page);
+  // An empty cell (no chips): the affordance mirrors .matrix-cell:hover .cell-plus.
+  const cell = region
+    .locator('[role="gridcell"]')
+    .filter({ hasNot: page.getByTestId("schedule-node") })
+    .first();
+  const plus = cell.locator(".cell-plus");
+
+  // Hidden until hover (Playwright visibility ignores opacity — assert the
+  // computed value; toHaveCSS retries past the 120ms fade transition).
+  await expect(plus).toHaveCSS("opacity", "0");
+
+  await cell.hover();
+  await expect(plus).toHaveText("+");
+  await expect(plus).toHaveCSS("opacity", "1");
+});
+
+
+test("004.UAT month: the drag overlay matches the month chip's size", async ({ page }) => {
+  await seedFixtures(page);
+  const source = offsetLocal(0);
+  const target = offsetLocal(7);
+  await apiCreateNode(page, { title: "尺寸芯片", kind: "task", plainDate: source });
+  await page.goto("/prototype");
+
+  const region = await openMonthCalendar(page);
+  const chip = region
+    .locator(`[role="gridcell"][data-date="${source}"]`)
+    .getByTestId("schedule-node")
+    .filter({ hasText: "尺寸芯片" });
+  await expect(chip).toBeVisible();
+  const beforeBox = (await chip.boundingBox())!;
+  const targetBox = (await region
+    .locator(`[role="gridcell"][data-date="${target}"]`)
+    .boundingBox())!;
+
+  await page.mouse.move(beforeBox.x + beforeBox.width / 2, beforeBox.y + beforeBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 6,
+  });
+
+  // The overlay clone keeps the month chip's exact size (004.UAT R3 item 8).
+  const overlay = page.locator(".node-dragging");
+  await expect(overlay).toBeVisible();
+  const overlayBox = (await overlay.boundingBox())!;
+  expect(Math.abs(overlayBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(overlayBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
+
+  await page.mouse.up();
 });

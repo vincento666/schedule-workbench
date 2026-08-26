@@ -61,6 +61,59 @@ test("003.5 delete node: clicking elsewhere cancels the confirm state", async ({
   await expect(node).toBeVisible();
 });
 
+test("004.UAT chip hover: status glyph stays visible, delete icon is a right-edge overlay, accent outline only on select", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const gammaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Gamma" }) });
+  const cell = gammaRow.locator('[role="gridcell"][data-date="2026-08-03"]');
+  const node = cell.getByTestId("schedule-node").filter({ hasText: "Launch" });
+  const status = node.locator(".node-status");
+  await expect(status).toBeVisible();
+
+  await node.hover();
+
+  // The status glyph is NOT swapped out on hover.
+  await expect(status).toBeVisible();
+  const statusDisplay = await status.evaluate((el) => getComputedStyle(el).display);
+  expect(statusDisplay).not.toBe("none");
+
+  // The delete icon appears as an absolutely-positioned overlay at the right
+  // edge, not inline (it must not change the chip's width).
+  const deleteButton = node.getByRole("button", { name: "删除 Launch" });
+  await expect(deleteButton).toBeVisible();
+  const deletePosition = await deleteButton.evaluate(
+    (el) => getComputedStyle(el).position,
+  );
+  expect(deletePosition).toBe("absolute");
+
+  // R3 design change: the accent outline belongs to click-select and dragging
+  // only — hover alone must NOT highlight the chip. (The pre-R3 revision of
+  // this spec asserted a hover outline; that design was rejected.)
+  const hoverOutline = await node.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(hoverOutline).toBe("none");
+
+  // Click-select carries the accent outline instead.
+  await node.click();
+  await expect(node).toHaveClass(/node-selected/);
+  const selectedOutline = await node.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { style: s.outlineStyle, width: s.outlineWidth };
+  });
+  expect(selectedOutline.style).toBe("solid");
+  expect(parseFloat(selectedOutline.width)).toBeGreaterThan(0);
+
+  // The two-step confirm keeps the status glyph visible too.
+  await deleteButton.click();
+  await expect(node.getByRole("button", { name: /确认删除/ })).toBeVisible();
+  const confirmingDisplay = await status.evaluate(
+    (el) => getComputedStyle(el).display,
+  );
+  expect(confirmingDisplay).not.toBe("none");
+});
+
 test("003.5 delete node: confirm state is a red block with a light-weight check", async ({
   page,
 }) => {
