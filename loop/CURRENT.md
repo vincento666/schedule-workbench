@@ -22,7 +22,7 @@ base: 58c632a40cc1a1aefbd3e0d40f5cc38109b085ae
 merge_target: main
 frozen_scope: single-user view completion + inbox + stages + localization + listed fold-ins; no table view, search/filter, timeline range bars, focus/execution layer (timers, progress, rollover, capacity warnings), i18n framework, collaboration, sync, AI/model, MCP, deploy, push.
 evidence_location: specs/004-views-and-inbox/tasks.md
-next: Start 004.1 per the spec RED/TDD plan (core tests first: local-today boundary, stages schema/service). Record evidence in specs/004-views-and-inbox/tasks.md.
+next: Human UAT in progress against http://localhost:3210/prototype (uat.md legs); correction rounds 1–4 delivered and committed. On PASS: uat.md status → pass, then Goal Gate (state → GOAL_SATISFIED) and Compound Gate lessons.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.
