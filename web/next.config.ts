@@ -12,6 +12,12 @@ const config: NextConfig = {
   transpilePackages: ["@schedule-workbench/core"],
   // Keep dev-server captures (UAT screenshots) free of dev-tools chrome.
   devIndicators: false,
+  // The e2e gate builds+serves a production bundle while a dev server may be
+  // running for manual UAT; a shared distDir pollutes the dev cache and makes
+  // the dev server serve stale chunks (R4 incident: "fixes not visible").
+  // Playwright's webServer sets SCHEDULE_WORKBENCH_NEXT_DIST_DIR to isolate
+  // its build output; dev/default stays on ".next".
+  distDir: process.env.SCHEDULE_WORKBENCH_NEXT_DIST_DIR ?? ".next",
 };
 
 export default config;

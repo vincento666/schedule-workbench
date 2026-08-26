@@ -3,12 +3,17 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { seedFixtures } from "./fixtures";
 
-// Mirrors web/app/lib/workspace-root.ts — the e2e dev server resolves the
-// same path (no SCHEDULE_WORKBENCH_ROOT override in playwright.config).
+// The e2e harness always runs with its own throwaway data root (set in
+// playwright.config.ts for both the server and the test process). Never fall
+// back to the user's .local-data/default-workspace: three incidents of e2e
+// writes landing there prompted this fail-fast (004.UAT R3 item 9).
 function workspaceJsonPath(): string {
-  const root =
-    process.env.SCHEDULE_WORKBENCH_ROOT ??
-    resolve(process.cwd(), "..", ".local-data", "default-workspace");
+  const root = process.env.SCHEDULE_WORKBENCH_ROOT;
+  if (!root) {
+    throw new Error(
+      "e2e must run with SCHEDULE_WORKBENCH_ROOT set — never fall back to default-workspace",
+    );
+  }
   return resolve(root, "workspace.json");
 }
 

@@ -1,10 +1,21 @@
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 // Pin the time zone so "today" assertions are deterministic regardless of the
 // machine running the suite. Setting it here covers the test runner process
 // (Node respects TZ at runtime on POSIX); the browser context gets the same
-// zone via `use.timezoneId`, and the dev server inherits it below.
+// zone via `use.timezoneId`, and the spawned server inherits it below.
 process.env.TZ = "Asia/Shanghai";
+
+// Isolation contract (004.UAT R3 item 9): the e2e harness owns port 3211 and
+// its own throwaway data root. It must NEVER touch the manual-UAT dev server
+// on port 3210 or its data at .local-data/default-workspace — three incidents
+// of e2e writes landing in the user workspace prompted this. Set on the
+// config's own process so test-side helpers (e.g. today-timezone's
+// workspaceJsonPath) resolve the same root; webServer.env passes it to the
+// spawned dev server. (.local-data/ is gitignored.)
+const e2eRoot = path.resolve(import.meta.dirname, "..", ".local-data", "e2e-workspace");
+process.env.SCHEDULE_WORKBENCH_ROOT = e2eRoot;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,17 +24,27 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3210",
+    baseURL: "http://localhost:3211",
     timezoneId: "Asia/Shanghai",
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "pnpm run dev",
-    url: "http://localhost:3210/prototype",
-    timeout: 60000,
+    // `pnpm run dev` hardcodes -p 3210 (the UAT port) — and next dev is a
+    // per-directory singleton, so a second dev server on 3211 refuses to boot
+    // while the UAT server runs. The gate therefore serves a production build.
+    // The build MUST use its own distDir: sharing `.next` with a running dev
+    // server corrupts its cache and makes it serve stale chunks (004.UAT R4
+    // incident). SCHEDULE_WORKBENCH_NEXT_DIST_DIR is honored by next.config.ts.
+    command: "pnpm run build && pnpm exec next start -p 3211",
+    url: "http://localhost:3211/prototype",
+    timeout: 120000,
     reuseExistingServer: !process.env.CI,
     env: {
       TZ: "Asia/Shanghai",
+      // Dedicated throwaway data root — never .local-data/default-workspace.
+      SCHEDULE_WORKBENCH_ROOT: e2eRoot,
+      // Isolated build output — never share .next with the dev server.
+      SCHEDULE_WORKBENCH_NEXT_DIST_DIR: ".next-e2e",
       // Fix the matrix date range so existing fixture-based e2e tests stay stable.
       SCHEDULE_WORKBENCH_TODAY: "2026-07-22",
       // Test-only seed/clear endpoints exist only for the e2e harness.
