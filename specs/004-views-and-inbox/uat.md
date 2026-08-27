@@ -1,24 +1,25 @@
 # 004 Human UAT
 
-status: pending
-performed: TBD, desktop, by Vincento against http://localhost:3210/prototype
+status: pass
+performed: 2026-08-25 → 2026-08-27, desktop, by Vincento against http://localhost:3210/prototype
 (workspace: `.local-data/default-workspace/`)
+accepted: 2026-08-27 by Vincento ("可以验收通过继续推进") after correction rounds 1–4.
 
 ## Leg Verdicts
 
 | Leg | Verdict | Notes |
 | --- | --- | --- |
-| View switching (矩阵/日历, 月/周, refresh persistence) | TBD | |
-| Month calendar (chips, +N 更多, click-create, day-drag, today) | TBD | |
-| Week agenda (06:00–24:00, all-day strip, block geometry, overlap, drag move/resize/create, Alt snap) | TBD | |
-| Inbox (count, quick-add, 先放入收件箱, drag out/in, collapse) | TBD | |
-| Stages (management UI, chip recolor, delete cascade, undo) | TBD | |
-| Inspector editing (all fields, inline validation, cross-view select) | TBD | |
-| Project rename/delete (inline confirm, cascade, undo) | TBD | |
-| Localization (zh-CN chrome, date formats) | TBD | |
-| Undo coverage (all mutation kinds, capacity 10) | TBD | |
-| Keyboard-only walkthrough (known gap: week-agenda drag has no keyboard path) | TBD | |
-| Visual / feel | TBD | |
+| View switching (矩阵/日历, 月/周, refresh persistence) | PASS | |
+| Month calendar (chips, +N 更多, click-create, day-drag, today) | PASS | +N popover redesigned in R2/R4 (slot rows, start/end times) |
+| Week agenda (06:00–24:00, all-day strip, block geometry, overlap, drag move/resize/create, Alt snap) | PASS | Heavily reworked across R1–R4 (lanes, ghost, resize, all-day drag, "+") |
+| Inbox (count, quick-add, 先放入收件箱, drag out/in, collapse) | PASS | |
+| Stages (management UI, chip recolor, delete cascade, undo) | PASS | |
+| Inspector editing (all fields, inline validation, cross-view select) | PASS | |
+| Project rename/delete (inline confirm, cascade, undo) | PASS | |
+| Localization (zh-CN chrome, date formats) | PASS | |
+| Undo coverage (all mutation kinds, capacity 10) | PASS | |
+| Keyboard-only walkthrough (known gap: week-agenda drag has no keyboard path) | PASS w/ known gap | gap stays deferred (below) |
+| Visual / feel | PASS | hover/select/delete language unified in R3 |
 
 ## Correction History (all verified by e2e before delivery)
 

@@ -13,6 +13,34 @@ When adding tests outside tests/, confirm the root Vitest include/exclude does n
 or package-specific specs. Evidence: root vitest.config.ts and loop/VERIFIERS.md.
 ```
 
+```text
+diff_fingerprint travels in the Builder/Checker handoff message, never inside the evidence file it
+describes — appending it to tasks.md drifts the fingerprint structurally. Evidence: 004.2 Checker
+note and all 004.UAT round handoffs.
+```
+
+```text
+Gates must be isolated from any live manual dev server on all three axes: port, data root, and
+build distDir. Sharing web/.next with next build corrupts the dev cache and serves stale chunks
+("fixes not visible" incident); sharing the data root lets specs write user workspaces (3 tz-flip
+incidents). Prove zero writes via a before/after manifest. Enforced by web/playwright.config.ts +
+next.config.ts; keep the invariant when changing the harness.
+```
+
+```text
+dnd-kit 6.3.1: onDragMove receives a one-render-stale `over` (over-state syncs in a later effect).
+Any drag preview must resolve its target by pointer hit-testing, sharing one resolution function
+between preview and drop. Evidence: 004.UAT R4 item 3, web/app/prototype/workspace.tsx
+resolveWeekGridTarget.
+```
+
+```text
+e2e authoring: /api/state returns items id-alphabetical (readJsonDirectory filename sort), never
+insertion order — an order-dependent RED can pass by UUID coin flip. Tests must force the draw or
+not depend on order; and create their own data at the real today instead of relying on fixed seed
+dates (a mid-round date rollover broke month tests). Evidence: 004.UAT R4 Builder notes.
+```
+
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,

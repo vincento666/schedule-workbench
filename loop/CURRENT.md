@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/004-views-and-inbox/spec.md
 contract_anchor: Accepted Scope
-current_unit: 004.12
-state: WAITING_HUMAN_UAT
+current_unit: none
+state: GOAL_SATISFIED
 verifier: loop/VERIFIERS.md
 verifier_anchor: 004-views-inbox
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -22,7 +22,7 @@ base: 58c632a40cc1a1aefbd3e0d40f5cc38109b085ae
 merge_target: main
 frozen_scope: single-user view completion + inbox + stages + localization + listed fold-ins; no table view, search/filter, timeline range bars, focus/execution layer (timers, progress, rollover, capacity warnings), i18n framework, collaboration, sync, AI/model, MCP, deploy, push.
 evidence_location: specs/004-views-and-inbox/tasks.md
-next: Human UAT in progress against http://localhost:3210/prototype (uat.md legs); correction rounds 1–4 delivered and committed. On PASS: uat.md status → pass, then Goal Gate (state → GOAL_SATISFIED) and Compound Gate lessons.
+next: Product Re-entry Review for the next slice (005 candidates: table view, search/filter, timeline range bars, plus deferred UAT observations in specs/004-views-and-inbox/uat.md). No new contract without human selection.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.

@@ -3,26 +3,25 @@
 ## Current Checkpoint
 
 - Objective/contract: Slice 2 (004 views & inbox) under `specs/004-views-and-inbox/spec.md`
-  (accepted 2026-08-01). All 12 build units done; Checker ALL GREEN per unit; Reviewer fan-out
-  BLOCK → bounded repair (004.12-repair, 8 items) → incremental Reviewer PASS (low risk).
-- Completed/verified: view switching (matrix/month/week-agenda, localStorage), month calendar
-  (chips, +N more, create, day-drag), week agenda (06:00–24:00 continuous axis, 30/Alt-15 snap,
-  overlap side-by-side, drag create/move/resize), undated inbox (two-way drag incl. week grid),
-  custom stages (default empty, management UI, undo incl. cascade restore), full zh-CN
-  localization via `web/app/lib/strings.ts`, fold-ins (turbopack.root + TS 5.9.3 for web build,
-  local-timezone today via core `todayInTimeZone`, editable inspector, project rename/delete),
-  all data mutations undoable. Gates: root 42 tests, 3 typechecks, playwright 126 passed,
-  `next build` exit 0. Evidence: `specs/004-views-and-inbox/tasks.md`.
-- Key decisions: endsAt="24:00" allowed end-only (004.10b core schema); "no date ⇒ no times"
-  invariant; undo switch exhaustive; web client imports core via `./wall-clock` / `./stage`
-  subpath exports (barrel pulls node:fs); playwright pinned to TZ=Asia/Shanghai.
-- Remaining/risks: human UAT (acceptance 14) not done — uat.md skeleton to be filled; deferred
-  candidates recorded for next slice (NodeChip merge, orphan projectId, fault-injection tests,
-  axe scan of new surfaces, week-agenda keyboard path, collapsed-rail drop target). All 004 work
-  is uncommitted on main (user has not authorized commits).
-- Evidence/next: `loop/CURRENT.md` (state: WAITING_HUMAN_UAT), tasks.md checker/reviewer rows.
-  Next: human UAT legs per spec acceptance 14 → record in `specs/004-views-and-inbox/uat.md` →
-  Goal Gate → Compound Gate lessons (fingerprint self-reference fix, handoff-carried
-  fingerprint convention, subagent resume/backup pattern).
+  (accepted 2026-08-01) — **complete**. Human UAT PASS 2026-08-27 after 4 correction rounds;
+  Goal Gate: GOAL_SATISFIED.
+- Delivered: view switching (matrix/month/week, localStorage), month calendar (+N popover with
+  same-slot rows and start/end times), week agenda (06:00–24:00, sticky overlap lanes, drag
+  ghost ≡ drop via shared pointer resolution, translucent live-stretch resize, draggable all-day
+  strip with arrival ordering, fixed-corner hover "+"), undated inbox (two-way drag), custom
+  stages, editable inspector, project rename/delete, full zh-CN, all mutations undoable.
+- UAT correction rounds 1–4 (17 items) all FIXED with Builder TDD + independent Checkers;
+  interaction language unified (status glyph always visible, right-edge delete overlay, accent
+  ring = select/drag, overlay keeps source size). Evidence: specs/004-views-and-inbox/tasks.md,
+  uat.md (status: pass).
+- Harness hardening shipped alongside: e2e fully isolated from any live dev server (port 3211,
+  dedicated data root, `.next-e2e` distDir; fail-fast without SCHEDULE_WORKBENCH_ROOT).
+- Final gates: root vitest 47/47, typecheck ×3, playwright 146/146, build exit 0.
+- Committed on main through `f3b72d9` (004 units + UAT rounds + isolation + loop state).
+  Nothing pushed (user has not asked).
+- Next: Product Re-entry Review — 005 candidates: table view, search/filter, timeline range
+  bars (frozen out of 004), plus deferred UAT observations (week drag keyboard path, all-day
+  reorder, month in-cell same-slot rows, overlap hover-expand, axe scans, optimistic failure
+  notice). No new contract without human selection.
 
 Replace this checkpoint rather than appending a progress log.
