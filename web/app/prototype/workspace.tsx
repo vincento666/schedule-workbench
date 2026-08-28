@@ -107,6 +107,7 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     status: item.status,
     date: item.plainDate ?? "",
     updatedAt: item.updatedAt,
+    ...(item.actualMinutes !== undefined ? { actualMinutes: item.actualMinutes } : {}),
     ...(item.stageId ? { stageId: item.stageId } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }

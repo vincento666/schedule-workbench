@@ -67,5 +67,18 @@ export async function GET() {
   const projects = await listProjects(root);
   const stages = workspace.stages ?? [];
 
-  return NextResponse.json({ workspace, today, rangeStart, rangeEnd, projects, items, stages });
+  // activeTimer is lifted top-level so clients get a stable null when no
+  // session exists; dailyCapacityMinutes stays raw-optional on `workspace`
+  // (unset must be distinguishable for the settings UI — clients apply the
+  // 480 fallback, matching getDailyCapacityMinutes).
+  return NextResponse.json({
+    workspace,
+    today,
+    rangeStart,
+    rangeEnd,
+    projects,
+    items,
+    stages,
+    activeTimer: workspace.activeTimer ?? null,
+  });
 }

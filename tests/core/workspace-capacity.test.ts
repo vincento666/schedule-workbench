@@ -7,6 +7,7 @@ import {
   ensureWorkspaceDirectories,
   getDailyCapacityMinutes,
   readJson,
+  setDailyCapacityMinutes,
   workspaceSchema,
   writeJsonAtomic,
   type Workspace,
@@ -51,4 +52,56 @@ test("getDailyCapacityMinutes returns the persisted value when present", async (
     await readJson(join(root, "workspace.json")),
   );
   expect(persisted.dailyCapacityMinutes).toBe(360);
+});
+
+test("setDailyCapacityMinutes persists with a version bump and updated timestamp", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-capacity-"));
+  const workspace = await initWorkspace(root);
+
+  const updated = await setDailyCapacityMinutes(root, 360);
+
+  expect(updated.dailyCapacityMinutes).toBe(360);
+  expect(updated.version).toBe(workspace.version + 1);
+  const persisted = workspaceSchema.parse(
+    await readJson(join(root, "workspace.json")),
+  );
+  expect(persisted.dailyCapacityMinutes).toBe(360);
+  expect(await getDailyCapacityMinutes(root)).toBe(360);
+});
+
+test("setDailyCapacityMinutes rejects non-positive and non-integer values", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-capacity-"));
+  const workspace = await initWorkspace(root);
+
+  await expect(setDailyCapacityMinutes(root, 0)).rejects.toThrow();
+  await expect(setDailyCapacityMinutes(root, -30)).rejects.toThrow();
+  await expect(setDailyCapacityMinutes(root, 1.5)).rejects.toThrow();
+
+  // Rejected writes leave the canonical file untouched (still unset).
+  const persisted = workspaceSchema.parse(
+    await readJson(join(root, "workspace.json")),
+  );
+  expect(persisted.dailyCapacityMinutes).toBeUndefined();
+  expect(persisted.version).toBe(workspace.version);
+});
+
+test("setDailyCapacityMinutes preserves an active timer", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-capacity-"));
+  const workspace = await initWorkspace(root);
+  const activeTimer = {
+    itemId: "n1",
+    mode: "countup" as const,
+    startedAt: new Date().toISOString(),
+    elapsedBeforePauseSeconds: 0,
+    paused: false,
+  };
+  await writeJsonAtomic(
+    join(root, "workspace.json"),
+    workspaceSchema.parse({ ...workspace, activeTimer }),
+  );
+
+  const updated = await setDailyCapacityMinutes(root, 300);
+
+  expect(updated.activeTimer).toEqual(activeTimer);
+  expect(updated.dailyCapacityMinutes).toBe(300);
 });

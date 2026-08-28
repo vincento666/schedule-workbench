@@ -427,6 +427,19 @@ export async function getDailyCapacityMinutes(root: string): Promise<number> {
   return workspace.dailyCapacityMinutes ?? 480;
 }
 
+// Mirrors setAiWritePolicy: writeWorkspaceFile re-parses with workspaceSchema,
+// so a non-positive or non-integer value throws ZodError before any write.
+export async function setDailyCapacityMinutes(
+  root: string,
+  minutes: number,
+): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  return writeWorkspaceFile(root, {
+    ...workspace,
+    dailyCapacityMinutes: minutes,
+  });
+}
+
 export async function listStages(root: string): Promise<Stage[]> {
   const workspace = await readWorkspaceFile(root);
   return workspace.stages ?? [];

@@ -2,16 +2,23 @@
 // implementation behind Next.js API routes is replaceable without changing the
 // UI. Browser components must not import storage (node:fs) code directly.
 
-import type { Project, ProjectColorToken, ScheduleItem, Stage, StageColorToken } from "@schedule-workbench/core";
+import type { ActiveTimer, Project, ProjectColorToken, ScheduleItem, Stage, StageColorToken, TimerMode } from "@schedule-workbench/core";
 
 export interface WorkspaceState {
-  workspace: { name: string; weekStart?: "monday" | "sunday" };
+  workspace: {
+    name: string;
+    weekStart?: "monday" | "sunday";
+    /** Raw optional: unset means the client applies the 480 fallback. */
+    dailyCapacityMinutes?: number;
+  };
   today: string;
   rangeStart: string;
   rangeEnd: string;
   projects: Project[];
   items: ScheduleItem[];
   stages: Stage[];
+  /** null when no focus session exists. */
+  activeTimer: ActiveTimer | null;
 }
 
 export interface MoveItemInput {
@@ -59,6 +66,11 @@ export type CreateNodeResult =
 
 export type ImportResult = { ok: true } | { ok: false; error: string };
 
+/** Timer ops return the post-call session state; stop yields null. */
+export type TimerResult =
+  | { ok: true; activeTimer: ActiveTimer | null }
+  | { ok: false; error: string };
+
 export interface CreateStageInput {
   title: string;
   colorToken: StageColorToken;
@@ -98,4 +110,9 @@ export interface ScheduleAdapter {
   deleteProject(projectId: string): Promise<boolean>;
   exportWorkspace(): Promise<unknown>;
   importWorkspace(payload: unknown): Promise<ImportResult>;
+  startTimer(itemId: string, mode: TimerMode): Promise<TimerResult>;
+  pauseTimer(): Promise<TimerResult>;
+  resumeTimer(): Promise<TimerResult>;
+  stopTimer(): Promise<TimerResult>;
+  updateDailyCapacity(minutes: number): Promise<boolean>;
 }

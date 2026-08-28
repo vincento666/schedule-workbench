@@ -27,6 +27,7 @@ export {
   resumeTimer,
   stopTimer,
   getDailyCapacityMinutes,
+  setDailyCapacityMinutes,
 } from "./application/schedule-service.js";
 export {
   exportWorkspace,

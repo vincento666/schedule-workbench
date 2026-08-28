@@ -1,7 +1,14 @@
 // HTTP implementation of the ScheduleAdapter seam, backed by the Next.js API
 // routes. All data access for the prototype UI lives behind this module.
 
-import type { Project, ScheduleItem, Stage, StageColorToken } from "@schedule-workbench/core";
+import type {
+  ActiveTimer,
+  Project,
+  ScheduleItem,
+  Stage,
+  StageColorToken,
+  TimerMode,
+} from "@schedule-workbench/core";
 import type {
   CreateNodeInput,
   CreateNodeResult,
@@ -13,6 +20,7 @@ import type {
   MoveItemInput,
   MoveItemResult,
   ScheduleAdapter,
+  TimerResult,
   WorkspaceState,
 } from "../actions";
 
@@ -160,6 +168,47 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
       });
       if (!res.ok) return { ok: false, error: await readError(res, "Invalid workspace file") };
       return { ok: true };
+    },
+
+    async startTimer(itemId: string, mode: TimerMode): Promise<TimerResult> {
+      const res = await fetch("/api/timer/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, mode }),
+      });
+      if (!res.ok) return { ok: false, error: await readError(res, "Failed to start timer") };
+      const body = (await res.json()) as { activeTimer: ActiveTimer | null };
+      return { ok: true, activeTimer: body.activeTimer };
+    },
+
+    async pauseTimer(): Promise<TimerResult> {
+      const res = await fetch("/api/timer/pause", { method: "POST" });
+      if (!res.ok) return { ok: false, error: await readError(res, "Failed to pause timer") };
+      const body = (await res.json()) as { activeTimer: ActiveTimer | null };
+      return { ok: true, activeTimer: body.activeTimer };
+    },
+
+    async resumeTimer(): Promise<TimerResult> {
+      const res = await fetch("/api/timer/resume", { method: "POST" });
+      if (!res.ok) return { ok: false, error: await readError(res, "Failed to resume timer") };
+      const body = (await res.json()) as { activeTimer: ActiveTimer | null };
+      return { ok: true, activeTimer: body.activeTimer };
+    },
+
+    async stopTimer(): Promise<TimerResult> {
+      const res = await fetch("/api/timer/stop", { method: "POST" });
+      if (!res.ok) return { ok: false, error: await readError(res, "Failed to stop timer") };
+      const body = (await res.json()) as { activeTimer: ActiveTimer | null };
+      return { ok: true, activeTimer: body.activeTimer };
+    },
+
+    async updateDailyCapacity(minutes: number): Promise<boolean> {
+      const res = await fetch("/api/workspace", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dailyCapacityMinutes: minutes }),
+      });
+      return res.ok;
     },
   };
 }
