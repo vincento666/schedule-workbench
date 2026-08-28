@@ -14,9 +14,16 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Project, ScheduleItem, Stage, StageColorToken } from "@schedule-workbench/core";
+import type {
+  Project,
+  ScheduleItem,
+  Stage,
+  StageColorToken,
+  TimerMode,
+} from "@schedule-workbench/core";
 import { createHttpScheduleAdapter } from "../adapters/http-adapter";
 import { Inspector, type NodeEditPatch } from "../components/inspector";
+import { TimerBar } from "../components/timer-bar";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
@@ -257,6 +264,33 @@ export function PrototypeWorkspace() {
     setProjects(snapshot.projects);
     setStages(snapshot.stages);
     setNodes(snapshot.items.map(itemToNode));
+  }
+
+  // Focus-timer ops (005.3): session writes are time facts — no undo entry.
+  // The API owns single-timer transfer and actualMinutes credit; the UI just
+  // refetches state (loadState re-reads activeTimer and the credited items).
+  async function handleStartTimer(itemId: string, mode: TimerMode) {
+    const result = await adapter.startTimer(itemId, mode);
+    if (!result.ok) {
+      showNotice(result.error);
+      return;
+    }
+    await loadState();
+  }
+
+  async function handlePauseTimer() {
+    const result = await adapter.pauseTimer();
+    if (result.ok) await loadState();
+  }
+
+  async function handleResumeTimer() {
+    const result = await adapter.resumeTimer();
+    if (result.ok) await loadState();
+  }
+
+  async function handleStopTimer() {
+    const result = await adapter.stopTimer();
+    if (result.ok) await loadState();
   }
 
   useEffect(() => {
@@ -975,6 +1009,7 @@ export function PrototypeWorkspace() {
     colorToken: p.colorToken,
   }));
   const isEmpty = projectViews.length === 0;
+  const activeTimer = state.activeTimer;
 
   async function createProject(title: string): Promise<string | null> {
     const result = await adapter.createProject({ title });
@@ -1335,6 +1370,15 @@ export function PrototypeWorkspace() {
               {strings.viewSwitcher.calendar}
             </button>
           </div>
+          {activeTimer ? (
+            <TimerBar
+              timer={activeTimer}
+              item={nodes.find((n) => n.id === activeTimer.itemId) ?? null}
+              onPause={() => void handlePauseTimer()}
+              onResume={() => void handleResumeTimer()}
+              onStop={() => void handleStopTimer()}
+            />
+          ) : null}
           <button
             type="button"
             className="toolbar-action"
@@ -1538,6 +1582,8 @@ export function PrototypeWorkspace() {
           stages={stages}
           notice={notice}
           collapsed={inspectorCollapsed}
+          activeTimer={activeTimer}
+          onStartTimer={(itemId, mode) => void handleStartTimer(itemId, mode)}
           onCommit={commitNodeEdit}
           onToggleCollapsed={() =>
             setInspectorCollapsed((prev) => {

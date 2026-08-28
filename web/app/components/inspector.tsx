@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
 import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
@@ -19,6 +20,8 @@ export function Inspector({
   stages,
   notice,
   collapsed,
+  activeTimer,
+  onStartTimer,
   onToggleCollapsed,
   onCommit,
 }: {
@@ -27,11 +30,15 @@ export function Inspector({
   stages: { id: string; title: string }[];
   notice: string | null;
   collapsed: boolean;
+  /** null when no focus session exists; the start entry keys off this. */
+  activeTimer: ActiveTimer | null;
+  onStartTimer: (itemId: string, mode: TimerMode) => void;
   onToggleCollapsed: () => void;
   onCommit: (itemId: string, patch: NodeEditPatch) => Promise<boolean>;
 }) {
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
   const [error, setError] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState<TimerMode>("countdown");
   const startRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
 
@@ -243,6 +250,39 @@ export function Inspector({
               onChange={(e) => commitDate(e.target.value)}
             />
           </label>
+          {node.date ? (
+            activeTimer?.itemId === node.id ? (
+              // A session is already running on this item: reflect it instead
+              // of offering a second start.
+              <p className="inspector-timer-active">{strings.timer.activeHint}</p>
+            ) : (
+              <div className="inspector-timer">
+                <span className="inspector-timer-label">{strings.timer.startFocus}</span>
+                <div className="inspector-timer-controls">
+                  <select
+                    aria-label={strings.timer.modeLabel}
+                    value={focusMode}
+                    onChange={(e) => setFocusMode(e.target.value as TimerMode)}
+                  >
+                    {(
+                      Object.entries(strings.timer.modes) as [TimerMode, string][]
+                    ).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="inspector-timer-start"
+                    onClick={() => onStartTimer(node.id, focusMode)}
+                  >
+                    {strings.timer.start}
+                  </button>
+                </div>
+              </div>
+            )
+          ) : null}
           <dl className="inspector-detail">
             <dt>{strings.projectField}</dt>
             <dd>{project?.title ?? node.projectId}</dd>
