@@ -123,6 +123,15 @@ export const strings = {
     scheduled: "已排期",
     unscheduled: "已取消排期",
   },
+  rollover: {
+    dialogLabel: "过期事项处理",
+    description: "以下事项已过期，请逐项处理；「暂不处理」将在下次打开时再次询问。",
+    toToday: "改期今天",
+    toTomorrow: "改期明天",
+    markDone: "标记完成",
+    toInbox: "收回收件箱",
+    dismiss: "暂不处理",
+  },
   weekAgenda: {
     regionLabel: "周议程",
     prevWeek: "上周",

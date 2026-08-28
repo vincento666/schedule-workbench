@@ -1,0 +1,285 @@
+import { expect, test, type Page } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
+
+// The harness pins SCHEDULE_WORKBENCH_TODAY=2026-07-22 (playwright.config.ts
+// webServer env); the fixtures never use dates before it, so these yesterday
+// dates collide with nothing.
+const TODAY = "2026-07-22";
+const YESTERDAY = "2026-07-21";
+const TWO_DAYS_AGO = "2026-07-20";
+const TOMORROW = "2026-07-23";
+
+async function apiCreateNode(
+  page: Page,
+  input: {
+    title: string;
+    kind: string;
+    plainDate?: string;
+    status?: string;
+    projectId?: string;
+    startsAt?: string;
+    endsAt?: string;
+  },
+): Promise<string> {
+  const res = await page.request.post("/api/items", {
+    data: { projectId: "alpha", ...input },
+  });
+  if (!res.ok()) {
+    throw new Error(`create node failed: ${await res.text()}`);
+  }
+  const body = (await res.json()) as { item: { id: string } };
+  return body.item.id;
+}
+
+interface StateItem {
+  id: string;
+  title: string;
+  status: string;
+  plainDate?: string;
+  startsAt?: string;
+  endsAt?: string;
+}
+
+async function stateItem(page: Page, title: string): Promise<StateItem | undefined> {
+  const res = await page.request.get("/api/state");
+  expect(res.ok()).toBe(true);
+  const state = (await res.json()) as { items: StateItem[] };
+  return state.items.find((item) => item.title === title);
+}
+
+function dialog(page: Page) {
+  return page.getByRole("dialog", { name: "过期事项处理" });
+}
+
+function row(page: Page, title: string) {
+  return dialog(page).locator(".rollover-row").filter({ hasText: title });
+}
+
+test("005.5 rollover: yesterday's unfinished item is listed in the on-open dialog", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "昨日任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  const dlg = dialog(page);
+  await expect(dlg).toBeVisible();
+  const r = row(page, "昨日任务");
+  await expect(r).toBeVisible();
+  await expect(r).toContainText("7月21日");
+  await expect(r).toContainText("Alpha");
+  await expect(r.getByRole("button", { name: "改期今天" })).toBeVisible();
+  await expect(r.getByRole("button", { name: "改期明天" })).toBeVisible();
+  await expect(r.getByRole("button", { name: "标记完成" })).toBeVisible();
+  await expect(r.getByRole("button", { name: "收回收件箱" })).toBeVisible();
+  // Today-dated fixture items are not overdue and never appear.
+  await expect(dlg.getByText("Design review")).toHaveCount(0);
+});
+
+test("005.5 rollover: 改期今天 lands the item today (times kept), persists, undoable", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "改期块",
+    kind: "time_block",
+    plainDate: YESTERDAY,
+    startsAt: "09:00",
+    endsAt: "10:30",
+  });
+  await page.goto("/prototype");
+
+  await row(page, "改期块").getByRole("button", { name: "改期今天" }).click();
+  // The only row disposed → the dialog closes.
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "改期块"))?.plainDate)
+    .toBe(TODAY);
+  // Timed blocks keep their wall-clock times.
+  const moved = await stateItem(page, "改期块");
+  expect(moved?.startsAt).toBe("09:00");
+  expect(moved?.endsAt).toBe("10:30");
+
+  // Undoable through the existing stack: Ctrl+Z moves it back to yesterday.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "改期块"))?.plainDate)
+    .toBe(YESTERDAY);
+
+  // Reload re-detects (still overdue); re-apply, then it survives a reload.
+  await page.reload();
+  await row(page, "改期块").getByRole("button", { name: "改期今天" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "改期块"))?.plainDate)
+    .toBe(TODAY);
+  await page.reload();
+  await expect(dialog(page)).toHaveCount(0);
+  expect((await stateItem(page, "改期块"))?.plainDate).toBe(TODAY);
+});
+
+test("005.5 rollover: 改期明天 lands the item on the next day", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "明天任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  await row(page, "明天任务").getByRole("button", { name: "改期明天" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "明天任务"))?.plainDate)
+    .toBe(TOMORROW);
+});
+
+test("005.5 rollover: 标记完成 marks done, persists, undoable", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "完成里程碑", kind: "milestone", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  await row(page, "完成里程碑").getByRole("button", { name: "标记完成" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "完成里程碑"))?.status)
+    .toBe("done");
+
+  // Undoable: Ctrl+Z restores the previous status.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "完成里程碑"))?.status)
+    .toBe("planned");
+
+  // Reload re-detects; re-apply, then done survives a reload (done items
+  // never qualify, so the dialog stays closed).
+  await page.reload();
+  await row(page, "完成里程碑").getByRole("button", { name: "标记完成" }).click();
+  await expect
+    .poll(async () => (await stateItem(page, "完成里程碑"))?.status)
+    .toBe("done");
+  await page.reload();
+  await expect(dialog(page)).toHaveCount(0);
+  expect((await stateItem(page, "完成里程碑"))?.status).toBe("done");
+});
+
+test("005.5 rollover: 收回收件箱 clears date and times, persists, undoable", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "收回块",
+    kind: "time_block",
+    plainDate: YESTERDAY,
+    startsAt: "14:00",
+    endsAt: "15:00",
+  });
+  await page.goto("/prototype");
+
+  await row(page, "收回块").getByRole("button", { name: "收回收件箱" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  // no-date ⇒ no-times invariant: both cleared canonically.
+  await expect
+    .poll(async () => (await stateItem(page, "收回块"))?.plainDate)
+    .toBeUndefined();
+  const cleared = await stateItem(page, "收回块");
+  expect(cleared?.startsAt).toBeUndefined();
+  expect(cleared?.endsAt).toBeUndefined();
+  // It lands in the inbox rail.
+  const rail = page.getByRole("complementary", { name: /收件箱/ });
+  await expect(rail.getByText("收件箱 (1)")).toBeVisible();
+  await expect(rail.getByTestId("schedule-node").filter({ hasText: "收回块" })).toBeVisible();
+
+  // Undoable: Ctrl+Z restores the date and the time range.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "收回块"))?.plainDate)
+    .toBe(YESTERDAY);
+  const restored = await stateItem(page, "收回块");
+  expect(restored?.startsAt).toBe("14:00");
+  expect(restored?.endsAt).toBe("15:00");
+
+  // Reload re-detects; re-apply, then the inbox state survives a reload.
+  await page.reload();
+  await row(page, "收回块").getByRole("button", { name: "收回收件箱" }).click();
+  await expect
+    .poll(async () => (await stateItem(page, "收回块"))?.plainDate)
+    .toBeUndefined();
+  await page.reload();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("complementary", { name: /收件箱/ })
+      .getByTestId("schedule-node")
+      .filter({ hasText: "收回块" }),
+  ).toBeVisible();
+});
+
+test("005.5 rollover: 暂不处理 (button and Escape) dismisses until the next open", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "暂缓任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  // Escape = 暂不处理.
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  // Nothing was disposed.
+  expect((await stateItem(page, "暂缓任务"))?.plainDate).toBe(YESTERDAY);
+  expect((await stateItem(page, "暂缓任务"))?.status).toBe("planned");
+
+  // In-memory only: the dialog reappears on reload while still overdue.
+  await page.reload();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "暂不处理" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await page.reload();
+  await expect(dialog(page)).toBeVisible();
+});
+
+test("005.5 rollover: multiple overdue items dispose independently", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "多头任务甲", kind: "task", plainDate: TWO_DAYS_AGO });
+  await apiCreateNode(page, { title: "多头任务乙", kind: "milestone", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  const dlg = dialog(page);
+  await expect(dlg).toBeVisible();
+  await expect(row(page, "多头任务甲")).toBeVisible();
+  await expect(row(page, "多头任务乙")).toBeVisible();
+
+  // Disposing one row leaves the other untouched and the dialog open.
+  await row(page, "多头任务甲").getByRole("button", { name: "改期今天" }).click();
+  await expect(row(page, "多头任务甲")).toHaveCount(0);
+  await expect(dlg).toBeVisible();
+  await expect(row(page, "多头任务乙")).toBeVisible();
+  await expect
+    .poll(async () => (await stateItem(page, "多头任务甲"))?.plainDate)
+    .toBe(TODAY);
+  expect((await stateItem(page, "多头任务乙"))?.plainDate).toBe(YESTERDAY);
+
+  await row(page, "多头任务乙").getByRole("button", { name: "标记完成" }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "多头任务乙"))?.status)
+    .toBe("done");
+});
+
+test("005.5 rollover: done-status and inbox items never appear", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "已完成昨日",
+    kind: "task",
+    plainDate: YESTERDAY,
+    status: "done",
+  });
+  await apiCreateNode(page, { title: "收件箱任务", kind: "task" });
+  await page.goto("/prototype");
+
+  await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test("005.5 rollover: no overdue items → no dialog", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+});

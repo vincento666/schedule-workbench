@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect } from "react";
+import { formatDayZh, strings } from "../lib/strings";
+
+export interface RolloverRow {
+  id: string;
+  title: string;
+  /** ISO plain date (overdue: strictly before today). */
+  date: string;
+  projectTitle: string;
+}
+
+export type RolloverAction = "today" | "tomorrow" | "done" | "inbox";
+
+/**
+ * 005.5 rollover disposition dialog. One modal per workspace open listing
+ * every overdue (plainDate < today, status ≠ done) item; each row offers the
+ * four dispositions. Unlike the anchored Popover this is a true modal — it
+ * closes only via a disposition or 暂不处理 (Escape), never on outside click.
+ */
+export function RolloverDialog({
+  rows,
+  onAction,
+  onDismiss,
+}: {
+  rows: RolloverRow[];
+  onAction: (itemId: string, action: RolloverAction) => void;
+  onDismiss: () => void;
+}) {
+  // Capture-phase like Popover so the key is not also handled by an element
+  // below the overlay; Escape is exactly 暂不处理.
+  useEffect(() => {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onDismiss();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [onDismiss]);
+
+  return (
+    <div className="rollover-overlay">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.rollover.dialogLabel}
+        className="rollover-dialog"
+      >
+        <p className="rollover-description">{strings.rollover.description}</p>
+        <ul className="rollover-list">
+          {rows.map((row) => (
+            <li key={row.id} className="rollover-row">
+              <div className="rollover-row-info">
+                <span className="rollover-row-title">{row.title}</span>
+                <span className="rollover-row-meta">
+                  {formatDayZh(row.date)} · {row.projectTitle}
+                </span>
+              </div>
+              <div className="rollover-row-actions">
+                <button type="button" onClick={() => onAction(row.id, "today")}>
+                  {strings.rollover.toToday}
+                </button>
+                <button type="button" onClick={() => onAction(row.id, "tomorrow")}>
+                  {strings.rollover.toTomorrow}
+                </button>
+                <button type="button" onClick={() => onAction(row.id, "done")}>
+                  {strings.rollover.markDone}
+                </button>
+                <button type="button" onClick={() => onAction(row.id, "inbox")}>
+                  {strings.rollover.toInbox}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="rollover-footer">
+          <button type="button" className="rollover-dismiss" onClick={onDismiss}>
+            {strings.rollover.dismiss}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
