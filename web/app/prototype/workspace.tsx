@@ -1222,7 +1222,11 @@ export function PrototypeWorkspace() {
     if (!ok) setNodes(previous);
   }
 
-  /** Inbox schedule/unschedule: project, date, and time range in one command. */
+  /**
+   * Inbox schedule/unschedule: project, date, and time range in one command.
+   * Like commitNodeEdit it reports success: false when the node is gone or the
+   * write failed (the optimistic local change is already reverted then).
+   */
   async function scheduleNode(
     itemId: string,
     patch: {
@@ -1231,9 +1235,9 @@ export function PrototypeWorkspace() {
       startsAt?: string | null;
       endsAt?: string | null;
     },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const node = nodesRef.current.find((n) => n.id === itemId);
-    if (!node) return;
+    if (!node) return false;
     const before = {
       projectId: node.projectId,
       date: node.date,
@@ -1272,7 +1276,11 @@ export function PrototypeWorkspace() {
           }
         : {}),
     });
-    if (!ok) setNodes(previous);
+    if (!ok) {
+      setNodes(previous);
+      return false;
+    }
+    return true;
   }
 
   /** Inspector form commit: full-field snapshot undo, revert on failure. */
@@ -1322,26 +1330,28 @@ export function PrototypeWorkspace() {
    * (node-schedule undo — date-level items stay date-level, timed blocks keep
    * their times since no time patch is sent; inbox clears date + times per the
    * no-date⇒no-times invariant), 标记完成 through commitNodeEdit (node-edit
-   * undo covers status). A successful action removes the row.
+   * undo covers status). Only a successful action removes the row — a failed
+   * write already reverted the optimistic local change, and the row stays so
+   * the disposition can be retried (005.7: all four branches consistent).
    */
   async function handleRolloverAction(itemId: string, action: RolloverAction) {
     if (!state) return;
+    let ok: boolean;
     switch (action) {
       case "today":
-        await scheduleNode(itemId, { date: state.today });
+        ok = await scheduleNode(itemId, { date: state.today });
         break;
       case "tomorrow":
-        await scheduleNode(itemId, { date: nextDayIso(state.today) });
+        ok = await scheduleNode(itemId, { date: nextDayIso(state.today) });
         break;
-      case "done": {
-        const ok = await commitNodeEdit(itemId, { status: "done" });
-        if (!ok) return;
+      case "done":
+        ok = await commitNodeEdit(itemId, { status: "done" });
         break;
-      }
       case "inbox":
-        await scheduleNode(itemId, { date: null, startsAt: null, endsAt: null });
+        ok = await scheduleNode(itemId, { date: null, startsAt: null, endsAt: null });
         break;
     }
+    if (!ok) return;
     setRolloverIds((prev) => (prev ? prev.filter((id) => id !== itemId) : prev));
   }
 

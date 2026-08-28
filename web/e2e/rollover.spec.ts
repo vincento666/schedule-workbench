@@ -283,3 +283,64 @@ test("005.5 rollover: no overdue items → no dialog", async ({ page }) => {
   await expect(page.getByRole("grid", { name: "日程矩阵" })).toBeVisible();
   await expect(dialog(page)).toHaveCount(0);
 });
+
+test("005.7 rollover: opening the dialog moves focus to 暂不处理 inside it", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "焦点任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  const dlg = dialog(page);
+  await expect(dlg).toBeVisible();
+  // Initial focus lands on the non-destructive default, inside the dialog.
+  await expect(dlg.getByRole("button", { name: "暂不处理" })).toBeFocused();
+  const activeInside = await page.evaluate(
+    () => document.activeElement?.closest('[role="dialog"]') !== null,
+  );
+  expect(activeInside).toBe(true);
+
+  // On close, focus returns to whatever had it before (a fresh page ⇒ body).
+  await page.keyboard.press("Escape");
+  await expect(dlg).toHaveCount(0);
+  const activeTag = await page.evaluate(() => document.activeElement?.tagName);
+  expect(activeTag).toBe("BODY");
+});
+
+test("005.7 rollover: a failed write keeps the row in the dialog", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "失败任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+  await expect(dialog(page)).toBeVisible();
+
+  // Every PUT /api/items/* fails from here on.
+  await page.route("**/api/items/*", (route) => {
+    if (route.request().method() === "PUT") {
+      return route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "boom" }),
+      });
+    }
+    return route.continue();
+  });
+
+  for (const action of ["改期今天", "改期明天", "收回收件箱"] as const) {
+    const failedPut = page.waitForResponse(
+      (res) =>
+        res.request().method() === "PUT" &&
+        res.url().includes("/api/items/") &&
+        res.status() === 500,
+    );
+    await row(page, "失败任务").getByRole("button", { name: action }).click();
+    await failedPut;
+    // Let React flush the post-write update before asserting the row stayed.
+    await page.waitForTimeout(150);
+    // The write failed → the row must stay and the dialog remains open.
+    await expect(row(page, "失败任务")).toBeVisible();
+    await expect(dialog(page)).toBeVisible();
+    // Canonical state unchanged.
+    expect((await stateItem(page, "失败任务"))?.plainDate).toBe(YESTERDAY);
+  }
+  await page.unroute("**/api/items/*");
+});

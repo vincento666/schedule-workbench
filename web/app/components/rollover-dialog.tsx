@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { formatDayZh, strings } from "../lib/strings";
 
 export interface RolloverRow {
@@ -41,6 +41,21 @@ export function RolloverDialog({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [onDismiss]);
 
+  const dismissRef = useRef<HTMLButtonElement>(null);
+
+  // Initial focus goes to the non-destructive default (暂不处理) so keyboard
+  // users land inside the dialog; on close, focus returns to whatever had it
+  // before the dialog opened (if that element is still mounted — otherwise
+  // the browser falls back to body on its own). No focus trap by design.
+  useEffect(() => {
+    const previous =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dismissRef.current?.focus();
+    return () => {
+      if (previous?.isConnected) previous.focus();
+    };
+  }, []);
+
   return (
     <div className="rollover-overlay">
       <div
@@ -77,7 +92,12 @@ export function RolloverDialog({
           ))}
         </ul>
         <div className="rollover-footer">
-          <button type="button" className="rollover-dismiss" onClick={onDismiss}>
+          <button
+            type="button"
+            className="rollover-dismiss"
+            onClick={onDismiss}
+            ref={dismissRef}
+          >
             {strings.rollover.dismiss}
           </button>
         </div>

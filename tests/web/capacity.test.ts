@@ -52,6 +52,15 @@ test("date-level items never count (task/milestone, untimed time_block, inbox)",
   expect(scheduledMinutesByDate(nodes).size).toBe(0);
 });
 
+test("a block ending at 24:00 counts its full length (day boundary is a valid endsAt)", () => {
+  // Pins the timeToMinutes mirror's "24:00" → 1440 handling (kept in sync
+  // with the canonical one in week-agenda-layout.ts).
+  const nodes = [
+    node({ id: "a", kind: "time_block", startsAt: "22:00", endsAt: "24:00" }),
+  ];
+  expect(scheduledMinutesByDate(nodes).get("2026-07-22")).toBe(120);
+});
+
 test("blocks with a non-positive range contribute nothing", () => {
   const nodes = [
     node({ id: "a", kind: "time_block", startsAt: "10:00", endsAt: "09:00" }),
