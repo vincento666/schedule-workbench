@@ -89,7 +89,8 @@ Twelve grill-me decisions (2026-08-27), all confirmed:
 3. **Soft overtime**: a countdown session reaching zero beeps (Web Audio) and shows
    overtime; the session continues; overtime minutes land in `actualMinutes` on stop.
 4. **Pomodoro**: pomodoro mode on a 100-minute block runs 25/5 cycles derived from the
-   block; the session ends at the block's end.
+   block; reaching the block's end beeps and shows overtime — the session continues
+   counting (soft, per the no-hard-boxing non-goal).
 5. **Reload resilience**: with a session active (or paused), a browser reload resumes the
    correct figures by wall clock.
 6. **Progress display**: inspector shows 实际/计划; the active block in the week agenda

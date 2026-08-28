@@ -2,26 +2,33 @@
 
 ## Current Checkpoint
 
-- Objective/contract: Slice 2 (004 views & inbox) under `specs/004-views-and-inbox/spec.md`
-  (accepted 2026-08-01) — **complete**. Human UAT PASS 2026-08-27 after 4 correction rounds;
-  Goal Gate: GOAL_SATISFIED.
-- Delivered: view switching (matrix/month/week, localStorage), month calendar (+N popover with
-  same-slot rows and start/end times), week agenda (06:00–24:00, sticky overlap lanes, drag
-  ghost ≡ drop via shared pointer resolution, translucent live-stretch resize, draggable all-day
-  strip with arrival ordering, fixed-corner hover "+"), undated inbox (two-way drag), custom
-  stages, editable inspector, project rename/delete, full zh-CN, all mutations undoable.
-- UAT correction rounds 1–4 (17 items) all FIXED with Builder TDD + independent Checkers;
-  interaction language unified (status glyph always visible, right-edge delete overlay, accent
-  ring = select/drag, overlay keeps source size). Evidence: specs/004-views-and-inbox/tasks.md,
-  uat.md (status: pass).
-- Harness hardening shipped alongside: e2e fully isolated from any live dev server (port 3211,
-  dedicated data root, `.next-e2e` distDir; fail-fast without SCHEDULE_WORKBENCH_ROOT).
-- Final gates: root vitest 47/47, typecheck ×3, playwright 146/146, build exit 0.
-- Committed on main through `f3b72d9` (004 units + UAT rounds + isolation + loop state).
-  Nothing pushed (user has not asked).
-- Next: Product Re-entry Review — 005 candidates: table view, search/filter, timeline range
-  bars (frozen out of 004), plus deferred UAT observations (week drag keyboard path, all-day
-  reorder, month in-cell same-slot rows, overlap hover-expand, axe scans, optimistic failure
-  notice). No new contract without human selection.
+- Objective/contract: Slice 3 (005 execution layer) under `specs/005-execution-layer/spec.md`
+  (accepted 2026-08-28 after 3 grill-me rounds). State: **WAITING_HUMAN_UAT** — all 7 units
+  delivered, full Reviewer fan-out done (safety PASS-WITH-NOTES; test-sufficiency and
+  maintainability BLOCK), 7-item repair batch landed and incrementally re-reviewed PASS.
+- Delivered: core timer schema + service (actualMinutes, dailyCapacityMinutes, activeTimer;
+  start/pause/resume/stop, single-timer transfer, wall-clock math, Math.max(0) clamp,
+  deleted-item skip), timer API routes + workspace PATCH + /api/state activeTimer, focus
+  timer bar (three modes, soft overtime beep on zero-crossing only, reload resume),
+  inspector 实际/计划 + week block live line, rollover disposition dialog (four undoable
+  dispositions + snooze, initial focus), capacity settings popover + week/month
+  over-threshold tint (strict >, 24:00 pinned), timeToMinutes three-copy consistency test.
+- Reviewer repair batch (005.7-repair, commit 1aa30bb): H1 deleted-timer-item 500 wedge
+  fixed; clock-skew negative credit clamped; stop-route corrupt-workspace controlled error;
+  beep e2e with AudioContext stub (1 beep on crossing, 0 on restore); 改期明天 undo+reload
+  loop; 超时 regex de-flake; timeToMinutes pin. Evidence: specs/005-execution-layer/tasks.md.
+- Final gates: root vitest 89/89, typecheck ×3, playwright 181/181, build exit 0.
+- Committed on main through `1aa30bb`. Nothing pushed (user has not asked).
+- Spec wording aligned: acceptance 4 (pomodoro) now matches the no-hard-boxing non-goal
+  (overtime continues counting).
+- Known deferred items (005 close-out or next slice): pomodoro 120s CI margin, rollover
+  150ms settle hole, real-clock flake windows, no-timer-item negative test, settings failure
+  path, month threshold boundary, explicit matrix/month-unchanged assertions, en-residual
+  scan, workspace.tsx 1875-line hook extraction, 480 default triplication, pomodoro
+  derivation duplication, stop-route service-layer bypass, cross-file credit non-transactional.
+- Next: human UAT per `specs/005-execution-layer/uat.md` legs (port 3210, default-workspace);
+  findings → bounded correction rounds; PASS → Goal Gate + Compound Gate + Product Re-entry
+  (candidates: table view, search/filter, timeline range bars, 004 deferred observations,
+  maintainability deferred items).
 
 Replace this checkpoint rather than appending a progress log.
