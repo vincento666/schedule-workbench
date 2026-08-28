@@ -3,6 +3,7 @@ import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
 import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
+import { inspectorProgress } from "../lib/timer-math";
 
 export interface NodeEditPatch {
   title?: string;
@@ -21,6 +22,7 @@ export function Inspector({
   notice,
   collapsed,
   activeTimer,
+  now,
   onStartTimer,
   onToggleCollapsed,
   onCommit,
@@ -32,6 +34,8 @@ export function Inspector({
   collapsed: boolean;
   /** null when no focus session exists; the start entry keys off this. */
   activeTimer: ActiveTimer | null;
+  /** Wall-clock ms shared with the timer bar: the 实际 figure ticks off it. */
+  now: number;
   onStartTimer: (itemId: string, mode: TimerMode) => void;
   onToggleCollapsed: () => void;
   onCommit: (itemId: string, patch: NodeEditPatch) => Promise<boolean>;
@@ -250,6 +254,16 @@ export function Inspector({
               onChange={(e) => commitDate(e.target.value)}
             />
           </label>
+          {/* 005.4: 实际/计划 for dated items with actual or planned time;
+              hidden for date-level items with no actual minutes. */}
+          {(() => {
+            const progress = inspectorProgress(node, activeTimer, now);
+            return progress ? (
+              <p className="inspector-progress" data-testid="inspector-progress">
+                {strings.inspector.progress(progress.actual, progress.planned)}
+              </p>
+            ) : null;
+          })()}
           {node.date ? (
             activeTimer?.itemId === node.id ? (
               // A session is already running on this item: reflect it instead

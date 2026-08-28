@@ -74,6 +74,7 @@ export const strings = {
     dateLabel: "日期",
     updated: "已更新",
     undo: "已撤销",
+    progress: (actual: number, planned: number) => `实际 ${actual} 分钟 / 计划 ${planned} 分钟`,
     titleRequired: "标题不能为空",
     kindNames: {
       milestone: "里程碑",
@@ -174,6 +175,8 @@ export const strings = {
     pomodoroCount: (n: number) => `第 ${n} 个番茄`,
     break: "休息",
     overtime: "超时",
+    liveRemaining: (clock: string) => `剩 ${clock}`,
+    liveElapsed: (clock: string) => `已用 ${clock}`,
   },
   stageColors: {
     blue: "蓝",

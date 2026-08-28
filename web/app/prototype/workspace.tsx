@@ -249,6 +249,18 @@ export function PrototypeWorkspace() {
   const undoRef = useRef(undoStack);
   undoRef.current = undoStack;
 
+  // 005.4: one shared 1s wall-clock tick while a session is active. The timer
+  // bar, the inspector progress line, and the week-agenda live line all derive
+  // their figures from startedAt + this `now`, so a single interval serves
+  // every ticking surface (figures never accumulate interval drift).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!state?.activeTimer) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [state?.activeTimer]);
+
   function pushUndo(entry: UndoEntry) {
     setUndoStack((prev) => [...prev.slice(-(UNDO_LIMIT - 1)), entry]);
   }
@@ -1374,6 +1386,7 @@ export function PrototypeWorkspace() {
             <TimerBar
               timer={activeTimer}
               item={nodes.find((n) => n.id === activeTimer.itemId) ?? null}
+              now={now}
               onPause={() => void handlePauseTimer()}
               onResume={() => void handleResumeTimer()}
               onStop={() => void handleStopTimer()}
@@ -1512,6 +1525,8 @@ export function PrototypeWorkspace() {
                 stages={stages}
                 weekStart={state.workspace.weekStart ?? "monday"}
                 dropPreview={weekPreview}
+                activeTimer={activeTimer}
+                now={now}
                 onCreateBlock={(request) =>
                   setCreateRequest({
                     date: request.date,
@@ -1583,6 +1598,7 @@ export function PrototypeWorkspace() {
           notice={notice}
           collapsed={inspectorCollapsed}
           activeTimer={activeTimer}
+          now={now}
           onStartTimer={(itemId, mode) => void handleStartTimer(itemId, mode)}
           onCommit={commitNodeEdit}
           onToggleCollapsed={() =>

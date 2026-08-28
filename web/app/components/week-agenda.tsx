@@ -2,8 +2,10 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
+import type { ActiveTimer } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
+import { liveLineText } from "../lib/timer-math";
 import type { AnchorRect } from "./popover";
 import { layoutBlocks, timeToMinutes, type BlockLayout } from "./week-agenda-layout";
 
@@ -64,6 +66,8 @@ function WeekBlock({
   stage,
   layout,
   altRef,
+  activeTimer,
+  now,
   onSelectNode,
 }: {
   node: FixtureNode;
@@ -71,6 +75,10 @@ function WeekBlock({
   layout: BlockLayout;
   /** Alt held during a resize switches the live-stretch snap step from 30 to 15 minutes. */
   altRef: React.RefObject<boolean>;
+  /** Active focus session; only the block whose item owns it shows a live line. */
+  activeTimer: ActiveTimer | null;
+  /** Wall-clock ms shared with the timer bar (ticks once per second). */
+  now: number;
   onSelectNode: (nodeId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -115,6 +123,11 @@ function WeekBlock({
       </span>
       <span className="node-title">{node.title}</span>
       {stage ? <span className="node-stage-label">{stage.title}</span> : null}
+      {activeTimer?.itemId === node.id ? (
+        <span className="week-block-live" data-testid="week-block-live">
+          {liveLineText(activeTimer, node, now, strings.timer)}
+        </span>
+      ) : null}
       <div
         ref={resize.setNodeRef}
         data-testid="week-block-resize"
@@ -302,6 +315,8 @@ export function WeekAgenda({
   stages,
   weekStart,
   dropPreview,
+  activeTimer,
+  now,
   onCreateBlock,
   onCreateDateItem,
   onSelectNode,
@@ -311,6 +326,10 @@ export function WeekAgenda({
   weekStart: "monday" | "sunday";
   /** Ghost landing slot for an in-flight block/chip drag (004.UAT R3). */
   dropPreview: WeekDropPreview | null;
+  /** Active focus session (005.4): its block shows a live remaining/elapsed line. */
+  activeTimer: ActiveTimer | null;
+  /** Wall-clock ms shared with the timer bar (ticks once per second). */
+  now: number;
   onCreateBlock: (request: {
     date: string;
     startsAt: string;
@@ -555,6 +574,8 @@ export function WeekAgenda({
                     stage={stageOf(block)}
                     layout={layouts.get(block.id)!}
                     altRef={altRef}
+                    activeTimer={activeTimer}
+                    now={now}
                     onSelectNode={onSelectNode}
                   />
                 ))}
