@@ -187,6 +187,16 @@ export const strings = {
     liveRemaining: (clock: string) => `剩 ${clock}`,
     liveElapsed: (clock: string) => `已用 ${clock}`,
   },
+  settings: {
+    open: "设置",
+    title: "设置",
+    capacityLabel: "每日容量（分钟）",
+    capacityInvalid: "每日容量必须是正整数",
+  },
+  capacityWarning: {
+    tooltip: (scheduled: number, capacity: number) =>
+      `已排 ${scheduled} 分钟 / 容量 ${capacity} 分钟`,
+  },
   stageColors: {
     blue: "蓝",
     green: "绿",

@@ -41,6 +41,11 @@ import {
 } from "../components/week-agenda";
 import { Popover, type AnchorRect } from "../components/popover";
 import { StageManagerPopover } from "../components/stage-manager";
+import { SettingsPopover } from "../components/settings-popover";
+import {
+  DEFAULT_DAILY_CAPACITY_MINUTES,
+  overCapacityByDate,
+} from "../lib/capacity";
 import {
   ScheduleMatrix,
   type CreateCellRequest,
@@ -255,6 +260,7 @@ export function PrototypeWorkspace() {
   const [rolloverDismissed, setRolloverDismissed] = useState(false);
   const [importAnchor, setImportAnchor] = useState<AnchorRect | null>(null);
   const [stageAnchor, setStageAnchor] = useState<AnchorRect | null>(null);
+  const [settingsAnchor, setSettingsAnchor] = useState<AnchorRect | null>(null);
   const [importPayload, setImportPayload] = useState<unknown | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -318,6 +324,20 @@ export function PrototypeWorkspace() {
   async function handleStopTimer() {
     const result = await adapter.stopTimer();
     if (result.ok) await loadState();
+  }
+
+  // 005.6 settings: daily capacity is workspace config, not item data — the
+  // commit is intentionally NOT pushed onto the undo stack (session writes and
+  // stage ops set the precedent: settings changes are re-made, not undone).
+  async function commitDailyCapacity(minutes: number): Promise<boolean> {
+    const ok = await adapter.updateDailyCapacity(minutes);
+    if (!ok) return false;
+    setState((prev) =>
+      prev
+        ? { ...prev, workspace: { ...prev.workspace, dailyCapacityMinutes: minutes } }
+        : prev,
+    );
+    return true;
   }
 
   useEffect(() => {
@@ -1051,6 +1071,10 @@ export function PrototypeWorkspace() {
   }));
   const isEmpty = projectViews.length === 0;
   const activeTimer = state.activeTimer;
+  // 005.6 capacity warning: pure visualization derived from live nodes state
+  // (nothing persisted). Raw-optional canonical value; unset ⇒ 480 fallback.
+  const dailyCapacity = state.workspace.dailyCapacityMinutes ?? DEFAULT_DAILY_CAPACITY_MINUTES;
+  const overCapacity = overCapacityByDate(nodes, dailyCapacity);
   // 005.5: rows for the ids captured at initial load; details resolve live so
   // a disposed item drops out even before its id is filtered. Hidden after
   // 暂不处理 until the next open (both states are in-memory only).
@@ -1543,6 +1567,21 @@ export function PrototypeWorkspace() {
           >
             {strings.stageManager.open}
           </button>
+          <button
+            type="button"
+            className="toolbar-action"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setSettingsAnchor({
+                top: rect.top,
+                left: rect.left,
+                right: rect.right,
+                bottom: rect.bottom,
+              });
+            }}
+          >
+            {strings.settings.open}
+          </button>
           <ThemeToggle />
         </header>
         <div className="view-area">
@@ -1593,6 +1632,8 @@ export function PrototypeWorkspace() {
                 nodes={nodes}
                 stages={stages}
                 weekStart={state.workspace.weekStart ?? "monday"}
+                capacityMinutes={dailyCapacity}
+                overCapacity={overCapacity}
                 onCreateAt={(date, anchor) => setCreateRequest({ date, anchor })}
                 onSelectNode={selectNode}
               />
@@ -1604,6 +1645,8 @@ export function PrototypeWorkspace() {
                 dropPreview={weekPreview}
                 activeTimer={activeTimer}
                 now={now}
+                capacityMinutes={dailyCapacity}
+                overCapacity={overCapacity}
                 onCreateBlock={(request) =>
                   setCreateRequest({
                     date: request.date,
@@ -1703,6 +1746,14 @@ export function PrototypeWorkspace() {
             onMove={moveStageById}
             onDelete={deleteStageById}
             onClose={() => setStageAnchor(null)}
+          />
+        ) : null}
+        {settingsAnchor ? (
+          <SettingsPopover
+            anchor={settingsAnchor}
+            capacity={dailyCapacity}
+            onCommit={commitDailyCapacity}
+            onClose={() => setSettingsAnchor(null)}
           />
         ) : null}
         {createRequest

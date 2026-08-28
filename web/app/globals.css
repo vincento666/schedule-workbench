@@ -1115,6 +1115,15 @@ button.month-day-number:hover {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* 005.6 capacity warning: shared warning tint for the week day header and the
+   month day number. --stage-red exists in both themes; color-mix with
+   --surface keeps the tint legible in dark and light. */
+.week-day-header.week-day-over-capacity,
+button.month-day-number.month-day-over-capacity {
+  color: var(--text);
+  background: color-mix(in srgb, var(--stage-red) 30%, var(--surface));
+}
+
 .week-allday-row {
   display: grid;
   grid-template-columns: 48px repeat(7, minmax(0, 1fr));

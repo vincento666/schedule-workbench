@@ -317,6 +317,8 @@ export function WeekAgenda({
   dropPreview,
   activeTimer,
   now,
+  capacityMinutes,
+  overCapacity,
   onCreateBlock,
   onCreateDateItem,
   onSelectNode,
@@ -330,6 +332,10 @@ export function WeekAgenda({
   activeTimer: ActiveTimer | null;
   /** Wall-clock ms shared with the timer bar (ticks once per second). */
   now: number;
+  /** Effective daily capacity in minutes (fallback already applied). */
+  capacityMinutes: number;
+  /** 005.6: date → scheduled minutes, only for days strictly over capacity. */
+  overCapacity: Map<string, number>;
   onCreateBlock: (request: {
     date: string;
     startsAt: string;
@@ -499,15 +505,23 @@ export function WeekAgenda({
       </div>
       <div className="week-header-row">
         <div className="week-corner" />
-        {days.map((d, i) => (
-          <div
-            role="columnheader"
-            key={dayDates[i]}
-            className={`week-day-header${dayDates[i] === today ? " week-day-today" : ""}`}
-          >
-            {weekdayLabel(d)}
-          </div>
-        ))}
+        {days.map((d, i) => {
+          const scheduled = overCapacity.get(dayDates[i]!);
+          return (
+            <div
+              role="columnheader"
+              key={dayDates[i]}
+              className={`week-day-header${dayDates[i] === today ? " week-day-today" : ""}${scheduled !== undefined ? " week-day-over-capacity" : ""}`}
+              title={
+                scheduled !== undefined
+                  ? strings.capacityWarning.tooltip(scheduled, capacityMinutes)
+                  : undefined
+              }
+            >
+              {weekdayLabel(d)}
+            </div>
+          );
+        })}
       </div>
       <div className="week-allday-row" data-testid="week-allday">
         <div className="week-corner week-allday-label">{strings.weekAgenda.allDay}</div>

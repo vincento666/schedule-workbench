@@ -142,6 +142,7 @@ function MonthDayCell({
   monthNumber,
   nodes,
   stages,
+  capacityWarning,
   onCreateAt,
   onMore,
   onSelectNode,
@@ -151,6 +152,8 @@ function MonthDayCell({
   monthNumber: number;
   nodes: FixtureNode[];
   stages: MonthStageView[];
+  /** 005.6: scheduled minutes when this day is strictly over capacity. */
+  capacityWarning: { scheduled: number; capacity: number } | null;
   onCreateAt: (date: string, anchor: AnchorRect) => void;
   onMore: (title: string, anchor: AnchorRect) => void;
   onSelectNode: (nodeId: string) => void;
@@ -189,7 +192,12 @@ function MonthDayCell({
     >
       <button
         type="button"
-        className="month-day-number"
+        className={`month-day-number${capacityWarning ? " month-day-over-capacity" : ""}`}
+        title={
+          capacityWarning
+            ? strings.capacityWarning.tooltip(capacityWarning.scheduled, capacityWarning.capacity)
+            : undefined
+        }
         aria-label={`${strings.monthCalendar.dayPopoverTitle(monthNumber, cell.dayNum)} ${strings.monthCalendar.newNode}`}
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -240,12 +248,18 @@ export function MonthCalendar({
   nodes,
   stages,
   weekStart,
+  capacityMinutes,
+  overCapacity,
   onCreateAt,
   onSelectNode,
 }: {
   nodes: FixtureNode[];
   stages: MonthStageView[];
   weekStart: "monday" | "sunday";
+  /** Effective daily capacity in minutes (fallback already applied). */
+  capacityMinutes: number;
+  /** 005.6: date → scheduled minutes, only for days strictly over capacity. */
+  overCapacity: Map<string, number>;
   onCreateAt: (date: string, anchor: AnchorRect) => void;
   onSelectNode: (nodeId: string) => void;
 }) {
@@ -321,6 +335,11 @@ export function MonthCalendar({
                 monthNumber={cursor.month + 1}
                 nodes={sortMonthNodes(nodes.filter((n) => n.date === cell.date))}
                 stages={stages}
+                capacityWarning={
+                  overCapacity.has(cell.date)
+                    ? { scheduled: overCapacity.get(cell.date)!, capacity: capacityMinutes }
+                    : null
+                }
                 onCreateAt={onCreateAt}
                 onMore={(title, anchor) =>
                   setDayPopover({ date: cell.date, title, anchor })
