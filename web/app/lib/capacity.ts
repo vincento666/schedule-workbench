@@ -4,8 +4,9 @@ import type { FixtureNode } from "../fixtures.js";
 // by the Next app (bundler resolution): like timer-math.ts it must stay free
 // of runtime relative imports. timeToMinutes therefore mirrors the canonical
 // one in ../components/week-agenda-layout.ts — keep them in sync
-// ("24:00" → 1440).
-function timeToMinutes(hhmm: string): number {
+// ("24:00" → 1440); tests/web/time-to-minutes.test.ts pins all three copies
+// to the same values.
+export function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h! * 60 + m!;
 }

@@ -118,7 +118,9 @@ test("005.5 rollover: 改期今天 lands the item today (times kept), persists, 
   expect((await stateItem(page, "改期块"))?.plainDate).toBe(TODAY);
 });
 
-test("005.5 rollover: 改期明天 lands the item on the next day", async ({ page }) => {
+test("005.5 rollover: 改期明天 lands the item on the next day, persists, undoable", async ({
+  page,
+}) => {
   await seedFixtures(page);
   await apiCreateNode(page, { title: "明天任务", kind: "task", plainDate: YESTERDAY });
   await page.goto("/prototype");
@@ -128,6 +130,23 @@ test("005.5 rollover: 改期明天 lands the item on the next day", async ({ pag
   await expect
     .poll(async () => (await stateItem(page, "明天任务"))?.plainDate)
     .toBe(TOMORROW);
+
+  // Undoable through the existing stack: Ctrl+Z moves it back to yesterday.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "明天任务"))?.plainDate)
+    .toBe(YESTERDAY);
+
+  // Reload re-detects (still overdue); re-apply, then it survives a reload.
+  await page.reload();
+  await row(page, "明天任务").getByRole("button", { name: "改期明天" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await stateItem(page, "明天任务"))?.plainDate)
+    .toBe(TOMORROW);
+  await page.reload();
+  await expect(dialog(page)).toHaveCount(0);
+  expect((await stateItem(page, "明天任务"))?.plainDate).toBe(TOMORROW);
 });
 
 test("005.5 rollover: 标记完成 marks done, persists, undoable", async ({ page }) => {

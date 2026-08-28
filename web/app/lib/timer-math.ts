@@ -6,8 +6,9 @@ import type { strings } from "./strings.js";
 // by the Next app (bundler resolution): the two resolvers share no extension
 // convention that Turbopack also accepts at runtime, so it must stay free of
 // runtime relative imports. timeToMinutes therefore mirrors the canonical one
-// in ../components/week-agenda-layout.ts — keep them in sync ("24:00" → 1440).
-function timeToMinutes(hhmm: string): number {
+// in ../components/week-agenda-layout.ts — keep them in sync ("24:00" → 1440);
+// tests/web/time-to-minutes.test.ts pins all three copies to the same values.
+export function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h! * 60 + m!;
 }

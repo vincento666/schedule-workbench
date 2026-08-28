@@ -303,10 +303,12 @@ async function writeWorkspaceFile(
 }
 
 // Wall-clock elapsed seconds: paused sessions only carry their folded base.
+// The running segment clamps at zero so clock skew (now before startedAt)
+// can never produce a negative credit.
 function elapsedSeconds(timer: ActiveTimer, now: Date): number {
   const running = timer.paused
     ? 0
-    : Math.floor((now.getTime() - new Date(timer.startedAt).getTime()) / 1000);
+    : Math.max(0, Math.floor((now.getTime() - new Date(timer.startedAt).getTime()) / 1000));
   return timer.elapsedBeforePauseSeconds + running;
 }
 
@@ -326,7 +328,9 @@ async function creditActiveTimer(
   const itemPath = join(root, "items", `${timer.itemId}.json`);
   const document = await readJsonIfExists(itemPath);
   if (!document) {
-    throw new Error(`timer item not found: ${timer.itemId}`);
+    // The item may be gone (deleted chip, deleted project cascade): skip the
+    // credit but never wedge the session — the caller still stops/starts.
+    return;
   }
   const item = itemSchema.parse(document);
   const updated = itemSchema.parse({

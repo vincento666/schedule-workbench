@@ -218,6 +218,49 @@ test("005.3 reload resumes a paused session frozen at the paused figure", async 
 test("005.3 soft overtime: countdown past zero beeps once and shows 超时 counting up", async ({
   page,
 }) => {
+  // AudioContext spy: stub the exact surface timer-bar.tsx playBeep uses and
+  // count oscillator start() calls. The init script runs on every navigation,
+  // so the counter resets per load — a restored overtime session must stay
+  // silent (timer-bar.tsx ref-guard) and leave it at 0.
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      __beepStarts?: number;
+      AudioContext?: unknown;
+      webkitAudioContext?: unknown;
+    };
+    w.__beepStarts = 0;
+    class FakeOscillator {
+      type = "";
+      frequency = { value: 0 };
+      onended: (() => void) | null = null;
+      connect() {}
+      start() {
+        w.__beepStarts! += 1;
+      }
+      stop() {}
+    }
+    class FakeAudioContext {
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        return new FakeOscillator();
+      }
+      createGain() {
+        return {
+          gain: {
+            setValueAtTime() {},
+            exponentialRampToValueAtTime() {},
+          },
+          connect() {},
+        };
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    w.AudioContext = FakeAudioContext;
+    delete w.webkitAudioContext;
+  });
   // Fake clock installed at the real system time, then ticked past zero —
   // no 25-minute real wait (005.3 unit brief).
   await page.clock.install();
@@ -233,9 +276,26 @@ test("005.3 soft overtime: countdown past zero beeps once and shows 超时 count
   await page.clock.runFor(25 * 60 * 1000 + 5000);
   await expect(bar).toHaveClass(/timer-bar-overtime/);
   await expect(page.getByTestId("timer-bar-figure")).toContainText("超时");
-  // Overtime keeps counting up.
+  // Exactly one beep on the false → true zero-crossing.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __beepStarts: number }).__beepStarts))
+    .toBe(1);
+
+  // Overtime keeps counting up (range assertion: ~1s of real margin around
+  // the fake-clock landing point).
   await page.clock.runFor(3000);
-  await expect(page.getByTestId("timer-bar-figure")).toContainText("超时 00:08");
+  await expect(page.getByTestId("timer-bar-figure")).toHaveText(/超时 00:0[7-9]/);
+
+  // A restored already-overtime session must NOT beep: backdate the session
+  // past its planned 25 minutes in canonical storage, reload, and the
+  // ref-guard keeps the per-load counter at 0.
+  await backdateStartedAt(26 * 60);
+  await page.reload();
+  await expect(bar).toHaveClass(/timer-bar-overtime/);
+  await expect(page.getByTestId("timer-bar-figure")).toContainText("超时");
+  expect(
+    await page.evaluate(() => (window as unknown as { __beepStarts: number }).__beepStarts),
+  ).toBe(0);
 
   // Stopping an overtime session is a normal stop (beep path did not crash).
   await bar.getByRole("button", { name: "停止" }).click();

@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { expect, test } from "vitest";
 import {
+  deleteItem,
   ensureWorkspaceDirectories,
   getItem,
   pauseTimer,
@@ -232,4 +233,67 @@ test("startTimer throws for an unknown itemId and leaves state unchanged", async
   const workspace = await readWorkspace(root);
   expect(workspace.activeTimer).toBeUndefined();
   expect(workspace.version).toBe(before.version);
+});
+
+// 005.7 repair (maintainability H1): deleting the timer's item must not wedge
+// the session — the credit is skipped but stopTimer still clears activeTimer.
+test("stopTimer clears the session when the timer's item was deleted", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-timer-"));
+  const before = await initWorkspace(root);
+  await putHumanItem(root, { id: "item-a", title: "Focus block", kind: "task" });
+
+  await startTimer(root, "item-a", "countup", T0);
+  expect(await deleteItem(root, "item-a")).toBe(true);
+
+  const stopAt = new Date(T0.getTime() + 125_000);
+  const stopped = await stopTimer(root, stopAt);
+  expect(stopped.activeTimer).toBeUndefined();
+  expect(stopped.version).toBe(before.version + 2);
+  expect(stopped.updatedAt).toBe(stopAt.toISOString());
+  expect((await readWorkspace(root)).activeTimer).toBeUndefined();
+  // The deleted item stays deleted: no resurrected credit file.
+  expect(await getItem(root, "item-a")).toBeNull();
+});
+
+// Same wedge through the transfer path: starting on B while A was deleted
+// must skip A's credit and still start the new session.
+test("startTimer on item B proceeds when the running session's item A was deleted", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-timer-"));
+  const before = await initWorkspace(root);
+  await putHumanItem(root, { id: "item-a", title: "Draft", kind: "task" });
+  await putHumanItem(root, { id: "item-b", title: "Review", kind: "task" });
+
+  await startTimer(root, "item-a", "countdown", T0);
+  expect(await deleteItem(root, "item-a")).toBe(true);
+
+  const switchAt = new Date(T0.getTime() + 125_000);
+  const workspace = await startTimer(root, "item-b", "countup", switchAt);
+  expect(workspace.activeTimer).toEqual({
+    itemId: "item-b",
+    mode: "countup",
+    startedAt: switchAt.toISOString(),
+    elapsedBeforePauseSeconds: 0,
+    paused: false,
+  });
+  expect(workspace.version).toBe(before.version + 2);
+  expect(await getItem(root, "item-a")).toBeNull();
+});
+
+// 005.7 repair (maintainability M2 / security LOW-1): clock skew (now before
+// startedAt) clamps the running segment to zero instead of crediting negative
+// minutes — mirrors the client clamp in timer-math.ts.
+test("stopTimer with now before startedAt credits zero minutes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-timer-"));
+  await initWorkspace(root);
+  const item = await putHumanItem(root, { id: "item-a", title: "Focus block", kind: "task" });
+
+  await startTimer(root, "item-a", "countup", T0);
+  const skewedStop = new Date(T0.getTime() - 30_000);
+  const stopped = await stopTimer(root, skewedStop);
+  expect(stopped.activeTimer).toBeUndefined();
+
+  const credited = await getItem(root, "item-a");
+  expect(credited?.actualMinutes).toBe(0);
+  expect(credited?.version).toBe(item.version + 1);
+  expect(credited?.updatedAt).toBe(skewedStop.toISOString());
 });
