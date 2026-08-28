@@ -1,9 +1,30 @@
 # Verifiers
 
-## 004-views-inbox
+## 005-execution-layer
 
-Active gates for the accepted 004 contract (`specs/004-views-and-inbox/spec.md`). Every unit
+Active gates for the accepted 005 contract (`specs/005-execution-layer/spec.md`). Every unit
 closes only with the applicable subset green; the slice gate requires all of them.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | web production build | `pnpm --filter web run build` |
+
+The e2e gate is self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e` distDir);
+it must never touch a live dev server on 3210 or `.local-data/default-workspace` — prove zero
+writes when in doubt (004.UAT R3 item 9).
+
+Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
+
+## 004-views-inbox (closed)
+
+Closed 2026-08-27: human UAT PASS, Goal Gate GOAL_SATISFIED. Gates below were the slice gates
+(final evidence: root 47 tests, playwright 146 passed, build exit 0). Kept as the regression
+baseline their commands still provide.
 
 | Status | Purpose | Command |
 |---|---|---|
