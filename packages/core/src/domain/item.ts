@@ -67,6 +67,8 @@ const itemBaseSchema = z.object({
   endsAt: wallClockTimeSchema.optional(),
   stageId: recordIdSchema.optional(),
   status: z.enum(["planned", "in_progress", "done"]).optional(),
+  // Whole minutes credited by focus sessions; absent on legacy items.
+  actualMinutes: z.number().int().nonnegative().optional(),
 });
 
 export const itemInputSchema = itemBaseSchema.superRefine(validateTimeRange);

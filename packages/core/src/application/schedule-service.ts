@@ -14,8 +14,11 @@ import {
   type Proposal,
 } from "../domain/proposal.js";
 import {
+  activeTimerSchema,
   aiWritePolicySchema,
   workspaceSchema,
+  type ActiveTimer,
+  type TimerMode,
   type Workspace,
 } from "../domain/workspace.js";
 import {
@@ -288,14 +291,140 @@ async function readWorkspaceFile(root: string): Promise<Workspace> {
 async function writeWorkspaceFile(
   root: string,
   workspace: Workspace,
+  updatedAt: Date = new Date(),
 ): Promise<Workspace> {
   const updated = workspaceSchema.parse({
     ...workspace,
     version: workspace.version + 1,
-    updatedAt: new Date().toISOString(),
+    updatedAt: updatedAt.toISOString(),
   });
   await writeJsonAtomic(join(root, "workspace.json"), updated);
   return updated;
+}
+
+// Wall-clock elapsed seconds: paused sessions only carry their folded base.
+function elapsedSeconds(timer: ActiveTimer, now: Date): number {
+  const running = timer.paused
+    ? 0
+    : Math.floor((now.getTime() - new Date(timer.startedAt).getTime()) / 1000);
+  return timer.elapsedBeforePauseSeconds + running;
+}
+
+// Session writes are time facts: credit whole elapsed minutes onto the item
+// with a normal version + 1 / updatedAt rewrite (mirrors the deleteStage
+// cascade), never through the proposal/undo seam.
+async function creditActiveTimer(
+  root: string,
+  workspace: Workspace,
+  now: Date,
+): Promise<void> {
+  const timer = workspace.activeTimer;
+  if (!timer) {
+    return;
+  }
+  const minutes = Math.floor(elapsedSeconds(timer, now) / 60);
+  const itemPath = join(root, "items", `${timer.itemId}.json`);
+  const document = await readJsonIfExists(itemPath);
+  if (!document) {
+    throw new Error(`timer item not found: ${timer.itemId}`);
+  }
+  const item = itemSchema.parse(document);
+  const updated = itemSchema.parse({
+    ...item,
+    actualMinutes: (item.actualMinutes ?? 0) + minutes,
+    version: item.version + 1,
+    updatedAt: now.toISOString(),
+  });
+  await writeJsonAtomic(itemPath, updated);
+}
+
+export async function startTimer(
+  root: string,
+  itemId: string,
+  mode: TimerMode,
+  now: Date,
+): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  const item = await getItem(root, itemId);
+  if (!item) {
+    throw new Error(`item not found: ${itemId}`);
+  }
+  // Single timer: a running session (even on the same item) is credited
+  // before the new one starts fresh.
+  await creditActiveTimer(root, workspace, now);
+  return writeWorkspaceFile(
+    root,
+    {
+      ...workspace,
+      activeTimer: activeTimerSchema.parse({
+        itemId,
+        mode,
+        startedAt: now.toISOString(),
+        elapsedBeforePauseSeconds: 0,
+        paused: false,
+      }),
+    },
+    now,
+  );
+}
+
+export async function pauseTimer(root: string, now: Date): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  const timer = workspace.activeTimer;
+  if (!timer) {
+    throw new Error("no active timer");
+  }
+  if (timer.paused) {
+    throw new Error("timer is already paused");
+  }
+  return writeWorkspaceFile(
+    root,
+    {
+      ...workspace,
+      activeTimer: {
+        ...timer,
+        startedAt: now.toISOString(),
+        elapsedBeforePauseSeconds: elapsedSeconds(timer, now),
+        paused: true,
+      },
+    },
+    now,
+  );
+}
+
+export async function resumeTimer(root: string, now: Date): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  const timer = workspace.activeTimer;
+  if (!timer) {
+    throw new Error("no active timer");
+  }
+  if (!timer.paused) {
+    throw new Error("timer is not paused");
+  }
+  return writeWorkspaceFile(
+    root,
+    {
+      ...workspace,
+      activeTimer: { ...timer, startedAt: now.toISOString(), paused: false },
+    },
+    now,
+  );
+}
+
+export async function stopTimer(root: string, now: Date): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  if (!workspace.activeTimer) {
+    throw new Error("no active timer");
+  }
+  await creditActiveTimer(root, workspace, now);
+  const { activeTimer: _cleared, ...rest } = workspace;
+  return writeWorkspaceFile(root, rest, now);
+}
+
+export async function getDailyCapacityMinutes(root: string): Promise<number> {
+  const workspace = await readWorkspaceFile(root);
+  // Service-layer default for legacy workspaces without the optional field.
+  return workspace.dailyCapacityMinutes ?? 480;
 }
 
 export async function listStages(root: string): Promise<Stage[]> {
