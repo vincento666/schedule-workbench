@@ -143,6 +143,23 @@ export const strings = {
     endTime: "结束时间",
     timeRangeInvalid: "结束时间必须晚于开始时间",
   },
+  // 005.UAT R2: inspector date popover (DateField) and time-range track
+  // (TimeRangeTrack). Handle aria-labels reuse weekAgenda.startTime/endTime.
+  datePicker: {
+    dialogLabel: "选择日期",
+    placeholder: "选择日期",
+    prevMonth: "上个月",
+    nextMonth: "下个月",
+    clear: "清除日期",
+    monthTitle: (year: number, month: number) => `${year}年${month}月`,
+    weekdaysShort: ["一", "二", "三", "四", "五", "六", "日"],
+  },
+  timeTrack: {
+    label: "时间",
+    setStart: "设置开始时间",
+    setStartHint: "点击轨道设置开始时间",
+    setEnd: "设置结束时间",
+  },
   stageManager: {
     open: "阶段",
     title: "阶段管理",

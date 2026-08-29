@@ -12,7 +12,8 @@ test("inspector: clicking a node shows its details in the inspector", async ({ p
   // 004.7: details are now an editable form — assert field values, not text.
   await expect(inspector.getByLabel("标题")).toHaveValue("Design review");
   await expect(inspector).toContainText("Alpha");
-  await expect(inspector.getByLabel("日期")).toHaveValue("2026-07-22");
+  // 005.UAT R2: the date field is a popover trigger showing the zh-CN date.
+  await expect(inspector.getByRole("button", { name: "日期" })).toHaveText(/7月22日/);
   await expect(inspector.getByLabel("状态")).toHaveValue("planned");
 
   // Selection switches to another node on click.

@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
-import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
 import { blockEnded, inspectorProgress } from "../lib/timer-math";
+import { DateField } from "./date-field";
+import { TimeRangeTrack } from "./time-range-track";
 
 export interface NodeEditPatch {
   title?: string;
@@ -46,8 +47,6 @@ export function Inspector({
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState<TimerMode>("countdown");
-  const startRef = useRef<HTMLInputElement>(null);
-  const endRef = useRef<HTMLInputElement>(null);
   // 005 UAT R1-2: an already-ended block cannot run countdown/pomodoro —
   // the 开始 button disables with a hint; countup (no planned end) stays.
   const startBlocked =
@@ -80,24 +79,6 @@ export function Inspector({
     }
     setError(null);
     void onCommit(node.id, { title: trimmed });
-  }
-
-  function commitTimeRange() {
-    if (!node || node.kind !== "time_block") return;
-    const start = startRef.current?.value.trim() ?? "";
-    const end = endRef.current?.value.trim() ?? "";
-    if (start === (node.startsAt ?? "") && end === (node.endsAt ?? "")) return;
-    // endsAt may be 24:00 (day boundary, 004.10b); startsAt must be a
-    // regular HH:mm. Lexicographic compare stays correct: any valid startsAt
-    // is ≤ 23:59 < "24:00".
-    if (!isWallClockStart(start) || !isWallClockEnd(end) || end <= start) {
-      setError(strings.weekAgenda.timeRangeInvalid);
-      if (startRef.current) startRef.current.value = node.startsAt ?? "";
-      if (endRef.current) endRef.current.value = node.endsAt ?? "";
-      return;
-    }
-    setError(null);
-    void onCommit(node.id, { startsAt: start, endsAt: end });
   }
 
   function commitKind(kind: string) {
@@ -224,43 +205,30 @@ export function Inspector({
             </label>
           ) : null}
           {node.kind === "time_block" ? (
-            <div className="popover-time-range">
-              <label className="inspector-field">
-                {strings.weekAgenda.startTime}
-                <input
-                  ref={startRef}
-                  defaultValue={node.startsAt ?? ""}
-                  placeholder="09:00"
-                  inputMode="numeric"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                  }}
-                  onBlur={() => commitTimeRange()}
-                />
-              </label>
-              <label className="inspector-field">
-                {strings.weekAgenda.endTime}
-                <input
-                  ref={endRef}
-                  defaultValue={node.endsAt ?? ""}
-                  placeholder="10:00"
-                  inputMode="numeric"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                  }}
-                  onBlur={() => commitTimeRange()}
-                />
-              </label>
+            <div className="inspector-field">
+              <span>{strings.timeTrack.label}</span>
+              {/* 005.UAT R2: 方案 D full-day track replaces the two text
+                  inputs. Invalid ranges are structurally impossible (handles
+                  clamp 15 minutes apart); each gesture commits once through
+                  the undoable onCommit seam. */}
+              <TimeRangeTrack
+                startsAt={node.startsAt ?? null}
+                endsAt={node.endsAt ?? null}
+                onCommit={(patch) => {
+                  setError(null);
+                  void onCommit(node.id, patch);
+                }}
+              />
             </div>
           ) : null}
-          <label className="inspector-field">
-            {strings.inspector.dateLabel}
-            <input
-              type="date"
+          <div className="inspector-field">
+            <span>{strings.inspector.dateLabel}</span>
+            <DateField
+              label={strings.inspector.dateLabel}
               value={node.date}
-              onChange={(e) => commitDate(e.target.value)}
+              onCommit={commitDate}
             />
-          </label>
+          </div>
           {/* 005.4: 实际/计划 for dated items with actual or planned time;
               hidden for date-level items with no actual minutes. */}
           {(() => {

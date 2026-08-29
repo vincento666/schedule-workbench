@@ -1567,6 +1567,256 @@ button.month-day-number.month-day-over-capacity {
   font-variant-numeric: tabular-nums;
 }
 
+/* 005.UAT R2: inspector date field + month-grid popover (方案 D). */
+.date-field {
+  position: relative;
+}
+
+.date-field-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--day-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.date-field-trigger:hover {
+  border-color: var(--accent);
+}
+
+.date-field-caret {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.date-picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 232px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.date-picker-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.date-picker-nav button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.date-picker-nav button:hover {
+  background: var(--day-bg);
+}
+
+.date-picker-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.date-picker-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.date-picker-weekdays,
+.date-picker-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.date-picker-weekdays span {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.date-picker-day {
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.date-picker-day:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.date-picker-day-out {
+  opacity: 0.4;
+}
+
+.date-picker-day-today {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+}
+
+.date-picker-day-selected,
+.date-picker-day-selected:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.date-picker-clear {
+  align-self: stretch;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.date-picker-clear:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* 005.UAT R2: inspector full-day time-range track (方案 D, 00:00–24:00). */
+.time-track-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.time-track {
+  position: relative;
+  height: 32px;
+  margin-top: 14px;
+}
+
+.time-track-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.time-track-fill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.time-track-handle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: grab;
+  touch-action: none;
+}
+
+.time-track-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Staged start before the pair commits (empty-track click preview). */
+.time-track-handle-pending {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.time-track-handle-label {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.time-track-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-track-empty {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.time-track-empty:hover .time-track-rail {
+  background: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.time-track-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.time-track-set-end {
+  align-self: flex-start;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.time-track-set-end:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 /* 005.5 rollover disposition dialog: one modal per open, above all chrome. */
 .rollover-overlay {
   position: fixed;

@@ -35,3 +35,30 @@ agent-49 ALL GREEN), awaiting human re-verify:
 
 Round-1 gates (Checker agent-49, independent re-run): root vitest 98/98, typecheck ×3,
 playwright 187/187, build exit 0.
+
+Round 2 (2026-08-29, Vincento directive: 调研主流番茄钟产品 + 定制现代日期/时间控件)
+— FIXED ✅ (Builder agent-52 TDD, Checker agent-53 ALL GREEN), awaiting human re-verify:
+
+1. **调研沉淀 ✅** — `loop/repowiki/content/research-pomodoro-and-date-controls-2026-08.md`:
+   主流番茄钟收敛于可配置软超时 + 自由暂停(Forest 惩罚式为付费异类);只有 Structured
+   把倒计时绑到块剩余时间(与 R1 修复同向);时间录入收敛于分段字段 + 30 分下拉 +
+   自然语言解析;日历弹层有 ARIA APG 键盘契约;原生 date/time input 不适合深色定制。
+2. **方案 D 落地 ✅** — picker-lab 原型 4 变体(capture 在 throwaway 分支
+   `prototype/picker-lab-005` @ 398fa76),用户选定 D(B 月历弹层 + C 时段滑轨),
+   生产质量重写进 Inspector:
+   - `date-field.tsx`:日期按钮 + 月格弹层,完整 APG 契约(role=grid、roving
+     tabindex、aria-selected、方向键/Home/End/PageUp/Down/Shift±年、aria-live 月
+     标题、Escape/外点关闭、选定提交 + 焦点回触发钮),`清除日期` 三清。
+   - `time-range-track.tsx`:00:00–24:00 轨道(比原型的 06:00 起更宽,任何已存时间
+     可表示),15 分吸附,拖拽松手一次提交,键盘 ±15/Shift±60 失焦提交,手柄
+     role=slider + aria-valuetext + 实时 HH:mm 标签;开始 ≤ 结束−15 钳制,结束可达
+     24:00。空轨道点击仅本地暂存开始,`设置结束时间` 成对一次提交(core schema
+     要求 startsAt/endsAt 成对)。
+   - Inspector 原生 date input 与纯文本时间输入删除;旧"非法区间回退"与
+     004.11 "24:00 拒绝"测试意图由钳制 e2e/单测接管。
+
+Round-2 gates (Checker agent-53, independent re-run): root vitest 107/107, typecheck ×3,
+playwright 193/193, build exit 0.
+
+Observation (pending Vincento decision): new-node-popover(周/月视图 "+" 新建弹层)仍用
+纯文本时间输入 — R2 pin 只覆盖 Inspector;如需统一可排入下一轮。
