@@ -9,7 +9,9 @@ import {
   POMODORO_FOCUS_SECONDS,
   elapsedSeconds,
   formatClock,
-  plannedSeconds,
+  plannedSecondsAt,
+  sessionStartMs,
+  timerProgressFraction,
 } from "../lib/timer-math";
 
 /**
@@ -44,6 +46,7 @@ export function TimerBar({
   timer,
   item,
   now,
+  today,
   onPause,
   onResume,
   onStop,
@@ -53,12 +56,20 @@ export function TimerBar({
   /** Shared 1s wall-clock tick from the workspace (005.4): figures always
       derive from startedAt + now, so long sessions never accumulate drift. */
   now: number;
+  /** Server-pinned "today" (plain date): the countdown plan keys off it. */
+  today: string;
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
 }) {
   const elapsed = elapsedSeconds(timer, now);
-  const total = plannedSeconds(item);
+  // 005 UAT R1-2: the plan is fixed at the session's effective start, so a
+  // mid-block start counts only the block's remaining part (and pausing
+  // still freezes the countdown figure).
+  const total = plannedSecondsAt(item, sessionStartMs(timer), today);
+  // 005 UAT R1-1: 0→1 fill fraction for the slim progress strip; null in
+  // countup mode (no total → no bar).
+  const progress = timerProgressFraction(timer, item, now, today);
 
   // Pomodoro: 25/5 cycles within the block; the block's total duration is the
   // session's soft end (overtime past it).
@@ -139,6 +150,15 @@ export function TimerBar({
       >
         {strings.timer.stop}
       </button>
+      {progress !== null ? (
+        <div
+          className={`timer-bar-progress${
+            timer.mode === "pomodoro" && isBreak && !overtime ? " timer-bar-progress-break" : ""
+          }`}
+          style={{ width: `${progress * 100}%` }}
+          aria-hidden="true"
+        />
+      ) : null}
     </div>
   );
 }

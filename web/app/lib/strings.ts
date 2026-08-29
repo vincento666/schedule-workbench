@@ -176,6 +176,7 @@ export const strings = {
     },
     start: "开始",
     activeHint: "进行中：该事项的专注会话未结束",
+    endedHint: "已过结束时间，无法计时",
     barLabel: "专注计时",
     pause: "暂停",
     resume: "继续",

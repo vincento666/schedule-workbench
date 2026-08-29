@@ -1089,6 +1089,8 @@ export function PrototypeWorkspace() {
               id: node.id,
               title: node.title,
               date: node.date,
+              kind: node.kind,
+              status: node.status,
               projectTitle:
                 projects.find((p) => p.id === node.projectId)?.title ?? "",
             },
@@ -1498,6 +1500,7 @@ export function PrototypeWorkspace() {
               timer={activeTimer}
               item={nodes.find((n) => n.id === activeTimer.itemId) ?? null}
               now={now}
+              today={state.today}
               onPause={() => void handlePauseTimer()}
               onResume={() => void handleResumeTimer()}
               onStop={() => void handleStopTimer()}
@@ -1729,6 +1732,7 @@ export function PrototypeWorkspace() {
           collapsed={inspectorCollapsed}
           activeTimer={activeTimer}
           now={now}
+          today={state.today}
           onStartTimer={(itemId, mode) => void handleStartTimer(itemId, mode)}
           onCommit={commitNodeEdit}
           onToggleCollapsed={() =>

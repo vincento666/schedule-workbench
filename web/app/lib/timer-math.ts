@@ -56,6 +56,76 @@ export function elapsedSeconds(timer: ActiveTimer, now: number): number {
   return timer.elapsedBeforePauseSeconds + Math.max(0, running);
 }
 
+/** Local wall-clock seconds-of-day for a timestamp (the browser/test-local zone). */
+function secondsOfDay(now: number): number {
+  const d = new Date(now);
+  return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+}
+
+/**
+ * Wall-clock ms when the session effectively began: pause/resume re-stamps
+ * startedAt but keeps elapsedBeforePauseSeconds, so this stays constant.
+ */
+export function sessionStartMs(timer: ActiveTimer): number {
+  return new Date(timer.startedAt).getTime() - timer.elapsedBeforePauseSeconds * 1000;
+}
+
+/**
+ * Planned session length in seconds at a given start moment (005 UAT R1-2):
+ * today's timed blocks count only endsAt − max(now, startsAt) — a mid-block
+ * start plans the remaining part, an already-ended block plans zero.
+ * Future-day blocks count the whole block; anything without a valid timed
+ * range keeps the date-level default from plannedSeconds.
+ */
+export function plannedSecondsAt(item: FixtureNode | null, now: number, today: string): number {
+  if (item?.date && item.startsAt && item.endsAt) {
+    const start = timeToMinutes(item.startsAt) * 60;
+    const end = timeToMinutes(item.endsAt) * 60;
+    if (end > start) {
+      if (item.date < today) return 0;
+      if (item.date > today) return end - start;
+      return Math.max(0, end - Math.max(secondsOfDay(now), start));
+    }
+  }
+  return plannedSeconds(item);
+}
+
+/**
+ * A timed block whose end has passed (today past endsAt, or any past-day
+ * block): countdown/pomodoro cannot start on it; countup stays available.
+ */
+export function blockEnded(item: FixtureNode, now: number, today: string): boolean {
+  if (!item.date || !item.startsAt || !item.endsAt) return false;
+  if (item.date < today) return true;
+  if (item.date > today) return false;
+  return timeToMinutes(item.endsAt) * 60 <= secondsOfDay(now);
+}
+
+/**
+ * Timer-bar progress fill (005 UAT R1-1), a 0→1 fraction: countdown fills
+ * elapsed / planned (clamped full in overtime), pomodoro fills the current
+ * 25-minute focus or 5-minute rest phase (resetting at each boundary).
+ * Null for countup — no total exists, so no bar renders.
+ */
+export function timerProgressFraction(
+  timer: ActiveTimer,
+  item: FixtureNode | null,
+  now: number,
+  today: string,
+): number | null {
+  if (timer.mode === "countup") return null;
+  const elapsed = elapsedSeconds(timer, now);
+  const total = plannedSecondsAt(item, sessionStartMs(timer), today);
+  if (timer.mode === "countdown") {
+    return total > 0 ? Math.min(1, elapsed / total) : 1;
+  }
+  if (total - elapsed <= 0) return 1; // past the block's soft end: full
+  const cyclePos = elapsed % POMODORO_CYCLE_SECONDS;
+  return cyclePos < POMODORO_FOCUS_SECONDS
+    ? cyclePos / POMODORO_FOCUS_SECONDS
+    : (cyclePos - POMODORO_FOCUS_SECONDS) / (POMODORO_CYCLE_SECONDS - POMODORO_FOCUS_SECONDS);
+}
+
 /** The canonical field is `string | number` (005.2); the UI always wants a number. */
 export function normalizeActualMinutes(value: string | number | undefined): number {
   const n = typeof value === "string" ? Number(value) : (value ?? 0);

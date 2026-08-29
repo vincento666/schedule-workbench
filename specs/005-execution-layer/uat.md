@@ -20,4 +20,18 @@ prepared: 2026-08-28, against http://localhost:3210 (workspace: `.local-data/def
 
 ## Correction History
 
-(none yet — awaiting human UAT)
+Round 1 (2026-08-28, Vincento findings) — ALL 3 FIXED ✅ (Builder agent-48 TDD, Checker
+agent-49 ALL GREEN), awaiting human re-verify:
+
+1. **FIXED ✅** — 计时条加动画进度条：倒计时/番茄模式底部细条实时填充（`transition:
+   width 1s linear`)，超时钳满；番茄每 25/5 周期重置，休息相位绿色区分；正计时无总量不
+   渲染进度条。
+2. **FIXED ✅** — 开始计时取当前时间：倒计时/番茄剩余 = 块结束 − max（现在， 块开始），
+   中途开始只计剩余；块已过结束时间时 countdown/pomodoro 的 开始 禁用并提示
+   `已过结束时间，无法计时`，正计时不受影响。
+3. **FIXED ✅** — Rollover 对话框美化：行内状态 glyph(○/◐/●)+ meta 行
+   `日期 · 类型 · 项目`，排版层级/间距/列表滚动/处置按钮分隔行；按钮文案与对话框
+   语义（焦点、Escape、aria）未动。
+
+Round-1 gates (Checker agent-49, independent re-run): root vitest 98/98, typecheck ×3,
+playwright 187/187, build exit 0.

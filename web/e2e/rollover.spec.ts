@@ -363,3 +363,28 @@ test("005.7 rollover: a failed write keeps the row in the dialog", async ({ page
   }
   await page.unroute("**/api/items/*");
 });
+
+test("005.UAT R1-3 rollover rows show a status glyph and a date · kind · project meta line", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "美化块",
+    kind: "time_block",
+    plainDate: YESTERDAY,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+
+  const r = row(page, "美化块");
+  await expect(r).toBeVisible();
+  // Title stays prominent, prefixed with the shape-based status glyph.
+  await expect(r.locator(".rollover-row-title")).toContainText("美化块");
+  await expect(r.locator(".rollover-row-title")).toContainText("○");
+  // Secondary meta line: original date · kind · project.
+  const meta = r.locator(".rollover-row-meta");
+  await expect(meta).toContainText("7月21日");
+  await expect(meta).toContainText("时间块");
+  await expect(meta).toContainText("Alpha");
+});

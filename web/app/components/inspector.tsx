@@ -3,7 +3,7 @@ import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
 import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
-import { inspectorProgress } from "../lib/timer-math";
+import { blockEnded, inspectorProgress } from "../lib/timer-math";
 
 export interface NodeEditPatch {
   title?: string;
@@ -23,6 +23,7 @@ export function Inspector({
   collapsed,
   activeTimer,
   now,
+  today,
   onStartTimer,
   onToggleCollapsed,
   onCommit,
@@ -36,6 +37,8 @@ export function Inspector({
   activeTimer: ActiveTimer | null;
   /** Wall-clock ms shared with the timer bar: the 实际 figure ticks off it. */
   now: number;
+  /** Server-pinned "today" (plain date): ended blocks reject timed modes. */
+  today: string;
   onStartTimer: (itemId: string, mode: TimerMode) => void;
   onToggleCollapsed: () => void;
   onCommit: (itemId: string, patch: NodeEditPatch) => Promise<boolean>;
@@ -45,6 +48,10 @@ export function Inspector({
   const [focusMode, setFocusMode] = useState<TimerMode>("countdown");
   const startRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
+  // 005 UAT R1-2: an already-ended block cannot run countdown/pomodoro —
+  // the 开始 button disables with a hint; countup (no planned end) stays.
+  const startBlocked =
+    node !== null && focusMode !== "countup" && blockEnded(node, now, today);
 
   if (collapsed) {
     return (
@@ -289,11 +296,15 @@ export function Inspector({
                   <button
                     type="button"
                     className="inspector-timer-start"
+                    disabled={startBlocked}
                     onClick={() => onStartTimer(node.id, focusMode)}
                   >
                     {strings.timer.start}
                   </button>
                 </div>
+                {startBlocked ? (
+                  <p className="inspector-timer-hint">{strings.timer.endedHint}</p>
+                ) : null}
               </div>
             )
           ) : null}

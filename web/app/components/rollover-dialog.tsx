@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { statusGlyph, type FixtureNode } from "../fixtures";
 import { formatDayZh, strings } from "../lib/strings";
 
 export interface RolloverRow {
@@ -9,6 +10,9 @@ export interface RolloverRow {
   /** ISO plain date (overdue: strictly before today). */
   date: string;
   projectTitle: string;
+  /** 005 UAT R1-3: kind chip and status glyph in the row's meta/title lines. */
+  kind: FixtureNode["kind"];
+  status: FixtureNode["status"];
 }
 
 export type RolloverAction = "today" | "tomorrow" | "done" | "inbox";
@@ -69,9 +73,15 @@ export function RolloverDialog({
           {rows.map((row) => (
             <li key={row.id} className="rollover-row">
               <div className="rollover-row-info">
-                <span className="rollover-row-title">{row.title}</span>
+                <span className="rollover-row-title">
+                  <span className="rollover-row-glyph" aria-hidden="true">
+                    {statusGlyph[row.status]}
+                  </span>
+                  {row.title}
+                </span>
                 <span className="rollover-row-meta">
-                  {formatDayZh(row.date)} · {row.projectTitle}
+                  {formatDayZh(row.date)} · {strings.inspector.kindNames[row.kind]} ·{" "}
+                  {row.projectTitle}
                 </span>
               </div>
               <div className="rollover-row-actions">

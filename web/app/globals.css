@@ -1443,6 +1443,8 @@ button.month-day-number.month-day-over-capacity {
 
 /* Focus timer bar (005.3) — accent surface, red tint on soft overtime. */
 .timer-bar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1484,6 +1486,23 @@ button.month-day-number.month-day-over-capacity {
   background: color-mix(in srgb, var(--stage-red) 25%, var(--surface));
 }
 
+/* 005 UAT R1-1: slim progress strip along the bar's bottom edge. The 1s tick
+   updates the inline width; the CSS transition animates between ticks. */
+.timer-bar-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transition: width 1s linear;
+  pointer-events: none;
+}
+
+/* Pomodoro rest phase: same green distinction as .timer-bar-break. */
+.timer-bar-progress-break {
+  background: var(--stage-green);
+}
+
 /* Inspector focus start entry (005.3) — same density as .inspector-field. */
 .inspector-timer {
   display: flex;
@@ -1517,6 +1536,21 @@ button.month-day-number.month-day-over-capacity {
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
+}
+
+.inspector-timer-start:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* 005 UAT R1-2: why 开始 is disabled (ended block) — same density as the
+   进行中 hint. */
+.inspector-timer-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .inspector-timer-active {
@@ -1562,20 +1596,23 @@ button.month-day-number.month-day-over-capacity {
   color: var(--text-muted);
 }
 
+/* 005 UAT R1-3: the list scrolls inside the dialog; rows read as cards. */
 .rollover-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  max-height: min(52vh, 360px);
+  overflow-y: auto;
   margin: 0;
-  padding: 0;
+  padding: 0 2px 0 0;
   list-style: none;
 }
 
 .rollover-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--day-bg);
@@ -1583,14 +1620,23 @@ button.month-day-number.month-day-over-capacity {
 
 .rollover-row-info {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .rollover-row-title {
-  font-size: 13px;
-  font-weight: 500;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text);
+}
+
+/* Shape-based status glyph (same ○/◐/● as the matrix nodes). */
+.rollover-row-glyph {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .rollover-row-meta {
@@ -1602,6 +1648,8 @@ button.month-day-number.month-day-over-capacity {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
 .rollover-row-actions button {
