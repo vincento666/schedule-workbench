@@ -394,8 +394,24 @@ test("004.10 inbox: 先放入收件箱 ignores filled time fields (canonical has
   await cell.click();
   const popover = page.getByRole("dialog", { name: "新建节点" });
   await popover.getByRole("radio", { name: "时间块" }).check();
-  await popover.getByLabel("开始时间").fill("21:00");
-  await popover.getByLabel("结束时间").fill("22:00");
+  // 005.UAT R3: the popover stages the range on the shared TimeRangeTrack.
+  // Click at 87.5% of the 00:00–24:00 track = 21:00 staged, then
+  // 设置结束时间 initializes the pair at start + 60 minutes (21:00–22:00).
+  const setStart = popover.getByRole("button", { name: "设置开始时间" });
+  const trackBox = await setStart.boundingBox();
+  expect(trackBox).not.toBeNull();
+  if (!trackBox) return;
+  await page.mouse.click(
+    trackBox.x + trackBox.width * 0.875,
+    trackBox.y + trackBox.height / 2,
+  );
+  await popover.getByRole("button", { name: "设置结束时间" }).click();
+  await expect(
+    popover.getByRole("slider", { name: "开始时间" }),
+  ).toHaveAttribute("aria-valuetext", "21:00");
+  await expect(
+    popover.getByRole("slider", { name: "结束时间" }),
+  ).toHaveAttribute("aria-valuetext", "22:00");
   await popover.getByLabel("先放入收件箱").check();
   await popover.getByLabel("标题").fill("收件箱时间块");
 

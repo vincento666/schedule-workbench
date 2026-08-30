@@ -60,5 +60,16 @@ Round 2 (2026-08-29, Vincento directive: 调研主流番茄钟产品 + 定制现
 Round-2 gates (Checker agent-53, independent re-run): root vitest 107/107, typecheck ×3,
 playwright 193/193, build exit 0.
 
-Observation (pending Vincento decision): new-node-popover(周/月视图 "+" 新建弹层)仍用
-纯文本时间输入 — R2 pin 只覆盖 Inspector;如需统一可排入下一轮。
+~~Observation (pending Vincento decision): new-node-popover(周/月视图 "+" 新建弹层)仍用
+纯文本时间输入 — R2 pin 只覆盖 Inspector;如需统一可排入下一轮。~~ **RESOLVED by Round 3.**
+
+Round 3 (2026-08-30, Vincento finding: "新建时间块还是要手填") — FIXED ✅ (Builder
+agent-54 TDD, Checker agent-55 ALL GREEN), awaiting human re-verify:
+
+1. **FIXED ✅** — 新建弹层 time_block 换用共享 TimeRangeTrack(00:00–24:00 滑轨,组件
+   零改动复用);轨道改动先本地暂存,"创建"时成对提交;不碰轨道则保持 date-level
+   语义;`timeRangeInvalid` 校验与旧 CSS 一并移除(非法区间结构性不可能)。弹层无日期
+   输入(日期由点击的格子隐含),故未加 DateField。弹层宽度 280→320 适配滑轨。
+
+Round-3 gates (Checker agent-55, independent re-run): root vitest 107/107, typecheck ×3,
+playwright 195/195, build exit 0.

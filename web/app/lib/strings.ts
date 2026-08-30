@@ -141,10 +141,10 @@ export const strings = {
     undo: "已撤销",
     startTime: "开始时间",
     endTime: "结束时间",
-    timeRangeInvalid: "结束时间必须晚于开始时间",
   },
   // 005.UAT R2: inspector date popover (DateField) and time-range track
-  // (TimeRangeTrack). Handle aria-labels reuse weekAgenda.startTime/endTime.
+  // (TimeRangeTrack); R3 reuses the track in the create popover. Handle
+  // aria-labels reuse weekAgenda.startTime/endTime.
   datePicker: {
     dialogLabel: "选择日期",
     placeholder: "选择日期",

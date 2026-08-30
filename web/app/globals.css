@@ -1305,11 +1305,6 @@ button.month-day-number.month-day-over-capacity {
   display: none;
 }
 
-.popover-time-range {
-  display: flex;
-  gap: 8px;
-}
-
 /* Inbox rail (004.6) */
 .view-area {
   grid-column: 1 / 2;

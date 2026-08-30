@@ -365,8 +365,12 @@ test("004.5 week: dragging on empty grid creates a time_block with the dragged r
   // Create popover: kind locked to time_block, range prefilled, project select.
   const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
-  await expect(popover.getByLabel("开始时间")).toHaveValue("14:00");
-  await expect(popover.getByLabel("结束时间")).toHaveValue("15:30");
+  await expect(
+    popover.getByRole("slider", { name: "开始时间" }),
+  ).toHaveAttribute("aria-valuetext", "14:00");
+  await expect(
+    popover.getByRole("slider", { name: "结束时间" }),
+  ).toHaveAttribute("aria-valuetext", "15:30");
   await expect(popover.getByLabel("项目")).toHaveValue("alpha");
 
   await popover.getByLabel("标题").fill("拖出的块");
@@ -423,8 +427,12 @@ test("004.5 week: single-clicking empty grid opens create with a default 60-minu
 
   const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
-  await expect(popover.getByLabel("开始时间")).toHaveValue("08:00");
-  await expect(popover.getByLabel("结束时间")).toHaveValue("09:00");
+  await expect(
+    popover.getByRole("slider", { name: "开始时间" }),
+  ).toHaveAttribute("aria-valuetext", "08:00");
+  await expect(
+    popover.getByRole("slider", { name: "结束时间" }),
+  ).toHaveAttribute("aria-valuetext", "09:00");
 });
 
 test("004.10b week: clicking near 23:15 prefills a default block ending at 24:00", async ({
@@ -452,8 +460,12 @@ test("004.10b week: clicking near 23:15 prefills a default block ending at 24:00
   // the start to 23:30 and ends exactly at the day boundary.
   const popover = page.getByRole("dialog", { name: "新建节点" });
   await expect(popover).toBeVisible();
-  await expect(popover.getByLabel("开始时间")).toHaveValue("23:30");
-  await expect(popover.getByLabel("结束时间")).toHaveValue("24:00");
+  await expect(
+    popover.getByRole("slider", { name: "开始时间" }),
+  ).toHaveAttribute("aria-valuetext", "23:30");
+  await expect(
+    popover.getByRole("slider", { name: "结束时间" }),
+  ).toHaveAttribute("aria-valuetext", "24:00");
 
   // The 24:00-ending range submits without an API 400 and persists.
   await popover.getByLabel("标题").fill("深夜块");

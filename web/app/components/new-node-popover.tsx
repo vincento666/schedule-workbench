@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isWallClockEnd, isWallClockStart } from "@schedule-workbench/core/wall-clock";
 import type { Stage } from "@schedule-workbench/core";
 import { formatDayZh, strings } from "../lib/strings";
 import { Popover, type AnchorRect } from "./popover";
+import { TimeRangeTrack } from "./time-range-track";
 
 const kindOptions = [
   { value: "milestone", label: strings.inspector.kindNames.milestone },
@@ -86,18 +86,11 @@ export function NewNodePopover({
       setError(strings.newNode.titleTooLong);
       return;
     }
-    // endsAt may be 24:00 (day boundary, 004.10b); startsAt must be a
-    // regular HH:mm. Lexicographic compare stays correct: any valid startsAt
-    // is ≤ 23:59 < "24:00".
-    const hasRange = kind === "time_block" && (startsAt || endsAt);
-    if (hasRange && (!isWallClockStart(startsAt) || !isWallClockEnd(endsAt))) {
-      setError(strings.weekAgenda.timeRangeInvalid);
-      return;
-    }
-    if (hasRange && endsAt <= startsAt) {
-      setError(strings.weekAgenda.timeRangeInvalid);
-      return;
-    }
+    // The TimeRangeTrack stages only valid PAIRED ranges (handles clamp
+    // 15 minutes apart, end may reach 24:00), so an invalid range is
+    // structurally impossible here — like in the inspector. startsAt/endsAt
+    // are therefore both set or both empty.
+    const hasRange = kind === "time_block" && Boolean(startsAt);
     setBusy(true);
     const serverError = await onSubmit(
       trimmed,
@@ -117,7 +110,14 @@ export function NewNodePopover({
   }
 
   return (
-    <Popover anchor={anchor} label={strings.newNode.dialogLabel} onClose={onClose}>
+    <Popover
+      anchor={anchor}
+      label={strings.newNode.dialogLabel}
+      onClose={onClose}
+      // Wider than the default popover so the 00:00–24:00 track keeps the
+      // inspector's density (005.UAT R3).
+      width={320}
+    >
       <form
         className="popover-form"
         onSubmit={(e) => {
@@ -179,33 +179,20 @@ export function NewNodePopover({
           ))}
         </div>
         {kind === "time_block" ? (
-          <div className="popover-time-range">
-            <label className="popover-field">
-              {strings.weekAgenda.startTime}
-              <input
-                value={startsAt}
-                onChange={(e) => {
-                  setStartsAt(e.target.value);
-                  setError(null);
-                }}
-                placeholder="09:00"
-                inputMode="numeric"
-                disabled={busy}
-              />
-            </label>
-            <label className="popover-field">
-              {strings.weekAgenda.endTime}
-              <input
-                value={endsAt}
-                onChange={(e) => {
-                  setEndsAt(e.target.value);
-                  setError(null);
-                }}
-                placeholder="10:00"
-                inputMode="numeric"
-                disabled={busy}
-              />
-            </label>
+          <div className="popover-field">
+            <span>{strings.timeTrack.label}</span>
+            {/* 005.UAT R3: the shared full-day track replaces the two text
+                inputs. The range stays staged in local state until 创建 —
+                no canonical write happens from the popover itself. */}
+            <TimeRangeTrack
+              startsAt={startsAt || null}
+              endsAt={endsAt || null}
+              onCommit={(patch) => {
+                setStartsAt(patch.startsAt ?? "");
+                setEndsAt(patch.endsAt ?? "");
+                setError(null);
+              }}
+            />
           </div>
         ) : null}
         {stages.length > 0 ? (

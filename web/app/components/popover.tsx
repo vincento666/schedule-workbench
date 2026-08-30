@@ -13,11 +13,14 @@ export function Popover({
   anchor,
   label,
   onClose,
+  width = 280,
   children,
 }: {
   anchor: AnchorRect;
   label: string;
   onClose: () => void;
+  /** Popup width in px; the default 280 keeps every existing popover as-is. */
+  width?: number;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +59,6 @@ export function Popover({
   }, [onClose]);
 
   // Right-align under the anchor, clamped to the viewport.
-  const width = 280;
   const left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8));
 
   return (
