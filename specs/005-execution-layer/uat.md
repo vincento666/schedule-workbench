@@ -1,22 +1,26 @@
 # 005 Human UAT
 
-status: waiting_human
-prepared: 2026-08-28, against http://localhost:3210 (workspace: `.local-data/default-workspace/`)
+status: pass
+performed: 2026-08-28 → 2026-08-31, desktop, by Vincento against http://localhost:3210/prototype
+(workspace: `.local-data/default-workspace/`)
+accepted: 2026-08-31 by Vincento ("可以验收了") after correction rounds 1–3.
 
 ## Leg Verdicts
 
 | Leg | Verdict | Notes |
 | --- | --- | --- |
-| 三模式计时（倒计时/正计时/番茄）从 Inspector 开始，计时条实时显示 | PENDING | |
-| 暂停冻结数字 / 继续按墙钟恢复 / 停止结转整分钟到实际（刷新后仍在） | PENDING | |
-| 单计时：B 项开始时 A 自动结转并切换，始终只有一条计时条 | PENDING | |
-| 软超时：倒计时归零蜂鸣一次 + 超时续计；停止后超时分钟计入实际 | PENDING | |
-| 刷新恢复：计中/暂停刷新页面，数字按墙钟正确恢复；恢复的超时会话不重复蜂鸣 | PENDING | |
-| 进度显示：Inspector 实际/计划行；周视图活动块实时进度行；矩阵/月视图不变 | PENDING | |
-| Rollover：昨天未完成项打开即弹处置对话框；改期今天/明天、完成、收件箱四处置均可撤销且行消失；暂不处理仅本次关闭 | PENDING | |
-| 容量：设置弹层改每日容量并持久化；周列头/月格日号超阈值警告色 + tooltip；从不阻止排程 | PENDING | |
-| 本地化：新界面元素全部中文 | PENDING | |
-| 回归：矩阵/日历视图既有拖拽、编辑、撤销无退化 | PENDING | |
+| 三模式计时（倒计时/正计时/番茄）从 Inspector 开始，计时条实时显示 | PASS | R1 加动画进度条；R1 起倒计时/番茄计入当前时间 |
+| 暂停冻结数字 / 继续按墙钟恢复 / 停止结转整分钟到实际（刷新后仍在） | PASS | |
+| 单计时：B 项开始时 A 自动结转并切换，始终只有一条计时条 | PASS | |
+| 软超时：倒计时归零蜂鸣一次 + 超时续计；停止后超时分钟计入实际 | PASS | 已过结束时间的块禁用倒计时/番茄（R1） |
+| 刷新恢复：计中/暂停刷新页面，数字按墙钟正确恢复；恢复的超时会话不重复蜂鸣 | PASS | |
+| 进度显示：Inspector 实际/计划行；周视图活动块实时进度行；矩阵/月视图不变 | PASS | |
+| Rollover：昨天未完成项打开即弹处置对话框；改期今天/明天、完成、收件箱四处置均可撤销且行消失；暂不处理仅本次关闭 | PASS | R1 美化（glyph + meta 行 + 列表滚动） |
+| 容量：设置弹层改每日容量并持久化；周列头/月格日号超阈值警告色 + tooltip；从不阻止排程 | PASS | |
+| 本地化：新界面元素全部中文 | PASS | |
+| 回归：矩阵/日历视图既有拖拽、编辑、撤销无退化 | PASS | |
+| 日期/时间录入控件（Inspector + 新建弹层统一方案 D） | PASS | R2/R3 落地；原型捕获于 `prototype/picker-lab-005` |
+
 
 ## Correction History
 

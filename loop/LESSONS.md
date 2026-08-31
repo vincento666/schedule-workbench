@@ -41,6 +41,27 @@ not depend on order; and create their own data at the real today instead of rely
 dates (a mid-round date rollover broke month tests). Evidence: 004.UAT R4 Builder notes.
 ```
 
+```text
+Deleting an entity must audit every runtime/workspace state holding its id (e.g. activeTimer):
+dangling references must be skipped, never thrown — one missing-item throw wedged all timer
+routes at 500 permanently. Evidence: 005.7-repair H1, packages/core/src/application/
+schedule-service.ts creditActiveTimer skip-path.
+```
+
+```text
+When the same time/elapsed math exists in both core and web client copies, defensive clamps
+(Math.max(0, …)) must be symmetric — a server-only gap let clock skew write negative minutes and
+crash the schema. Pin duplicated pure functions with a single consistency unit test across all
+copies. Evidence: 005.7-repair items 2+7, tests/web/time-to-minutes.test.ts.
+```
+
+```text
+e2e for timer/sound UI: assert Web Audio via an addInitScript AudioContext stub counting
+oscillator.start (per-navigation counter reset doubles as a restore-silence check); never assert
+exact overtime seconds — use a ±1s regex around the fake-clock target; fast-forward with
+page.clock runFor, never real waits. Evidence: 005.7-repair items 4+6, web/e2e/focus-timer.spec.ts.
+```
+
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,
