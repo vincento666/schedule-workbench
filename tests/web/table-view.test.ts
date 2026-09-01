@@ -128,8 +128,29 @@ test("column sort: actual minutes numeric, empty values last in both directions"
   ]);
 });
 
-test("column sort: stage orders by stage title, items without a stage last both directions", () => {
+test("column sort: estimated minutes numeric, unset values last in both directions (006.3)", () => {
   const rows = [
+    node({ id: "unset", date: "2026-07-22" }),
+    node({ id: "zero", date: "2026-07-23", estimatedMinutes: 0 }),
+    node({ id: "big", date: "2026-07-24", estimatedMinutes: 90 }),
+    node({ id: "small", date: "2026-07-25", estimatedMinutes: 25 }),
+  ];
+  // Unlike actualMinutes, an explicit 0 estimate is a real value, not empty.
+  expect(ids(sortTableRows(rows, { column: "estimate", direction: "asc" }, context))).toEqual([
+    "zero",
+    "small",
+    "big",
+    "unset",
+  ]);
+  expect(ids(sortTableRows(rows, { column: "estimate", direction: "desc" }, context))).toEqual([
+    "big",
+    "small",
+    "zero",
+    "unset",
+  ]);
+});
+
+test("column sort: stage orders by stage title, items without a stage last both directions", () => {  const rows = [
     node({ id: "no-stage", date: "2026-07-22" }),
     node({ id: "publish", date: "2026-07-23", stageId: "st2" }),
     node({ id: "draft", date: "2026-07-24", stageId: "st1" }),

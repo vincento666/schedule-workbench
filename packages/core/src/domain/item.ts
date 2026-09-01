@@ -69,6 +69,9 @@ const itemBaseSchema = z.object({
   status: z.enum(["planned", "in_progress", "done"]).optional(),
   // Whole minutes credited by focus sessions; absent on legacy items.
   actualMinutes: z.number().int().nonnegative().optional(),
+  // Human-set estimate (006.3); absent on legacy items. Same optional-field
+  // pattern as actualMinutes — schemaVersion stays 1.
+  estimatedMinutes: z.number().int().nonnegative().optional(),
 });
 
 export const itemInputSchema = itemBaseSchema.superRefine(validateTimeRange);

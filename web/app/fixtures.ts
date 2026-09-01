@@ -19,6 +19,7 @@ export interface FixtureNode {
   endsAt?: string;
   updatedAt?: string; // ISO datetime from the API payload
   actualMinutes?: string | number; // whole minutes credited by focus sessions (005.2; UI wires in 005.3+)
+  estimatedMinutes?: number; // human-set estimate (006.3)
 }
 
 export const fixtureProjects: FixtureProject[] = [

@@ -98,6 +98,8 @@ export interface ScheduleAdapter {
       plainDate?: string | null;
       startsAt?: string | null;
       endsAt?: string | null;
+      /** 006.3: number sets the estimate; explicit null clears it. */
+      estimatedMinutes?: number | null;
     },
   ): Promise<boolean>;
   deleteNode(itemId: string): Promise<boolean>;

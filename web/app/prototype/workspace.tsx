@@ -151,6 +151,7 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     date: item.plainDate ?? "",
     updatedAt: item.updatedAt,
     ...(item.actualMinutes !== undefined ? { actualMinutes: item.actualMinutes } : {}),
+    ...(item.estimatedMinutes !== undefined ? { estimatedMinutes: item.estimatedMinutes } : {}),
     ...(item.stageId ? { stageId: item.stageId } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }
@@ -175,6 +176,7 @@ type UndoEntry =
         date: string;
         startsAt?: string;
         endsAt?: string;
+        estimatedMinutes?: number;
       };
     }
   | { type: "stage-add"; stageId: string }
@@ -479,6 +481,7 @@ export function PrototypeWorkspace() {
                   date: b.date,
                   startsAt: b.startsAt,
                   endsAt: b.endsAt,
+                  estimatedMinutes: b.estimatedMinutes,
                 }
               : n,
           ),
@@ -491,6 +494,7 @@ export function PrototypeWorkspace() {
           plainDate: b.date === "" ? null : b.date,
           startsAt: b.startsAt ?? null,
           endsAt: b.endsAt ?? null,
+          estimatedMinutes: b.estimatedMinutes ?? null,
         });
         showNotice(strings.inspector.undo);
         return;
@@ -1345,6 +1349,7 @@ export function PrototypeWorkspace() {
       date: node.date,
       startsAt: node.startsAt,
       endsAt: node.endsAt,
+      estimatedMinutes: node.estimatedMinutes,
     };
     const previous = nodesRef.current;
     setNodes((prev) =>
@@ -1358,6 +1363,9 @@ export function PrototypeWorkspace() {
         if (patch.plainDate !== undefined) next.date = patch.plainDate ?? "";
         if (patch.startsAt !== undefined) next.startsAt = patch.startsAt ?? undefined;
         if (patch.endsAt !== undefined) next.endsAt = patch.endsAt ?? undefined;
+        if (patch.estimatedMinutes !== undefined) {
+          next.estimatedMinutes = patch.estimatedMinutes ?? undefined;
+        }
         return next;
       }),
     );

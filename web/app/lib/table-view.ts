@@ -20,7 +20,8 @@ export type TableSortColumn =
   | "project"
   | "date"
   | "time"
-  | "actual";
+  | "actual"
+  | "estimate";
 export type TableSortDirection = "asc" | "desc";
 
 export interface TableSort {
@@ -84,6 +85,11 @@ function actualValue(node: FixtureNode): number | null {
   return minutes > 0 ? minutes : null;
 }
 
+/** 006.3: an explicit estimate is a value even at 0; only unset is empty. */
+function estimateValue(node: FixtureNode): number | null {
+  return node.estimatedMinutes ?? null;
+}
+
 function sortKey(
   node: FixtureNode,
   column: TableSortColumn,
@@ -110,6 +116,8 @@ function sortKey(
       return node.startsAt ?? null;
     case "actual":
       return actualValue(node);
+    case "estimate":
+      return estimateValue(node);
   }
 }
 

@@ -4,6 +4,7 @@ import {
   DATE_LEVEL_PLANNED_MINUTES,
   elapsedSeconds,
   inspectorProgress,
+  isOverEstimate,
   liveLineText,
   normalizeActualMinutes,
   plannedMinutes,
@@ -94,8 +95,7 @@ test("inspectorProgress: date-level item with actual uses the 25-minute plan", (
   });
 });
 
-test("inspectorProgress: a running session on the item ticks the actual figure", () => {
-  // 75 elapsed seconds credit one extra whole minute on top of the stored 2.
+test("inspectorProgress: a running session on the item ticks the actual figure", () => {  // 75 elapsed seconds credit one extra whole minute on top of the stored 2.
   const running = timer({ itemId: "n1" });
   expect(inspectorProgress(node({ actualMinutes: 2 }), running, NOW + 75_000)).toEqual({
     actual: 3,
@@ -136,4 +136,37 @@ test("liveLineText: countdown past zero shows 超时 counting up", () => {
   expect(
     liveLineText(timer({ mode: "countdown" }), block, NOW + 61 * 60_000, strings.timer),
   ).toBe("超时 01:00");
+});
+
+
+// 006.3: estimatedMinutes display precedence and the over-estimate predicate.
+test("inspectorProgress: an estimate shows even with no planned time and zero actual", () => {
+  expect(inspectorProgress(node({ estimatedMinutes: 45 }), null, NOW)).toEqual({
+    actual: 0,
+    planned: 25,
+    estimatedMinutes: 45,
+  });
+  // Undated items still hide the line, estimate or not.
+  expect(inspectorProgress(node({ date: "", estimatedMinutes: 45 }), null, NOW)).toBeNull();
+});
+
+test("inspectorProgress: estimate rides along with planned time; unset stays undefined", () => {
+  const timed = inspectorProgress(
+    node({ kind: "time_block", startsAt: "09:00", endsAt: "10:30", estimatedMinutes: 60 }),
+    null,
+    NOW,
+  );
+  expect(timed).toEqual({ actual: 0, planned: 90, estimatedMinutes: 60 });
+  const noEstimate = inspectorProgress(node({ actualMinutes: 12 }), null, NOW);
+  expect(noEstimate).toEqual({ actual: 12, planned: 25 });
+  expect(noEstimate?.estimatedMinutes).toBeUndefined();
+});
+
+test("isOverEstimate: strict greater-than against the estimate only", () => {
+  expect(isOverEstimate(46, 45)).toBe(true);
+  expect(isOverEstimate(45, 45)).toBe(false);
+  expect(isOverEstimate(44, 45)).toBe(false);
+  expect(isOverEstimate(10, 0)).toBe(true);
+  // No estimate → never a warning.
+  expect(isOverEstimate(999, undefined)).toBe(false);
 });

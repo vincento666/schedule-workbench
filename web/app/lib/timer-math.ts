@@ -133,24 +133,44 @@ export function normalizeActualMinutes(value: string | number | undefined): numb
 }
 
 /**
+ * Over-estimate (006.3): strictly more actual than estimated minutes. No
+ * estimate → never a warning. Used by the inspector line and the table 实际
+ * cell, the only two warning surfaces.
+ */
+export function isOverEstimate(actual: number, estimated: number | undefined): boolean {
+  return estimated !== undefined && actual > estimated;
+}
+
+/**
  * Inspector progress line (005.4): 实际 X 分钟 / 计划 Y 分钟 for dated items
  * with actual or planned time; null when neither applies (or the item is
  * undated). While a session runs on the item, the 实际 figure ticks with the
  * wall clock (stored minutes + whole minutes elapsed this session).
+ *
+ * 006.3: `estimatedMinutes` rides along when set; the inspector then renders
+ * 实际 X 分钟 / 预估 Y 分钟 instead (estimate shown when set, planned
+ * otherwise). An estimate alone (no planned time, zero actual) still shows
+ * the line.
  */
 export function inspectorProgress(
   node: FixtureNode,
   activeTimer: ActiveTimer | null,
   now: number,
-): { actual: number; planned: number } | null {
+): { actual: number; planned: number; estimatedMinutes?: number } | null {
   if (!node.date) return null;
   let actual = normalizeActualMinutes(node.actualMinutes);
   if (activeTimer && activeTimer.itemId === node.id) {
     actual += Math.floor(elapsedSeconds(activeTimer, now) / 60);
   }
   const timed = plannedMinutes(node);
-  if (timed === null && actual === 0) return null;
-  return { actual, planned: timed ?? DATE_LEVEL_PLANNED_MINUTES };
+  if (timed === null && actual === 0 && node.estimatedMinutes === undefined) return null;
+  return {
+    actual,
+    planned: timed ?? DATE_LEVEL_PLANNED_MINUTES,
+    ...(node.estimatedMinutes !== undefined
+      ? { estimatedMinutes: node.estimatedMinutes }
+      : {}),
+  };
 }
 
 /**

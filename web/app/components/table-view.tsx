@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Stage } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { formatDayZh, strings } from "../lib/strings";
+import { isOverEstimate } from "../lib/timer-math";
 import {
   EMPTY_TABLE_FILTERS,
   filterTableRows,
@@ -21,6 +22,7 @@ const COLUMN_ORDER: TableSortColumn[] = [
   "date",
   "time",
   "actual",
+  "estimate",
 ];
 
 const STATUS_VALUES: FixtureNode["status"][] = ["planned", "in_progress", "done"];
@@ -171,6 +173,9 @@ export function TableView({
                 const stage = stageOf(node);
                 const project = projects.find((p) => p.id === node.projectId);
                 const actual = Number(node.actualMinutes ?? 0);
+                // 006.3: over-estimate (actual strictly > estimated) warns in
+                // the 实际 cell — the table's only estimate-warning surface.
+                const overEstimate = isOverEstimate(actual, node.estimatedMinutes);
                 return (
                   <tr
                     key={node.id}
@@ -215,7 +220,16 @@ export function TableView({
                         ? `${node.startsAt}–${node.endsAt}`
                         : dash}
                     </td>
-                    <td className="table-cell-actual">{actual > 0 ? String(actual) : dash}</td>
+                    <td
+                      className={
+                        overEstimate ? "table-cell-actual estimate-warning" : "table-cell-actual"
+                      }
+                    >
+                      {actual > 0 ? String(actual) : dash}
+                    </td>
+                    <td className="table-cell-estimate">
+                      {node.estimatedMinutes !== undefined ? String(node.estimatedMinutes) : dash}
+                    </td>
                   </tr>
                 );
               })}

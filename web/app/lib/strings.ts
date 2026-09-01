@@ -77,6 +77,12 @@ export const strings = {
     updated: "已更新",
     undo: "已撤销",
     progress: (actual: number, planned: number) => `实际 ${actual} 分钟 / 计划 ${planned} 分钟`,
+    // 006.3: estimate line replaces the planned line when an estimate exists.
+    progressEstimate: (actual: number, estimated: number) =>
+      `实际 ${actual} 分钟 / 预估 ${estimated} 分钟`,
+    estimateLabel: "预估分钟",
+    estimateInvalid: "预估分钟必须是非负整数",
+    fillFromBlock: "按块时长填入",
     titleRequired: "标题不能为空",
     kindNames: {
       milestone: "里程碑",
@@ -237,6 +243,7 @@ export const strings = {
       date: "日期",
       time: "时间",
       actual: "实际分钟",
+      estimate: "预估分钟",
     },
     dash: "—",
     emptyAll: "还没有事项",

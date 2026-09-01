@@ -1804,6 +1804,36 @@ button.month-day-number.month-day-over-capacity {
   font-variant-numeric: tabular-nums;
 }
 
+/* 006.3: 按块时长填入 — quiet inline action under the estimate field. */
+.inspector-fill-block {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.inspector-fill-block:hover {
+  border-color: var(--accent);
+}
+
+/* 006.3 over-estimate warning (actual strictly > estimated), shared by the
+   inspector progress line and the table 实际 cell. Reuses the 005.6 capacity
+   warning mechanism: --stage-red exists in both themes, color-mix with
+   --surface keeps the tint legible in dark and light. */
+.estimate-warning {
+  color: var(--text);
+  background: color-mix(in srgb, var(--stage-red) 30%, var(--surface));
+  border-radius: 6px;
+}
+
+p.estimate-warning {
+  padding: 2px 6px;
+}
+
 /* 005.UAT R2: inspector date field + month-grid popover (方案 D). */
 .date-field {
   position: relative;

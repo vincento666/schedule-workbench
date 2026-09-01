@@ -39,6 +39,7 @@ export async function PUT(
     stageId?: unknown;
     startsAt?: unknown;
     endsAt?: unknown;
+    estimatedMinutes?: unknown;
   } | null;
 
   // Move (projectId/plainDate), title edit, and stage assignment share this
@@ -108,6 +109,23 @@ export async function PUT(
     }
   }
 
+  // 006.3 estimate patch: a non-negative integer sets it, explicit null
+  // clears it (undo restore), absent keeps the existing value.
+  let estimatedMinutes = existing.estimatedMinutes;
+  if (body?.estimatedMinutes !== undefined) {
+    if (body.estimatedMinutes === null) {
+      estimatedMinutes = undefined;
+    } else if (
+      typeof body.estimatedMinutes === "number" &&
+      Number.isInteger(body.estimatedMinutes) &&
+      body.estimatedMinutes >= 0
+    ) {
+      estimatedMinutes = body.estimatedMinutes;
+    } else {
+      return NextResponse.json({ error: "invalid estimatedMinutes" }, { status: 400 });
+    }
+  }
+
   const projectId =
     typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
   // plainDate: string sets, explicit null clears (unschedule to inbox),
@@ -138,6 +156,12 @@ export async function PUT(
       // Preserve fields this route does not edit so moves/edits never strip them.
       ...(stageId ? { stageId } : {}),
       ...(startsAt && endsAt ? { startsAt, endsAt } : {}),
+      // Minutes fields are write-separate (timer credit / inspector estimate):
+      // absent from a patch ⇒ carry the existing values forward.
+      ...(existing.actualMinutes !== undefined
+        ? { actualMinutes: existing.actualMinutes }
+        : {}),
+      ...(estimatedMinutes !== undefined ? { estimatedMinutes } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).

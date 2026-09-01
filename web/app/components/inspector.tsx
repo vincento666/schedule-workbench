@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
-import { blockEnded, inspectorProgress } from "../lib/timer-math";
+import { blockEnded, inspectorProgress, isOverEstimate, timeToMinutes } from "../lib/timer-math";
 import { DateField } from "./date-field";
 import { TimeRangeTrack } from "./time-range-track";
 
@@ -14,6 +14,8 @@ export interface NodeEditPatch {
   plainDate?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
+  // 006.3: number sets the estimate; null clears it (undo restore path).
+  estimatedMinutes?: number | null;
 }
 
 export function Inspector({
@@ -46,6 +48,7 @@ export function Inspector({
 }) {
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
   const [error, setError] = useState<string | null>(null);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState<TimerMode>("countdown");
   // 005 UAT R1-2: an already-ended block cannot run countdown/pomodoro —
   // the 开始 button disables with a hint; countup (no planned end) stays.
@@ -115,6 +118,27 @@ export function Inspector({
       node.id,
       value ? { plainDate: value } : { plainDate: null, startsAt: null, endsAt: null },
     );
+  }
+
+  // 006.3 estimate field: Enter/blur commit, invalid → role=alert + revert,
+  // Escape reverts — the settings-popover validation pattern. Unlike the
+  // capacity setting, estimate edits ARE item edits: they commit through the
+  // undoable onCommit seam.
+  function commitEstimate(input: HTMLInputElement) {
+    if (!node) return;
+    const raw = input.value.trim();
+    const current = node.estimatedMinutes;
+    if (raw === (current === undefined ? "" : String(current))) {
+      setEstimateError(null);
+      return;
+    }
+    if (!/^\d+$/.test(raw)) {
+      setEstimateError(strings.inspector.estimateInvalid);
+      input.value = current === undefined ? "" : String(current);
+      return;
+    }
+    setEstimateError(null);
+    void onCommit(node.id, { estimatedMinutes: Number(raw) });
   }
 
   return (
@@ -229,15 +253,64 @@ export function Inspector({
               onCommit={commitDate}
             />
           </div>
+          {/* 006.3: 预估分钟 input (undoable edit) + 按块时长填入 for timed
+              blocks only (timeToMinutes handles the 24:00 day boundary). */}
+          <label className="inspector-field">
+            {strings.inspector.estimateLabel}
+            <input
+              // Remount on commit so the field reflects the persisted value.
+              key={node.estimatedMinutes ?? ""}
+              defaultValue={node.estimatedMinutes ?? ""}
+              inputMode="numeric"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") {
+                  e.currentTarget.value =
+                    node.estimatedMinutes === undefined ? "" : String(node.estimatedMinutes);
+                  setEstimateError(null);
+                  e.currentTarget.blur();
+                }
+              }}
+              onBlur={(e) => commitEstimate(e.currentTarget)}
+            />
+          </label>
+          {estimateError ? (
+            <p role="alert" className="popover-error">
+              {estimateError}
+            </p>
+          ) : null}
+          {node.kind === "time_block" && node.startsAt && node.endsAt ? (
+            <button
+              type="button"
+              className="inspector-fill-block"
+              onClick={() => {
+                setEstimateError(null);
+                void onCommit(node.id, {
+                  estimatedMinutes: timeToMinutes(node.endsAt!) - timeToMinutes(node.startsAt!),
+                });
+              }}
+            >
+              {strings.inspector.fillFromBlock}
+            </button>
+          ) : null}
           {/* 005.4: 实际/计划 for dated items with actual or planned time;
-              hidden for date-level items with no actual minutes. */}
+              hidden for date-level items with no actual minutes.
+              006.3: an estimate takes precedence — 实际 X / 预估 Y 分钟, in
+              warning color on over-estimate (actual strictly > estimated). */}
           {(() => {
             const progress = inspectorProgress(node, activeTimer, now);
-            return progress ? (
-              <p className="inspector-progress" data-testid="inspector-progress">
-                {strings.inspector.progress(progress.actual, progress.planned)}
+            if (!progress) return null;
+            const over = isOverEstimate(progress.actual, progress.estimatedMinutes);
+            return (
+              <p
+                className={over ? "inspector-progress estimate-warning" : "inspector-progress"}
+                data-testid="inspector-progress"
+              >
+                {progress.estimatedMinutes !== undefined
+                  ? strings.inspector.progressEstimate(progress.actual, progress.estimatedMinutes)
+                  : strings.inspector.progress(progress.actual, progress.planned)}
               </p>
-            ) : null;
+            );
           })()}
           {node.date ? (
             activeTimer?.itemId === node.id ? (

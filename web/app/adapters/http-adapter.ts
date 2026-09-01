@@ -87,6 +87,7 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
         plainDate?: string | null;
         startsAt?: string | null;
         endsAt?: string | null;
+        estimatedMinutes?: number | null;
       },
     ): Promise<boolean> {
       const res = await fetch(`/api/items/${itemId}`, {
