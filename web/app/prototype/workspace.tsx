@@ -29,6 +29,7 @@ import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
 import { TableView } from "../components/table-view";
+import { TimelineView } from "../components/timeline-view";
 import { InboxRail } from "../components/inbox";
 import { WeekAgenda } from "../components/week-agenda";
 import {
@@ -119,6 +120,27 @@ function resolveWeekGridTarget(pointer: { x: number; y: number } | null): WeekGr
   return null;
 }
 
+/**
+ * 006.2 timeline: the drop target day for a bar drag, resolved by the same
+ * pointer hit-testing rule as the week grid (shared between preview and drop;
+ * never dnd-kit's `over`, which is one-render-stale in onDragMove).
+ */
+function resolveTimelineTarget(pointer: { x: number; y: number } | null): string | null {
+  if (!pointer) return null;
+  for (const col of document.querySelectorAll<HTMLElement>(".timeline-day-col")) {
+    const rect = col.getBoundingClientRect();
+    if (
+      pointer.x >= rect.left &&
+      pointer.x <= rect.right &&
+      pointer.y >= rect.top &&
+      pointer.y <= rect.bottom
+    ) {
+      return col.dataset.date!;
+    }
+  }
+  return null;
+}
+
 function itemToNode(item: ScheduleItem): FixtureNode {
   return {
     id: item.id,
@@ -195,7 +217,7 @@ function swapStageLocal(
 }
 
 type ViewMode = "matrix" | "calendar" | "table";
-type CalendarMode = "month" | "week";
+type CalendarMode = "month" | "week" | "timeline";
 
 function readStoredView(): ViewMode {
   if (typeof window === "undefined") return "matrix";
@@ -205,7 +227,8 @@ function readStoredView(): ViewMode {
 
 function readStoredCalendarMode(): CalendarMode {
   if (typeof window === "undefined") return "month";
-  return window.localStorage.getItem("sw.calendarMode") === "week" ? "week" : "month";
+  const stored = window.localStorage.getItem("sw.calendarMode");
+  return stored === "week" || stored === "timeline" ? stored : "month";
 }
 
 const UNDO_LIMIT = 10;
@@ -795,6 +818,7 @@ export function PrototypeWorkspace() {
     if (
       overId.startsWith("month:") ||
       overId.startsWith("week-allday:") ||
+      overId.startsWith("timeline:") ||
       overId === "inbox"
     ) {
       setDropTarget(null);
@@ -890,8 +914,27 @@ export function PrototypeWorkspace() {
       return;
     }
 
+    // 006.2 timeline bar drag: whole-bar move to another day via the month
+    // day-drag seam (applyMove — undoable "move" entry, project kept, any
+    // time range rides along). The target day resolves by pointer hit-testing
+    // (resolveTimelineTarget), never dnd-kit's `over` — same shared-resolution
+    // rule as the week grid (004.UAT R4 item 3). Only already-dated bars move;
+    // an inbox chip over the timeline is a no-op (no create/schedule here).
+    const timelineDate = resolveTimelineTarget(weekPointerFrom(event));
+    if (timelineDate) {
+      const node = nodesRef.current.find((n) => n.id === activeIdStr);
+      if (!node || !node.date || node.date === timelineDate) return;
+      const result = applyMove(activeIdStr, node.projectId, timelineDate, true);
+      if (result.ok) setSelectedNodeId(activeIdStr);
+      return;
+    }
+
     if (!over) return;
     const overId = String(over.id);
+
+    // A `timeline:` droppable that reached here was not under the pointer —
+    // never parse it as a matrix "projectId:date" cell id.
+    if (overId.startsWith("timeline:")) return;
 
     // Chip onto the week all-day strip: set the date only. Inbox chips get
     // the 已排期 notice; all-day strip chips (dated) move date-only like a
@@ -1658,6 +1701,15 @@ export function PrototypeWorkspace() {
               >
                 {strings.calendarMode.week}
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={calendarMode === "timeline"}
+                className="view-switcher-tab"
+                onClick={() => setCalendarMode("timeline")}
+              >
+                {strings.calendarMode.timeline}
+              </button>
             </div>
             {calendarMode === "month" ? (
               <MonthCalendar
@@ -1667,6 +1719,13 @@ export function PrototypeWorkspace() {
                 capacityMinutes={dailyCapacity}
                 overCapacity={overCapacity}
                 onCreateAt={(date, anchor) => setCreateRequest({ date, anchor })}
+                onSelectNode={selectNode}
+              />
+            ) : calendarMode === "timeline" ? (
+              <TimelineView
+                nodes={nodes}
+                stages={stages}
+                selectedNodeId={selectedNodeId}
                 onSelectNode={selectNode}
               />
             ) : (

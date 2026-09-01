@@ -14,6 +14,7 @@ export const strings = {
     label: "日历模式",
     month: "月",
     week: "周",
+    timeline: "时间线",
   },
   toolbar: {
     undo: "撤销",
@@ -241,6 +242,14 @@ export const strings = {
     emptyAll: "还没有事项",
     emptyAllHint: "在矩阵或收件箱中创建节点后，这里会列出全部事项。",
     emptyFiltered: "没有匹配的事项",
+  },
+  // 006.2 timeline view: week Gantt over the week's dated items.
+  timelineView: {
+    regionLabel: "时间线视图",
+    prevWeek: "上周",
+    nextWeek: "下周",
+    today: "今天",
+    empty: "本周没有已排期的事项",
   },
   stageColors: {
     blue: "蓝",

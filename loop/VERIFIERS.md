@@ -13,12 +13,16 @@ subset green; the slice gate requires all of them.
 | ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
 | ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
 | ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
-| ACTIVE | web production build | `pnpm --filter web run build` |
+| ACTIVE | web production build | `SCHEDULE_WORKBENCH_NEXT_DIST_DIR=.next-gate pnpm --filter web run build` |
 
 The e2e gate is self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e` distDir);
 it must never touch a live dev server on 3210 or `.local-data/default-workspace` — prove zero
-writes when in doubt (004.UAT R3 item 9). The 006.4 axe runner is pinned when that unit
-starts.
+writes when in doubt (004.UAT R3 item 9). The build gate MUST use the `.next-gate` distDir
+whenever the UAT dev server may be live on 3210 (stock build writes `.next` and corrupts the
+dev cache — 004.UAT R4 incident; codified 006.2); restore `web/next-env.d.ts` and
+`web/tsconfig.json` and remove `.next-gate` afterward. A killed playwright run can orphan its
+3211 webServer — check `lsof -i :3211` before/after e2e. The 006.4 axe runner is pinned when
+that unit starts.
 
 Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 

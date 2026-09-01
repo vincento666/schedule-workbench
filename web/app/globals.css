@@ -1332,9 +1332,10 @@ button.month-day-number.month-day-over-capacity {
 
 /* Today's full day column and all-day cell share the header's highlight hue
    (same accent-over-day-bg mix as .month-cell-today; theme variables keep
-   dark/light compatible). */
+   dark/light compatible). 006.2: timeline day cells share the mechanism. */
 .week-day-col.week-day-today,
-.week-allday-cell.week-day-today {
+.week-allday-cell.week-day-today,
+.timeline-day-col.week-day-today {
   background: color-mix(in srgb, var(--accent) 10%, var(--day-bg));
 }
 
@@ -1446,6 +1447,104 @@ button.month-day-number.month-day-over-capacity {
 /* The "+" is a create affordance; during a drag the drop preview replaces it. */
 .dnd-dragging .week-plus {
   display: none;
+}
+
+/* Timeline view (006.2): week Gantt — rows of dated items over Mon–Sun day
+   cells. Bars reuse the chip color language (.node-* / stage-chip vars). */
+.timeline-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.timeline-header-row {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+.timeline-body {
+  flex: 1;
+  overflow-y: auto;
+  max-height: calc(100vh - 260px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+.timeline-row-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+
+.timeline-day-col {
+  position: relative;
+  height: 30px;
+  background: var(--day-bg);
+  border-radius: 6px;
+}
+
+.timeline-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  /* Proportional bars get narrow: clear .node's 44px floors and keep the
+     padding+border floor (border-box) below a typical 2/24-day width. */
+  min-width: 4px;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+}
+
+.timeline-bar .node-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-bar-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.timeline-col-over {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.timeline-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 /* Inbox rail (004.6) */
