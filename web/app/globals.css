@@ -788,6 +788,149 @@ body {
   border-radius: 12px;
 }
 
+/* Table view (006.1): read-only grid with a search/filter bar. */
+.table-view {
+  grid-column: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.table-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-search {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  min-width: 180px;
+}
+
+.table-filter-group {
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.table-chip {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.table-chip[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text);
+}
+
+.table-scroll {
+  flex: 1;
+  overflow: auto;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.table-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table-grid th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  padding: 0;
+}
+
+.table-sort {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.table-grid th[aria-sort] .table-sort {
+  color: var(--text);
+}
+
+.table-grid td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--cell-border);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.table-grid tbody tr {
+  cursor: pointer;
+}
+
+.table-grid tbody tr:hover {
+  background: var(--day-bg);
+}
+
+.table-grid tbody tr.table-row-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.table-cell-title {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-stage-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.table-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: 12px;
+  color: var(--text-muted);
+}
+
+.table-empty h2 {
+  margin: 0;
+  color: var(--text);
+}
+
+.table-empty p {
+  margin: 0;
+}
+
 /* Stage manager (004.3) */
 .stage-list {
   list-style: none;

@@ -28,6 +28,7 @@ import { RolloverDialog, type RolloverAction } from "../components/rollover-dial
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
+import { TableView } from "../components/table-view";
 import { InboxRail } from "../components/inbox";
 import { WeekAgenda } from "../components/week-agenda";
 import {
@@ -193,12 +194,13 @@ function swapStageLocal(
   return next;
 }
 
-type ViewMode = "matrix" | "calendar";
+type ViewMode = "matrix" | "calendar" | "table";
 type CalendarMode = "month" | "week";
 
 function readStoredView(): ViewMode {
   if (typeof window === "undefined") return "matrix";
-  return window.localStorage.getItem("sw.view") === "calendar" ? "calendar" : "matrix";
+  const stored = window.localStorage.getItem("sw.view");
+  return stored === "calendar" || stored === "table" ? stored : "matrix";
 }
 
 function readStoredCalendarMode(): CalendarMode {
@@ -1494,6 +1496,15 @@ export function PrototypeWorkspace() {
             >
               {strings.viewSwitcher.calendar}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "table"}
+              className="view-switcher-tab"
+              onClick={() => setView("table")}
+            >
+              {strings.viewSwitcher.table}
+            </button>
           </div>
           {activeTimer ? (
             <TimerBar
@@ -1614,7 +1625,15 @@ export function PrototypeWorkspace() {
             }
             onSelectNode={selectNode}
           />
-          {view === "calendar" ? (
+          {view === "table" ? (
+          <TableView
+            nodes={nodes}
+            projects={projectViews}
+            stages={stages}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={selectNode}
+          />
+          ) : view === "calendar" ? (
           <section className="calendar-view">
             <div
               role="tablist"

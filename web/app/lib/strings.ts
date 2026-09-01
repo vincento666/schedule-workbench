@@ -8,6 +8,7 @@ export const strings = {
     label: "视图切换",
     matrix: "矩阵",
     calendar: "日历",
+    table: "表格",
   },
   calendarMode: {
     label: "日历模式",
@@ -214,6 +215,32 @@ export const strings = {
   capacityWarning: {
     tooltip: (scheduled: number, capacity: number) =>
       `已排 ${scheduled} 分钟 / 容量 ${capacity} 分钟`,
+  },
+  // 006.1 table view: read-only grid with search/filter/sort chrome.
+  tableView: {
+    regionLabel: "表格视图",
+    searchLabel: "搜索标题",
+    searchPlaceholder: "按标题搜索",
+    filterGroups: {
+      status: "状态",
+      stage: "阶段",
+      kind: "类型",
+      project: "项目",
+    },
+    columns: {
+      status: "状态",
+      title: "标题",
+      kind: "类型",
+      stage: "阶段",
+      project: "项目",
+      date: "日期",
+      time: "时间",
+      actual: "实际分钟",
+    },
+    dash: "—",
+    emptyAll: "还没有事项",
+    emptyAllHint: "在矩阵或收件箱中创建节点后，这里会列出全部事项。",
+    emptyFiltered: "没有匹配的事项",
   },
   stageColors: {
     blue: "蓝",
