@@ -2,34 +2,33 @@
 
 ## Current Checkpoint
 
-- Objective/contract: Slice 3 (005 execution layer) under `specs/005-execution-layer/spec.md`
-  (accepted 2026-08-28) — **complete**. Human UAT PASS 2026-08-31 after 3 correction rounds;
-  Goal Gate: GOAL_SATISFIED.
-- Delivered: focus timer (countdown/countup/pomodoro) with toolbar bar + animated progress
-  strip, single-timer transfer, pause/resume by wall clock, soft overtime beep
-  (zero-crossing only, restore-silent), reload resilience via canonical activeTimer;
-  countdown/pomodoro respect current time (remaining = endsAt − max(now, startsAt); ended
-  blocks refuse with hint); actualMinutes accumulation; inspector 实际/计划 + week live
-  line; on-open rollover disposition dialog (4 undoable dispositions + snooze, styled rows);
-  dailyCapacityMinutes settings + week/month over-threshold tint; custom date/time pickers
-  (方案 D: APG-compliant month-grid DateField + 00:00–24:00 TimeRangeTrack) in inspector AND
-  create popover; zh-CN throughout.
-- Reviewer fan-out (3 lenses) → 7-item repair batch (005.7-repair @ 1aa30bb, incl. H1
-  deleted-timer-item 500 wedge) → incremental PASS. UAT rounds: R1 (progress bar, countdown
-  respects now, rollover styling @ 5f393ce), R2 (方案 D pickers @ c5e305f; prototype
-  variants captured on throwaway branch `prototype/picker-lab-005` @ 398fa76), R3 (create
-  popover migration @ d1466d0). Research note: loop/repowiki/content/
-  research-pomodoro-and-date-controls-2026-08.md (@ f7413a4).
-- Final gates: root vitest 107/107, typecheck ×3, playwright 195/195, build exit 0.
-- Committed on main through `d1466d0` (+ close-out commit pending). Nothing pushed.
-- Deferred to next-slice candidates: pomodoro 120s CI margin, rollover 150ms settle hole,
-  real-clock flake windows, week-agenda liveLineText whole-block semantics, workspace.tsx
-  1875-line hook extraction, 480 default triplication, stop-route service-layer bypass,
-  cross-file credit non-transactional, axe scans on new chrome, ended-block e2e 00:00–00:45
-  skip window; plus 004 carry-overs (week drag keyboard path, all-day reorder, month
-  in-cell same-slot rows, overlap hover-expand, optimistic failure notice).
-- Next: Product Re-entry Review — candidates: table view, search/filter, timeline range
-  bars (frozen out of 004), deferred observations above. No new contract without human
-  selection.
+- Objective/contract: Slice 4 (006 table/timeline/estimates) under
+  `specs/006-table-timeline-estimates/spec.md` (accepted 2026-09-01 after 2 grill-me rounds,
+  Q1–Q12 + pins). State: **WAITING_HUMAN_UAT** — all units delivered, Reviewer fan-out done
+  (3 lenses PASS-WITH-NOTES), 5-item repair batch landed incl. one BLOCKER fix (R3 e2e race).
+- Delivered: table view (third top-level, sort/search/filter chips, inbox-last, row-select →
+  inspector, localStorage); timeline week-Gantt (third calendar sub-toggle, Mon–Sun,
+  proportional timed bars, cross-day whole-bar drag undoable, pointer hit-test per dnd-kit
+  lesson); estimatedMinutes (core schema, inspector input + 按块时长填入 + clear path,
+  over-estimate warning in inspector + table, table column); ride-alongs: workspace.tsx hook
+  extraction (use-focus-timer/use-rollover), 480 single-sourced in core + consistency pin,
+  stop route via getActiveTimer, e2e hardening (budgets/midnight guards/held-response gate),
+  month same-slot rows, week overlap hover-expand, shared optimistic-failure notice
+  (6 rollback points), axe suite with real a11y fixes (grid semantics, contrast, resize
+  handle) and 2 enumerated KNOWN_ISSUES.
+- Repair batch also fixed a pre-existing data-loss bug: PUT /api/items/[id] had been
+  stripping actualMinutes on any edit since 005.2 (now carried forward + regression-pinned).
+- Process incident (remediated): a Builder killed the live 3210 UAT server mistaking it for
+  a 3211 orphan; clean restart performed. VERIFIERS.md now codifies the .next-gate build
+  distDir + port-verify-before-kill discipline.
+- Final gates: root vitest 145/145, typecheck ×3, playwright 233/233, .next-gate build exit 0.
+- Committed on main through `def69ed` (+ review-repair commit pending). Nothing pushed.
+- Deferred close-out candidates: undo-delete minutes restore (data loss, small), timeline
+  weekStart threading (small), matrix .node-selected nested-interactive (medium),
+  .month-cell-out contrast (small), chip classNames consolidation (small), undo()/
+  handleDragEnd extraction (medium), month lead/trail aria-label month bug (small),
+  unexplained one-off inspector-chunk flake (suite health).
+- Next: human UAT per `specs/006-table-timeline-estimates/uat.md` (port 3210); findings →
+  bounded correction rounds; PASS → Goal Gate + Compound Gate + Product Re-entry.
 
 Replace this checkpoint rather than appending a progress log.

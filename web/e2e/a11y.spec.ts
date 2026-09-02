@@ -1,6 +1,8 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // 006.4b axe scans for the slice-6 chrome: table view, timeline view, week
 // overlap lanes, the pickers (DateField popover + TimeRangeTrack), the
@@ -8,7 +10,41 @@ import { seedFixtures } from "./fixtures";
 // minor/moderate violations are logged for the handoff report. The
 // known-issues filter below is an explicit enumeration (rule id + scope) —
 // never a blanket disable.
-const KNOWN_ISSUES: { id: string; scope: string }[] = [];
+const KNOWN_ISSUES: { id: string; scope: string }[] = [
+  // 006-review R4: the failure-notice scan runs with a matrix chip selected
+  // (the title edit that fails), and the selected chip nests a pointer-only
+  // delete button inside the draggable role=button node (002 chrome — the
+  // restructure is a deferred close-out candidate, not part of this batch).
+  { id: "nested-interactive", scope: "failure-notice" },
+  // 006-review R4: the month grid's out-of-month cells render at
+  // .month-cell-out opacity 0.45, muting the day number below 4.5:1. The
+  // opacity fix is an explicitly deferred close-out candidate — remove this
+  // entry when it lands.
+  { id: "color-contrast", scope: "month" },
+];
+
+// Same fail-fast root resolution as estimates.spec.ts: the harness always
+// runs with its own throwaway data root.
+function workspaceRoot(): string {
+  const root = process.env.SCHEDULE_WORKBENCH_ROOT;
+  if (!root) {
+    throw new Error(
+      "e2e must run with SCHEDULE_WORKBENCH_ROOT set — never fall back to default-workspace",
+    );
+  }
+  return root;
+}
+
+/** Write minutes fields directly into the canonical item record (test seeding). */
+async function patchItemFile(
+  itemId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  const path = resolve(workspaceRoot(), "items", `${itemId}.json`);
+  const item = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  Object.assign(item, patch);
+  await writeFile(path, `${JSON.stringify(item, null, 2)}\n`);
+}
 
 /** Browser-local calendar day (never toISOString — that is UTC). */
 function localISODate(d: Date): string {
@@ -86,11 +122,19 @@ test("006.4b a11y: table view has no critical/serious violations", async ({ page
     .getByRole("tablist", { name: "视图切换" })
     .getByRole("tab", { name: "表格" })
     .click();
-  await expect(page.getByRole("region", { name: "表格视图" })).toBeVisible();
+  const region = page.getByRole("region", { name: "表格视图" });
+  await expect(region).toBeVisible();
+  // Non-empty-content guard (006-review R4): the scan must not pass on an
+  // empty render.
+  await expect(region.getByTestId("table-row")).not.toHaveCount(0);
   expect(await scan(page, "table")).toEqual([]);
 });
 
 test("006.4b a11y: timeline view has no critical/serious violations", async ({ page }) => {
+  // The fixture block lands on the real local "today"; near midnight the
+  // visible week can flip under the render (Sun→Mon) and the scan would pass
+  // vacuously on an empty week — skip that window (fixtures.ts helper).
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   await apiCreateNode(page, {
     title: "时间线条",
@@ -108,7 +152,10 @@ test("006.4b a11y: timeline view has no critical/serious violations", async ({ p
     .getByRole("tablist", { name: "日历模式" })
     .getByRole("tab", { name: "时间线", exact: true })
     .click();
-  await expect(page.getByRole("region", { name: "时间线视图" })).toBeVisible();
+  const region = page.getByRole("region", { name: "时间线视图" });
+  await expect(region).toBeVisible();
+  // Non-empty-content guard: at least the fixture bar is visible.
+  await expect(region.getByTestId("timeline-bar")).not.toHaveCount(0);
   expect(await scan(page, "timeline")).toEqual([]);
 });
 
@@ -193,4 +240,137 @@ test("006.4b a11y: active timer bar has no critical/serious violations", async (
   expect(await scan(page, "timer-bar")).toEqual([]);
   await bar.getByRole("button", { name: "停止" }).click();
   await expect(bar).toHaveCount(0);
+});
+
+// --- 006-review R4(c): additional slice-6 surface scans --------------------
+
+test("006.4b a11y: month view (non-empty) has no critical/serious violations", async ({
+  page,
+}) => {
+  // The month view anchors on the real local clock — seed into it, and skip
+  // the near-midnight window where a month boundary could flip under us.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "月历任务", kind: "task", plainDate: todayLocal() });
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  // Month is the default calendar mode.
+  const region = page.getByRole("region", { name: "月日历" });
+  await expect(region).toBeVisible();
+  await expect(
+    region.getByTestId("schedule-node").filter({ hasText: "月历任务" }),
+  ).toHaveCount(1);
+  expect(await scan(page, "month")).toEqual([]);
+});
+
+test("006.4b a11y: week view with an active timer block has no critical/serious violations", async ({
+  page,
+}) => {
+  // Same real-clock week anchoring as the timeline scan — skip the flip window.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "计时块",
+    kind: "time_block",
+    plainDate: todayLocal(),
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  await page
+    .getByRole("tablist", { name: "日历模式" })
+    .getByRole("tab", { name: "周" })
+    .click();
+  const region = page.getByRole("region", { name: "周议程" });
+  await expect(region).toBeVisible();
+
+  // Select the block and start a countup session on it (progress-display.spec
+  // pattern): the block then renders .week-block-live in its real color.
+  await region.getByTestId("week-block").filter({ hasText: "计时块" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  await inspector.getByLabel("专注模式").selectOption("countup");
+  await inspector.getByRole("button", { name: "开始", exact: true }).click();
+  const bar = page.getByTestId("timer-bar");
+  await expect(bar).toBeVisible();
+  await expect(region.getByTestId("week-block-live")).toHaveCount(1);
+
+  expect(await scan(page, "week-live")).toEqual([]);
+  await bar.getByRole("button", { name: "停止" }).click();
+  await expect(bar).toHaveCount(0);
+});
+
+test("006.4b a11y: table view with an over-estimate warning row has no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Over-estimate: actual 45 > estimated 25 → the 实际 cell warns.
+  await patchItemFile("n2", { estimatedMinutes: 25, actualMinutes: 45 });
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "表格" })
+    .click();
+  const region = page.getByRole("region", { name: "表格视图" });
+  await expect(region).toBeVisible();
+  // The warning color is actually rendered before scanning.
+  await expect(
+    region
+      .getByTestId("table-row")
+      .filter({ hasText: "Build matrix" })
+      .locator(".table-cell-actual"),
+  ).toHaveClass(/estimate-warning/);
+  expect(await scan(page, "table-over-estimate")).toEqual([]);
+});
+
+test("006.4b a11y: failure-notice toast has no critical/serious violations", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page.getByTestId("schedule-node").filter({ hasText: "Design review" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  const titleInput = inspector.getByLabel("标题");
+
+  // Hold-and-fail every PUT /api/items/* (inspector-edit.spec.ts:435 pattern):
+  // holding makes the optimistic state observable, releasing makes the
+  // post-failure notice deterministic.
+  let putArrived: (() => void) | null = null;
+  const arrivedAtGate = new Promise<void>((resolve) => (putArrived = resolve));
+  let releasePut: (() => void) | null = null;
+  await page.route("**/api/items/*", async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.continue();
+    }
+    putArrived?.();
+    await new Promise<void>((resolve) => (releasePut = resolve));
+    return route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "boom" }),
+    });
+  });
+
+  const failedPut = page.waitForResponse(
+    (res) =>
+      res.request().method() === "PUT" &&
+      res.url().includes("/api/items/") &&
+      res.status() === 500,
+  );
+  await titleInput.fill("设计评审 v2");
+  await titleInput.press("Enter");
+  await arrivedAtGate;
+  releasePut!();
+  await failedPut;
+
+  // Scan while the role=status failure notice is present (it auto-dismisses
+  // after 2500ms, so scan immediately).
+  const notice = page.getByRole("status").filter({ hasText: "保存失败" });
+  await expect(notice).toBeVisible();
+  expect(await scan(page, "failure-notice")).toEqual([]);
+  await page.unroute("**/api/items/*");
 });

@@ -124,12 +124,19 @@ export function Inspector({
   // Escape reverts — the settings-popover validation pattern. Unlike the
   // capacity setting, estimate edits ARE item edits: they commit through the
   // undoable onCommit seam.
+  // 006-review R3: empty input is not invalid — it commits a null-clear (the
+  // route null-clears; the undo seam restores the previous value).
   function commitEstimate(input: HTMLInputElement) {
     if (!node) return;
     const raw = input.value.trim();
     const current = node.estimatedMinutes;
     if (raw === (current === undefined ? "" : String(current))) {
       setEstimateError(null);
+      return;
+    }
+    if (raw === "") {
+      setEstimateError(null);
+      void onCommit(node.id, { estimatedMinutes: null });
       return;
     }
     if (!/^\d+$/.test(raw)) {

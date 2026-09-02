@@ -64,7 +64,7 @@ export interface BarFraction {
 }
 
 /** Wall-clock HH:mm → minutes since 00:00 ("24:00" → 1440, a valid endsAt). */
-function timeToMinutes(time: string): number {
+export function timeToMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }

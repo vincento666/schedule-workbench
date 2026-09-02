@@ -1,5 +1,14 @@
 import type { FixtureNode } from "../fixtures.js";
 
+/**
+ * 006.4b month view: same-slot row grouping (pure logic, unit-tested in
+ * tests/web/month-slots.test.ts).
+ *
+ * This module is imported by the root vitest suite (NodeNext resolution) and
+ * by the Next app (bundler resolution): like table-view.ts/timer-math.ts it
+ * must stay free of runtime relative imports (type-only is fine).
+ */
+
 /** Timed blocks first (sorted by startsAt), then date-level nodes in arrival order. */
 export function sortMonthNodes(nodes: FixtureNode[]): FixtureNode[] {
   return [...nodes].sort((a, b) => {

@@ -2,15 +2,18 @@ import { expect, test } from "vitest";
 
 import { timeToMinutes as agendaTimeToMinutes } from "../../web/app/components/week-agenda-layout.js";
 import { timeToMinutes as capacityTimeToMinutes } from "../../web/app/lib/capacity.js";
+import { timeToMinutes as timelineTimeToMinutes } from "../../web/app/lib/timeline-layout.js";
 import { timeToMinutes as timerMathTimeToMinutes } from "../../web/app/lib/timer-math.js";
 
-// 005.7 repair (maintainability M1): timeToMinutes is triplicated because the
+// 005.7 repair (maintainability M1): timeToMinutes is duplicated because the
 // lib modules must stay free of runtime relative imports. This guard pins all
-// three copies to the same values so they cannot drift silently.
+// four copies (006-review R2 added the timeline-layout copy) to the same
+// values so they cannot drift silently.
 const copies = [
   ["week-agenda-layout", agendaTimeToMinutes],
   ["timer-math", timerMathTimeToMinutes],
   ["capacity", capacityTimeToMinutes],
+  ["timeline-layout", timelineTimeToMinutes],
 ] as const;
 
 const cases = [

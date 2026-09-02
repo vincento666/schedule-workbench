@@ -1404,7 +1404,12 @@ button.month-day-number.month-day-over-capacity {
 .week-block-live {
   font-size: 10px;
   font-weight: 600;
-  color: var(--accent);
+  /* 006-review R4: --accent fails 4.5:1 on the block tints (≈1.9:1 on
+     --node-time-block); the review-pinned --accent-text still falls short
+     (≈3.8:1 — it was calibrated for plain light surfaces, not pastel tints,
+     and stage chips vary). Full --text is the 006.4b .week-block-time
+     precedent: compliant on every block tint in both themes. */
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 

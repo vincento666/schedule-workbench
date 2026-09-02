@@ -28,6 +28,7 @@ async function patchItemFile(
 
 interface StateItem {
   id: string;
+  actualMinutes?: number;
   estimatedMinutes?: number;
 }
 
@@ -35,6 +36,21 @@ async function stateEstimatedMinutes(page: Page, itemId: string): Promise<number
   const res = await page.request.get("/api/state");
   const body = (await res.json()) as { items: StateItem[] };
   return body.items.find((i) => i.id === itemId)?.estimatedMinutes;
+}
+
+/**
+ * The inspector commit seam is optimistic: the UI reflects the edit before the
+ * PUT lands. Register this BEFORE the action that commits, and await it before
+ * any canonical /api/state read — the bare read races the async write
+ * (006-review checker flake: expected undefined, got 45).
+ */
+function waitForItemPut(page: Page, itemId: string) {
+  return page.waitForResponse(
+    (res) =>
+      res.request().method() === "PUT" &&
+      res.url().includes(`/api/items/${itemId}`) &&
+      res.ok(),
+  );
 }
 
 async function selectNode(page: Page, title: string) {
@@ -56,9 +72,12 @@ test("006.3 estimates: inspector 预估分钟 input commits, persists via /api/s
   const input = inspector.getByLabel("预估分钟");
   await expect(input).toHaveValue("");
 
+  const setPut = waitForItemPut(page, "n2");
   await input.fill("45");
   await input.press("Enter");
   await expect(input).toHaveValue("45");
+  // Optimistic commit: wait for the PUT before the canonical read.
+  await setPut;
   expect(await stateEstimatedMinutes(page, "n2")).toBe(45);
 
   await page.reload();
@@ -123,9 +142,90 @@ test("006.3 estimates: 按块时长填入 fills block minutes; hidden for date-l
 
   await selectNode(page, "Focus block");
   await expect(fillButton).toBeVisible();
+  // The fill commits optimistically — wait for the PUT before the canonical read.
+  const fillPut = waitForItemPut(page, "n4");
   await fillButton.click();
   await expect(inspector.getByLabel("预估分钟")).toHaveValue("90");
+  await fillPut;
   expect(await stateEstimatedMinutes(page, "n4")).toBe(90);
+});
+
+test("006-review R3: empty estimate input clears the estimate (persists via /api/state; undo restores)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+
+  const inspector = inspectorOf(page);
+  await selectNode(page, "Build matrix");
+  const input = inspector.getByLabel("预估分钟");
+
+  // Set an estimate first. Every canonical read below awaits the commit's PUT
+  // (registered before the action) — the commit seam is optimistic, so a bare
+  // /api/state read races the write.
+  const setPut = waitForItemPut(page, "n2");
+  await input.fill("45");
+  await input.press("Enter");
+  await expect(input).toHaveValue("45");
+  await setPut;
+  expect(await stateEstimatedMinutes(page, "n2")).toBe(45);
+
+  // Clearing the field commits a null-clear — no role=alert, value stays empty.
+  const clearPut = waitForItemPut(page, "n2");
+  await input.fill("");
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  await expect(inspector.getByRole("alert")).toHaveCount(0);
+  await clearPut;
+  expect(await stateEstimatedMinutes(page, "n2")).toBeUndefined();
+
+  // The clear is a node edit: undo restores the estimate (Enter blurred the
+  // field, so the global undo shortcut applies). Undo writes via the same seam.
+  const undoPut = waitForItemPut(page, "n2");
+  await page.keyboard.press("Control+z");
+  await expect(inspector.getByLabel("预估分钟")).toHaveValue("45");
+  await undoPut;
+  expect(await stateEstimatedMinutes(page, "n2")).toBe(45);
+
+  // Clear once more, then prove it canonically: /api/state after a reload.
+  const clearAgainPut = waitForItemPut(page, "n2");
+  await inspector.getByLabel("预估分钟").fill("");
+  await inspector.getByLabel("预估分钟").press("Enter");
+  await clearAgainPut;
+  expect(await stateEstimatedMinutes(page, "n2")).toBeUndefined();
+  await page.reload();
+  await selectNode(page, "Build matrix");
+  await expect(inspectorOf(page).getByLabel("预估分钟")).toHaveValue("");
+  expect(await stateEstimatedMinutes(page, "n2")).toBeUndefined();
+});
+
+test("006-review R1: an unrelated title edit preserves actualMinutes (PUT carry-forward)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Seed actualMinutes straight into the canonical item record (the patch
+  // helper pattern); the inspector title edit below must not strip it.
+  await patchItemFile("n2", { actualMinutes: 45 });
+  await page.goto("/prototype");
+
+  const inspector = inspectorOf(page);
+  await selectNode(page, "Build matrix");
+  const titleInput = inspector.getByLabel("标题");
+  await expect(titleInput).toHaveValue("Build matrix");
+
+  // Edit an UNRELATED field (title); wait for the PUT so the write lands
+  // before the canonical assertions (the UI update is optimistic).
+  const titlePut = waitForItemPut(page, "n2");
+  await titleInput.fill("Build matrix v2");
+  await titleInput.press("Enter");
+  await titlePut;
+
+  await page.reload();
+  const res = await page.request.get("/api/state");
+  const body = (await res.json()) as { items: (StateItem & { title: string })[] };
+  const item = body.items.find((i) => i.id === "n2");
+  expect(item?.title).toBe("Build matrix v2");
+  expect(item?.actualMinutes).toBe(45);
 });
 
 test("006.3 estimates: an estimate edit is undoable (Ctrl+Z)", async ({ page }) => {
@@ -135,14 +235,20 @@ test("006.3 estimates: an estimate edit is undoable (Ctrl+Z)", async ({ page }) 
   const inspector = inspectorOf(page);
   await selectNode(page, "Build matrix");
   const input = inspector.getByLabel("预估分钟");
+  // Optimistic commit seam: register the PUT wait before each action and
+  // await it before each canonical read (same-class flake fix, 006-review).
+  const setPut = waitForItemPut(page, "n2");
   await input.fill("45");
   await input.press("Enter");
   await expect(input).toHaveValue("45");
+  await setPut;
   expect(await stateEstimatedMinutes(page, "n2")).toBe(45);
 
   // Enter blurred the field, so the global undo shortcut applies.
+  const undoPut = waitForItemPut(page, "n2");
   await page.keyboard.press("Control+z");
   await expect(inspector.getByLabel("预估分钟")).toHaveValue("");
+  await undoPut;
   expect(await stateEstimatedMinutes(page, "n2")).toBeUndefined();
 });
 

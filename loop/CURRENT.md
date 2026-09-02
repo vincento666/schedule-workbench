@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/006-table-timeline-estimates/spec.md
 contract_anchor: Accepted Scope
-current_unit: 006.1
-state: EXECUTING
+current_unit: 006.review-repair
+state: WAITING_HUMAN_UAT
 verifier: loop/VERIFIERS.md
 verifier_anchor: 006-table-timeline-estimates
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -32,9 +32,10 @@ global search, no estimate auto-derivation or pomo-count estimates, no timeline
 create/resize, no week keyboard drag, no all-day reorder, no timer-core/rollover/capacity
 semantics changes, no mobile/AI/sync/deploy/push.
 evidence_location: specs/006-table-timeline-estimates/tasks.md
-next: Start 006.1 per the spec RED/TDD plan (table view: switch + columns + sort +
-search + filter chips + row-select + inbox inclusion + persistence). Record evidence in
-specs/006-table-timeline-estimates/tasks.md.
+next: Human UAT of Slice 006 per specs/006-table-timeline-estimates/uat.md legs against the
+dev server on port 3210 (`.local-data/default-workspace`). Findings enter bounded correction
+rounds (Builder TDD + independent Checker, evidence in tasks.md); PASS flips uat.md status and
+moves to Goal Gate + Compound Gate.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.
