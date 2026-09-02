@@ -16,6 +16,7 @@ import {
 import {
   activeTimerSchema,
   aiWritePolicySchema,
+  DEFAULT_DAILY_CAPACITY_MINUTES,
   workspaceSchema,
   type ActiveTimer,
   type TimerMode,
@@ -425,10 +426,21 @@ export async function stopTimer(root: string, now: Date): Promise<Workspace> {
   return writeWorkspaceFile(root, rest, now);
 }
 
+/**
+ * Read-only view of the active session (006.4a): null when none. Exists so
+ * the stop route can read the session through the service surface (to echo
+ * the credited item) instead of hand-parsing workspace.json; validation and
+ * error behavior are exactly readWorkspaceFile's.
+ */
+export async function getActiveTimer(root: string): Promise<ActiveTimer | null> {
+  const workspace = await readWorkspaceFile(root);
+  return workspace.activeTimer ?? null;
+}
+
 export async function getDailyCapacityMinutes(root: string): Promise<number> {
   const workspace = await readWorkspaceFile(root);
   // Service-layer default for legacy workspaces without the optional field.
-  return workspace.dailyCapacityMinutes ?? 480;
+  return workspace.dailyCapacityMinutes ?? DEFAULT_DAILY_CAPACITY_MINUTES;
 }
 
 // Mirrors setAiWritePolicy: writeWorkspaceFile re-parses with workspaceSchema,

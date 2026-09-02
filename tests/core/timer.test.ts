@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import {
   deleteItem,
   ensureWorkspaceDirectories,
+  getActiveTimer,
   getItem,
   pauseTimer,
   putItem,
@@ -296,4 +297,32 @@ test("stopTimer with now before startedAt credits zero minutes", async () => {
   expect(credited?.actualMinutes).toBe(0);
   expect(credited?.version).toBe(item.version + 1);
   expect(credited?.updatedAt).toBe(skewedStop.toISOString());
+});
+
+// 006.4a: read-only session view backing the stop route — null without a
+// session, the live timer with one, and the same validation errors as the
+// mutation path (the route's error shapes depend on that parity).
+test("getActiveTimer returns null without a session and the timer with one", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-timer-"));
+  await initWorkspace(root);
+  await putHumanItem(root, { id: "item-a", title: "Focus block", kind: "task" });
+
+  expect(await getActiveTimer(root)).toBeNull();
+
+  await startTimer(root, "item-a", "countup", T0);
+  expect(await getActiveTimer(root)).toEqual({
+    itemId: "item-a",
+    mode: "countup",
+    startedAt: T0.toISOString(),
+    elapsedBeforePauseSeconds: 0,
+    paused: false,
+  });
+});
+
+test("getActiveTimer rejects a corrupt workspace.json like the mutation path", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sw-core-timer-"));
+  await initWorkspace(root);
+  await writeJsonAtomic(join(root, "workspace.json"), { bogus: true });
+
+  await expect(getActiveTimer(root)).rejects.toThrow();
 });

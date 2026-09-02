@@ -32,6 +32,16 @@ export const activeTimerSchema = z.object({
 export type TimerMode = z.infer<typeof timerModeSchema>;
 export type ActiveTimer = z.infer<typeof activeTimerSchema>;
 
+/**
+ * Service-layer default daily capacity (005.1) for legacy workspaces without
+ * the optional field — the single source of truth for the number. The web
+ * client cannot runtime-import core (dual-import constraint: web lib modules
+ * load under both root vitest NodeNext resolution and the Next bundle), so
+ * web/app/lib/capacity.ts keeps a mirror copy; tests/web/capacity.test.ts
+ * pins the two equal.
+ */
+export const DEFAULT_DAILY_CAPACITY_MINUTES = 480;
+
 export const workspaceSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().min(1),
@@ -40,7 +50,8 @@ export const workspaceSchema = z.object({
   weekStart: z.enum(["monday", "sunday"]),
   aiWritePolicy: aiWritePolicySchema,
   stages: z.array(stageSchema).optional(),
-  // Absent on legacy workspaces; the service layer defaults to 480.
+  // Absent on legacy workspaces; the service layer falls back to
+  // DEFAULT_DAILY_CAPACITY_MINUTES.
   dailyCapacityMinutes: z.number().int().positive().optional(),
   activeTimer: activeTimerSchema.optional(),
   version: z.number().int().positive(),

@@ -11,7 +11,14 @@ export function timeToMinutes(hhmm: string): number {
   return h! * 60 + m!;
 }
 
-/** Client-side fallback when workspace.dailyCapacityMinutes is unset (005.1). */
+/**
+ * Client-side fallback when workspace.dailyCapacityMinutes is unset (005.1).
+ * Mirror of the canonical DEFAULT_DAILY_CAPACITY_MINUTES in
+ * @schedule-workbench/core (domain/workspace.ts): this module is dual-imported
+ * by the root vitest suite (NodeNext resolution) and the Next app (bundler
+ * resolution), so it cannot runtime-import the core package. The consistency
+ * test in tests/web/capacity.test.ts pins the two copies equal.
+ */
 export const DEFAULT_DAILY_CAPACITY_MINUTES = 480;
 
 /**

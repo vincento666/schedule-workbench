@@ -1,10 +1,26 @@
-import type { Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 export async function seedFixtures(page: Page): Promise<void> {
   const response = await page.request.post("/api/seed-fixtures");
   if (!response.ok()) {
     throw new Error(`seed-fixtures failed: ${await response.text()}`);
   }
+}
+
+/**
+ * Real-clock midnight guard (006.4a hardening; conditional-skip precedent:
+ * the focus-timer ended-block test). Tests that derive node dates from the
+ * real local clock and then assert against a client-rendered view break when
+ * local midnight falls between the two steps — skip the last `windowMinutes`
+ * before midnight.
+ */
+export function skipIfNearLocalMidnight(windowMinutes = 10): void {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  test.skip(
+    minutes >= 24 * 60 - windowMinutes,
+    "too close to local midnight for real-clock dates",
+  );
 }
 
 export async function dragTo(

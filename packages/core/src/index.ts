@@ -26,6 +26,7 @@ export {
   pauseTimer,
   resumeTimer,
   stopTimer,
+  getActiveTimer,
   getDailyCapacityMinutes,
   setDailyCapacityMinutes,
 } from "./application/schedule-service.js";

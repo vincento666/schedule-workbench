@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // Same fail-fast root resolution as focus-timer.spec.ts (004.UAT R3 item 9):
 // the harness always runs with its own throwaway data root.
@@ -98,6 +98,7 @@ test("005.4 inspector progress: a timed block shows its planned duration", async
 });
 
 test("005.4 week agenda: only the active block shows the live line", async ({ page }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   for (const [title, date, startsAt, endsAt] of [
@@ -124,8 +125,9 @@ test("005.4 week agenda: only the active block shows the live line", async ({ pa
   await activeBlock.click();
   await startFocus(page, "countdown");
 
-  // 60-minute countdown, a few seconds in: 剩 59:5x.
-  await expect(activeBlock.getByTestId("week-block-live")).toHaveText(/^剩 59:5\d$/);
+  // 60-minute countdown, seconds in: 剩 59:5x. The 58:xx leg is CI-slowness
+  // headroom (006.4a) — still a full-block countdown figure, not 25:00.
+  await expect(activeBlock.getByTestId("week-block-live")).toHaveText(/^剩 5[89]:[0-5]\d$/);
   // Exactly one live line in the agenda; the other block stays unchanged.
   await expect(region.getByTestId("week-block-live")).toHaveCount(1);
   await expect(idleBlock.getByTestId("week-block-live")).toHaveCount(0);

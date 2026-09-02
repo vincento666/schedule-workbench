@@ -332,34 +332,64 @@ test("005.7 rollover: a failed write keeps the row in the dialog", async ({ page
   await page.goto("/prototype");
   await expect(dialog(page)).toBeVisible();
 
-  // Every PUT /api/items/* fails from here on.
-  await page.route("**/api/items/*", (route) => {
-    if (route.request().method() === "PUT") {
-      return route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "boom" }),
-      });
+  // Every PUT /api/items/* is held at the route gate until released, then
+  // fails with 500. Holding the response makes the client's optimistic state
+  // observable and the post-failure revert deterministic — the 006.4a fix for
+  // the old 150ms settle wait, which could assert before the failed write
+  // was processed (and miss a regression that removed the row).
+  let putArrived: (() => void) | null = null;
+  let arrivedAtGate = new Promise<void>((resolve) => (putArrived = resolve));
+  let releasePut: (() => void) | null = null;
+  await page.route("**/api/items/*", async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.continue();
     }
-    return route.continue();
+    putArrived?.();
+    await new Promise<void>((resolve) => (releasePut = resolve));
+    return route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "boom" }),
+    });
   });
 
-  for (const action of ["改期今天", "改期明天", "收回收件箱"] as const) {
+  // Optimistic view while the failed PUT is held: date dispositions show the
+  // new date in the row meta; 收回收件箱 drops the row (undated ⇒ unlisted).
+  const cases = [
+    { action: "改期今天", optimisticMeta: "7月22日" },
+    { action: "改期明天", optimisticMeta: "7月23日" },
+    { action: "收回收件箱", optimisticMeta: null },
+  ] as const;
+  for (const { action, optimisticMeta } of cases) {
     const failedPut = page.waitForResponse(
       (res) =>
         res.request().method() === "PUT" &&
         res.url().includes("/api/items/") &&
         res.status() === 500,
     );
-    await row(page, "失败任务").getByRole("button", { name: action }).click();
+    const r = row(page, "失败任务");
+    await r.getByRole("button", { name: action }).click();
+    await arrivedAtGate;
+    // The optimistic local change is applied while the PUT is held.
+    if (optimisticMeta === null) {
+      await expect(r).toHaveCount(0);
+    } else {
+      await expect(r.locator(".rollover-row-meta")).toContainText(optimisticMeta);
+    }
+    // Releasing the failure is the only way back: the revert re-listing the
+    // row with its original date proves the client processed the failed write.
+    releasePut!();
     await failedPut;
-    // Let React flush the post-write update before asserting the row stayed.
-    await page.waitForTimeout(150);
-    // The write failed → the row must stay and the dialog remains open.
-    await expect(row(page, "失败任务")).toBeVisible();
+    await expect(r).toBeVisible();
+    if (optimisticMeta !== null) {
+      await expect(r.locator(".rollover-row-meta")).toContainText("7月21日");
+    }
     await expect(dialog(page)).toBeVisible();
     // Canonical state unchanged.
     expect((await stateItem(page, "失败任务"))?.plainDate).toBe(YESTERDAY);
+    // Re-arm the gate for the next disposition.
+    arrivedAtGate = new Promise<void>((resolve) => (putArrived = resolve));
+    releasePut = null;
   }
   await page.unroute("**/api/items/*");
 });

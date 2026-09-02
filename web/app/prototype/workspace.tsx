@@ -19,12 +19,13 @@ import type {
   ScheduleItem,
   Stage,
   StageColorToken,
-  TimerMode,
 } from "@schedule-workbench/core";
 import { createHttpScheduleAdapter } from "../adapters/http-adapter";
 import { Inspector, type NodeEditPatch } from "../components/inspector";
 import { TimerBar } from "../components/timer-bar";
-import { RolloverDialog, type RolloverAction } from "../components/rollover-dialog";
+import { RolloverDialog } from "../components/rollover-dialog";
+import { useFocusTimer } from "./use-focus-timer";
+import { useRollover } from "./use-rollover";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
@@ -69,13 +70,6 @@ function generateDays(start: string, end: string): string[] {
     current.setUTCDate(current.getUTCDate() + 1);
   }
   return days;
-}
-
-/** Next ISO day (plain dates — the day math stays UTC, like generateDays). */
-function nextDayIso(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 /**
@@ -279,12 +273,6 @@ export function PrototypeWorkspace() {
   const [createRequest, setCreateRequest] = useState<CreateCellRequest | null>(null);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  // 005.5 rollover: overdue-item ids captured ONCE from the initial /api/state
-  // payload (one dialog per open; later mutations never re-trigger it). `null`
-  // until the first load lands. Dismissal is in-memory only — a reload
-  // re-detects from canonical state.
-  const [rolloverIds, setRolloverIds] = useState<string[] | null>(null);
-  const [rolloverDismissed, setRolloverDismissed] = useState(false);
   const [importAnchor, setImportAnchor] = useState<AnchorRect | null>(null);
   const [stageAnchor, setStageAnchor] = useState<AnchorRect | null>(null);
   const [settingsAnchor, setSettingsAnchor] = useState<AnchorRect | null>(null);
@@ -296,17 +284,24 @@ export function PrototypeWorkspace() {
   const undoRef = useRef(undoStack);
   undoRef.current = undoStack;
 
-  // 005.4: one shared 1s wall-clock tick while a session is active. The timer
-  // bar, the inspector progress line, and the week-agenda live line all derive
-  // their figures from startedAt + this `now`, so a single interval serves
-  // every ticking surface (figures never accumulate interval drift).
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!state?.activeTimer) return;
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [state?.activeTimer]);
+  // 006.4a: focus-timer state/handlers and rollover dialog state/handlers
+  // live in extracted hooks (pure code motion; same state, effects, and
+  // handler logic — this component keeps the JSX and wiring).
+  const { now, handleStartTimer, handlePauseTimer, handleResumeTimer, handleStopTimer } =
+    useFocusTimer({
+      activeTimer: state?.activeTimer,
+      adapter,
+      loadState,
+      showNotice,
+    });
+  const { rolloverRows, captureOverdueIds, handleRolloverAction, dismissRollover } =
+    useRollover({
+      today: state?.today,
+      nodes,
+      projects,
+      scheduleNode,
+      commitNodeEdit,
+    });
 
   function pushUndo(entry: UndoEntry) {
     setUndoStack((prev) => [...prev.slice(-(UNDO_LIMIT - 1)), entry]);
@@ -324,33 +319,6 @@ export function PrototypeWorkspace() {
     setStages(snapshot.stages);
     setNodes(snapshot.items.map(itemToNode));
     return snapshot;
-  }
-
-  // Focus-timer ops (005.3): session writes are time facts — no undo entry.
-  // The API owns single-timer transfer and actualMinutes credit; the UI just
-  // refetches state (loadState re-reads activeTimer and the credited items).
-  async function handleStartTimer(itemId: string, mode: TimerMode) {
-    const result = await adapter.startTimer(itemId, mode);
-    if (!result.ok) {
-      showNotice(result.error);
-      return;
-    }
-    await loadState();
-  }
-
-  async function handlePauseTimer() {
-    const result = await adapter.pauseTimer();
-    if (result.ok) await loadState();
-  }
-
-  async function handleResumeTimer() {
-    const result = await adapter.resumeTimer();
-    if (result.ok) await loadState();
-  }
-
-  async function handleStopTimer() {
-    const result = await adapter.stopTimer();
-    if (result.ok) await loadState();
   }
 
   // 005.6 settings: daily capacity is workspace config, not item data — the
@@ -374,18 +342,8 @@ export function PrototypeWorkspace() {
         if (cancelled) return;
         setLoading(false);
         // 005.5: overdue detection runs only here, on the initial load (not
-        // after later mutations or loadState refetches). "Today" is the
-        // server's value from /api/state (workspace time zone aware, 004.12).
-        setRolloverIds(
-          snapshot.items
-            .filter(
-              (item) =>
-                item.plainDate !== undefined &&
-                item.plainDate < snapshot.today &&
-                item.status !== "done",
-            )
-            .map((item) => item.id),
-        );
+        // after later mutations or loadState refetches).
+        captureOverdueIds(snapshot);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -1124,27 +1082,6 @@ export function PrototypeWorkspace() {
   // (nothing persisted). Raw-optional canonical value; unset ⇒ 480 fallback.
   const dailyCapacity = state.workspace.dailyCapacityMinutes ?? DEFAULT_DAILY_CAPACITY_MINUTES;
   const overCapacity = overCapacityByDate(nodes, dailyCapacity);
-  // 005.5: rows for the ids captured at initial load; details resolve live so
-  // a disposed item drops out even before its id is filtered. Hidden after
-  // 暂不处理 until the next open (both states are in-memory only).
-  const rolloverRows =
-    rolloverIds === null || rolloverDismissed
-      ? []
-      : rolloverIds.flatMap((id) => {
-          const node = nodes.find((n) => n.id === id);
-          if (!node || !node.date) return [];
-          return [
-            {
-              id: node.id,
-              title: node.title,
-              date: node.date,
-              kind: node.kind,
-              status: node.status,
-              projectTitle:
-                projects.find((p) => p.id === node.projectId)?.title ?? "",
-            },
-          ];
-        });
 
   async function createProject(title: string): Promise<string | null> {
     const result = await adapter.createProject({ title });
@@ -1377,37 +1314,6 @@ export function PrototypeWorkspace() {
     }
     showNotice(strings.inspector.updated);
     return true;
-  }
-
-  /**
-   * 005.5 rollover dispositions. Every action reuses an existing undoable
-   * command seam: 改期今天/明天 and 收回收件箱 go through scheduleNode
-   * (node-schedule undo — date-level items stay date-level, timed blocks keep
-   * their times since no time patch is sent; inbox clears date + times per the
-   * no-date⇒no-times invariant), 标记完成 through commitNodeEdit (node-edit
-   * undo covers status). Only a successful action removes the row — a failed
-   * write already reverted the optimistic local change, and the row stays so
-   * the disposition can be retried (005.7: all four branches consistent).
-   */
-  async function handleRolloverAction(itemId: string, action: RolloverAction) {
-    if (!state) return;
-    let ok: boolean;
-    switch (action) {
-      case "today":
-        ok = await scheduleNode(itemId, { date: state.today });
-        break;
-      case "tomorrow":
-        ok = await scheduleNode(itemId, { date: nextDayIso(state.today) });
-        break;
-      case "done":
-        ok = await commitNodeEdit(itemId, { status: "done" });
-        break;
-      case "inbox":
-        ok = await scheduleNode(itemId, { date: null, startsAt: null, endsAt: null });
-        break;
-    }
-    if (!ok) return;
-    setRolloverIds((prev) => (prev ? prev.filter((id) => id !== itemId) : prev));
   }
 
   async function createNode(
@@ -1895,7 +1801,7 @@ export function PrototypeWorkspace() {
           <RolloverDialog
             rows={rolloverRows}
             onAction={(itemId, action) => void handleRolloverAction(itemId, action)}
-            onDismiss={() => setRolloverDismissed(true)}
+            onDismiss={dismissRollover}
           />
         ) : null}
         {importAnchor && (importPayload !== null || importError) ? (

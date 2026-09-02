@@ -1,16 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // Week agenda and month calendar anchor on the browser's real "today" (client
 // clock, TZ pinned to Asia/Shanghai by the harness), so the block dates are
 // computed the same way — they always land inside the visible week/month.
+// Computed per test (006.4a): a module-level constant would go stale if the
+// run crosses local midnight between file load and a late test.
 function localISODate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
     d.getDate(),
   ).padStart(2, "0")}`;
 }
 
-const TODAY = localISODate(new Date());
+function todayLocal(): string {
+  return localISODate(new Date());
+}
 
 async function apiCreateNode(
   page: Page,
@@ -99,6 +103,8 @@ test("005.6 capacity: settings popover edits 每日容量 and persists across re
 });
 
 test("005.6 capacity: week header warns on the over-capacity day only", async ({ page }) => {
+  skipIfNearLocalMidnight();
+  const TODAY = todayLocal();
   await seedFixtures(page);
   await setCapacity(page, 30);
   await apiCreateNode(page, {
@@ -117,6 +123,8 @@ test("005.6 capacity: week header warns on the over-capacity day only", async ({
 });
 
 test("005.6 capacity: month day number warns on the over-capacity day only", async ({ page }) => {
+  skipIfNearLocalMidnight();
+  const TODAY = todayLocal();
   await seedFixtures(page);
   await setCapacity(page, 30);
   await apiCreateNode(page, {
@@ -159,6 +167,8 @@ test("005.6 capacity: invalid input is rejected inline and never persists", asyn
 });
 
 test("005.6 capacity: exactly-at-threshold does not warn (strictly greater)", async ({ page }) => {
+  skipIfNearLocalMidnight();
+  const TODAY = todayLocal();
   await seedFixtures(page);
   await setCapacity(page, 60);
   await apiCreateNode(page, {

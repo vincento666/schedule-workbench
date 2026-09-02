@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { DEFAULT_DAILY_CAPACITY_MINUTES as coreDefault } from "@schedule-workbench/core";
 
 import {
   DEFAULT_DAILY_CAPACITY_MINUTES,
@@ -21,6 +22,13 @@ function node(patch: Partial<FixtureNode>): FixtureNode {
 
 test("default capacity is 480 minutes", () => {
   expect(DEFAULT_DAILY_CAPACITY_MINUTES).toBe(480);
+});
+
+// 006.4a: the web mirror cannot runtime-import core (dual-import constraint),
+// so the 480 default lives in two places — pin them equal so they cannot
+// drift silently (005.7-repair time-to-minutes pattern).
+test("web fallback matches the core service-layer default", () => {
+  expect(DEFAULT_DAILY_CAPACITY_MINUTES).toBe(coreDefault);
 });
 
 test("scheduledMinutesByDate sums timed time_blocks per date", () => {

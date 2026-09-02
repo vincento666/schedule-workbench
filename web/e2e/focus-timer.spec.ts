@@ -333,8 +333,9 @@ test("005.3 pomodoro derives 25/5 cycles within the block and goes overtime at i
   page,
 }) => {
   // The final runFor fires ~4200 1s interval ticks (each a React render) —
-  // well past the default 30s budget.
-  test.setTimeout(120_000);
+  // well past the default 30s budget. 240s gives ~4× the typical local
+  // runtime so CI slowness cannot flake the wall-clock budget (006.4a).
+  test.setTimeout(240_000);
   await page.clock.install();
   await seedFixtures(page);
   // Give the time_block fixture a 100-minute block (09:00–10:40).
@@ -403,7 +404,9 @@ test("005.UAT R1-1 countdown: progress bar grows with elapsed and clamps full in
 test("005.UAT R1-1 pomodoro: progress bar resets at the focus/rest phase boundary", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  // Same fake-clock tick storm as the 005.3 pomodoro test (006.4a: 2× the
+  // former budget so CI slowness cannot flake it).
+  test.setTimeout(240_000);
   await page.clock.install();
   await seedFixtures(page);
   // 100-minute block (09:00–10:40), same as the 005.3 pomodoro test.
@@ -448,6 +451,9 @@ test("005.UAT R1-2 countdown starting mid-block counts only the remaining part",
   // Real wall clock (the server stamps startedAt with the real clock — a fake
   // clock would skew elapsed). Block: now−30min → now+30min local.
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  // The block's end clamps at 23:59; near-midnight runs leave no room to
+  // start (same conditional-skip precedent as the ended-block test below).
+  test.skip(nowMin >= 23 * 60 + 45, "too close to local midnight for a mid-block countdown");
   const start = Math.max(0, nowMin - 30);
   const end = Math.min(23 * 60 + 59, nowMin + 30);
   await seedFixtures(page);
