@@ -1102,3 +1102,71 @@ test("004.UAT week: the drag overlay matches an all-day chip's size", async ({ p
 
   await page.mouse.up();
 });
+
+test("006.4b week: hovering a narrow overlap lane expands the block over its neighbors without reflow", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "重叠甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "重叠乙查",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:30",
+    endsAt: "10:30",
+  });
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const blockA = region.getByTestId("week-block").filter({ hasText: "重叠甲" });
+  const blockB = region.getByTestId("week-block").filter({ hasText: "重叠乙查" });
+  await expect(blockA).toBeVisible();
+  await expect(blockB).toBeVisible();
+  const colBox = (await region.locator(`.week-day-col[data-date="${today}"]`).boundingBox())!;
+  const beforeA = (await blockA.boundingBox())!;
+  const beforeB = (await blockB.boundingBox())!;
+
+  // Two lanes: each block gets a fraction of the column; the long title is clipped.
+  expect(beforeB.width).toBeLessThan(colBox.width * 0.75);
+  const clippedBefore = await blockB
+    .locator(".node-title")
+    .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(clippedBefore).toBe(true);
+
+  // Hover expands the block to the full column width (pure overlay).
+  await blockB.hover();
+  await expect
+    .poll(async () => (await blockB.boundingBox())!.width)
+    .toBeGreaterThan(colBox.width * 0.9);
+  const zA = await blockA.evaluate((el) => Number(getComputedStyle(el).zIndex) || 0);
+  const zB = await blockB.evaluate((el) => Number(getComputedStyle(el).zIndex) || 0);
+  expect(zB).toBeGreaterThan(zA);
+  // Title fully readable once expanded.
+  const clippedAfter = await blockB
+    .locator(".node-title")
+    .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(clippedAfter).toBe(false);
+  // The neighbor's geometry is untouched (no reflow).
+  const afterA = (await blockA.boundingBox())!;
+  expect(Math.abs(afterA.x - beforeA.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(afterA.width - beforeA.width)).toBeLessThanOrEqual(1);
+
+  // Unhover restores the lane geometry.
+  await region.getByRole("button", { name: "今天" }).hover();
+  await expect
+    .poll(async () => (await blockB.boundingBox())!.width)
+    .toBeLessThan(colBox.width * 0.75);
+
+  // Keyboard focus expands the same way (hover parity for focus).
+  await blockB.focus();
+  await expect
+    .poll(async () => (await blockB.boundingBox())!.width)
+    .toBeGreaterThan(colBox.width * 0.9);
+});

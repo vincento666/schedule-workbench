@@ -35,6 +35,8 @@ export const strings = {
     undoEdit: "已撤销编辑",
     undoDelete: "已撤销删除",
     imported: "已导入工作区",
+    // 006.4b: an optimistic mutation whose server round-trip failed rolled back.
+    updateFailed: "保存失败，已还原更改",
   },
   monthCalendar: {
     regionLabel: "月日历",

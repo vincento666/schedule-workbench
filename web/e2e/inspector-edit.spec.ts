@@ -431,3 +431,68 @@ test("004.10 inspector: undoing a node delete restores its status", async ({ pag
   const items = await exportItems(page);
   expect(items.find((i) => i.title === "Design review")?.status).toBe("in_progress");
 });
+
+test("006.4b mutation failure: a failed edit rolls back and shows a zh-CN failure notice that auto-dismisses", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page.getByTestId("schedule-node").filter({ hasText: "Design review" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  const titleInput = inspector.getByLabel("标题");
+  await expect(titleInput).toHaveValue("Design review");
+
+  // Hold-and-fail every PUT /api/items/* (the rollover.spec gate pattern):
+  // holding makes the optimistic state observable, releasing makes the
+  // post-failure revert deterministic.
+  let putArrived: (() => void) | null = null;
+  const arrivedAtGate = new Promise<void>((resolve) => (putArrived = resolve));
+  let releasePut: (() => void) | null = null;
+  await page.route("**/api/items/*", async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.continue();
+    }
+    putArrived?.();
+    await new Promise<void>((resolve) => (releasePut = resolve));
+    return route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "boom" }),
+    });
+  });
+
+  const failedPut = page.waitForResponse(
+    (res) =>
+      res.request().method() === "PUT" &&
+      res.url().includes("/api/items/") &&
+      res.status() === 500,
+  );
+  await titleInput.fill("设计评审 v2");
+  await titleInput.press("Enter");
+  await arrivedAtGate;
+
+  // Optimistic local change while the write is held.
+  await expect(
+    page.getByTestId("schedule-node").filter({ hasText: "设计评审 v2" }),
+  ).toBeVisible();
+
+  // Release the failure: the edit rolls back and the failure notice appears.
+  releasePut!();
+  await failedPut;
+  const notice = page.getByRole("status").filter({ hasText: "保存失败" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText("保存失败，已还原更改");
+  await expect(
+    page.getByTestId("schedule-node").filter({ hasText: "Design review" }),
+  ).toBeVisible();
+  // Rollback restores canonical state and the chips. The title input is
+  // uncontrolled (defaultValue keyed by node id), so it intentionally keeps
+  // the rejected text for a retry; Escape restores the canonical value.
+  const items = await exportItems(page);
+  expect(items.find((i) => i.title === "Design review")).toBeDefined();
+  expect(items.find((i) => i.title === "设计评审 v2")).toBeUndefined();
+
+  // Transient, non-modal: the notice auto-dismisses (showNotice's 2500ms timer).
+  await expect(notice).toHaveCount(0, { timeout: 5000 });
+  await page.unroute("**/api/items/*");
+});

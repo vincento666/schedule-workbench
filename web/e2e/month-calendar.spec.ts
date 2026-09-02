@@ -398,3 +398,68 @@ test("004.UAT month: the drag overlay matches the month chip's size", async ({ p
 
   await page.mouse.up();
 });
+
+test("006.4b month: same-slot timed items share one in-cell row; different slots and date-level items stack", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const day = offsetLocal(2);
+  await apiCreateNode(page, {
+    title: "同槽甲",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "同槽乙",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "异槽丙",
+    kind: "time_block",
+    plainDate: day,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, { title: "日期级丁", kind: "task", plainDate: day });
+  await page.goto("/prototype");
+
+  const region = await openMonthCalendar(page);
+  const cell = region.locator(`[role="gridcell"][data-date="${day}"]`);
+  const chipA = cell.getByTestId("schedule-node").filter({ hasText: "同槽甲" });
+  const chipB = cell.getByTestId("schedule-node").filter({ hasText: "同槽乙" });
+  const chipC = cell.getByTestId("schedule-node").filter({ hasText: "异槽丙" });
+  await expect(chipA).toBeVisible();
+  await expect(chipB).toBeVisible();
+  await expect(chipC).toBeVisible();
+
+  // Identical 09:00–10:00 slot → one row (same top), side by side (disjoint x).
+  const boxA = (await chipA.boundingBox())!;
+  const boxB = (await chipB.boundingBox())!;
+  expect(Math.abs(boxA.y - boxB.y)).toBeLessThanOrEqual(2);
+  const xOverlap =
+    Math.min(boxA.x + boxA.width, boxB.x + boxB.width) - Math.max(boxA.x, boxB.x);
+  expect(xOverlap).toBeLessThanOrEqual(2);
+
+  // A different slot still stacks on its own row below.
+  const boxC = (await chipC.boundingBox())!;
+  expect(boxC.y).toBeGreaterThan(boxA.y + boxA.height - 2);
+
+  // The +N popover is unchanged: it still groups the same-slot pair on one row.
+  await cell.getByRole("button", { name: /\+\d+ 更多/ }).click();
+  const popover = page.getByRole("dialog");
+  const popA = popover.getByTestId("schedule-node").filter({ hasText: "同槽甲" });
+  const popB = popover.getByTestId("schedule-node").filter({ hasText: "同槽乙" });
+  await expect(popA).toBeVisible();
+  const popBoxA = (await popA.boundingBox())!;
+  const popBoxB = (await popB.boundingBox())!;
+  expect(Math.abs(popBoxA.y - popBoxB.y)).toBeLessThanOrEqual(2);
+  // The date-level item stays a trailing entry in the popover list.
+  await expect(
+    popover.getByTestId("schedule-node").filter({ hasText: "日期级丁" }),
+  ).toBeVisible();
+});

@@ -85,6 +85,10 @@ function WeekBlock({
     id: `block:${node.id}`,
   });
   const resize = useDraggable({ id: `resize:${node.id}` });
+  // 006.4b hover/focus expand: a narrow overlap lane grows over its neighbors
+  // (full column width + z-index + shadow) so its content is inspectable.
+  // Pure overlay: the lane layout map is untouched, so nothing else reflows.
+  const [hovered, setHovered] = useState(false);
   const start = timeToMinutes(node.startsAt!);
   const end = timeToMinutes(node.endsAt!);
   // Live end while the bottom edge drags: same snap/clamp the drop applies.
@@ -96,27 +100,33 @@ function WeekBlock({
       Math.min(AXIS_END_MIN, snapTo(end + resize.transform.y / PX_PER_MIN, step)),
     );
   }
+  // Never expand mid-gesture: a drag/resize owns the block's geometry.
+  const expanded = hovered && !isDragging && liveEnd === null;
   return (
     <div
       ref={setNodeRef}
       data-testid="week-block"
-      className={`week-block${stage ? " node-staged" : ""}${isDragging ? " week-block-dragging" : ""}${liveEnd !== null ? " week-block-resizing" : ""}`}
+      className={`week-block${stage ? " node-staged" : ""}${isDragging ? " week-block-dragging" : ""}${liveEnd !== null ? " week-block-resizing" : ""}${expanded ? " week-block-expanded" : ""}`}
       style={{
         top: (start - AXIS_START_MIN) * PX_PER_MIN,
         height: ((liveEnd ?? end) - start) * PX_PER_MIN,
-        left: `${layout.leftPct}%`,
-        width: `${layout.widthPct}%`,
+        left: expanded ? 0 : `${layout.leftPct}%`,
+        width: expanded ? "100%" : `${layout.widthPct}%`,
         background: stage ? `var(--stage-chip-${stage.colorToken})` : "var(--node-time-block)",
         transform: transform
           ? `translate(${transform.x}px, ${transform.y}px)`
           : undefined,
-        zIndex: isDragging ? 10 : undefined,
+        zIndex: isDragging ? 10 : expanded ? 5 : undefined,
       }}
       aria-label={`${node.startsAt}–${node.endsAt} ${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
       title={node.title}
       onClick={() => onSelectNode(node.id)}
       {...listeners}
       {...attributes}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
     >
       <span className="week-block-time">
         {node.startsAt}–{node.endsAt}
@@ -133,7 +143,6 @@ function WeekBlock({
         data-testid="week-block-resize"
         className="week-block-resize"
         aria-hidden="true"
-        {...resize.attributes}
         {...resize.listeners}
         onPointerDown={(e) => {
           // Keep the block's move-activator from claiming this gesture.
@@ -206,6 +215,7 @@ function AllDayCell({
   return (
     <div
       ref={setNodeRef}
+      role="gridcell"
       className={`week-allday-cell${isToday ? " week-day-today" : ""}${isOver ? " week-col-over" : ""}`}
       data-date={date}
       onClick={(e) => {
@@ -260,6 +270,7 @@ function WeekDayColumn({
   return (
     <div
       ref={setNodeRef}
+      role="gridcell"
       className={`week-day-col${isToday ? " week-day-today" : ""}${isOver ? " week-col-over" : ""}`}
       data-date={date}
       onPointerDown={(e) => onBackgroundPointerDown(date, e)}
@@ -503,7 +514,11 @@ export function WeekAgenda({
           {strings.weekAgenda.today}
         </button>
       </div>
-      <div className="week-header-row">
+      {/* 006.4b a11y: role=grid wrapper gives the day columnheaders their
+          required row/grid ancestors; layout classes keep the flex column
+          identical to the pre-wrapper structure. */}
+      <div role="grid" aria-label={strings.weekAgenda.regionLabel} className="week-grid">
+      <div role="row" className="week-header-row">
         <div className="week-corner" />
         {days.map((d, i) => {
           const scheduled = overCapacity.get(dayDates[i]!);
@@ -523,7 +538,7 @@ export function WeekAgenda({
           );
         })}
       </div>
-      <div className="week-allday-row" data-testid="week-allday">
+      <div role="row" className="week-allday-row" data-testid="week-allday">
         <div className="week-corner week-allday-label">{strings.weekAgenda.allDay}</div>
         {days.map((d, i) => (
           <AllDayCell
@@ -551,7 +566,7 @@ export function WeekAgenda({
           </AllDayCell>
         ))}
       </div>
-      <div className="week-body">
+      <div role="row" className="week-body">
         <div className="week-gutter">
           {Array.from({ length: AXIS_END_MIN / 60 - AXIS_START_MIN / 60 }, (_, i) => (
             <div key={i} className="week-gutter-label" style={{ top: i * 60 * PX_PER_MIN }}>
@@ -596,6 +611,7 @@ export function WeekAgenda({
               </WeekDayColumn>
             );
           })}
+      </div>
       </div>
     </div>
   );

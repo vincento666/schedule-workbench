@@ -85,6 +85,7 @@ function TimelineDayCell({
   return (
     <div
       ref={setNodeRef}
+      role="gridcell"
       className={`timeline-day-col${isToday ? " week-day-today" : ""}${isOver ? " timeline-col-over" : ""}`}
       data-date={date}
     >
@@ -171,7 +172,10 @@ export function TimelineView({
           {strings.timelineView.today}
         </button>
       </div>
-      <div className="timeline-header-row">
+      {/* 006.4b a11y: role=grid wrapper gives the day columnheaders their
+          required row/grid ancestors (same pattern as the week agenda). */}
+      <div role="grid" aria-label={strings.timelineView.regionLabel} className="timeline-grid">
+      <div role="row" className="timeline-header-row">
         <div className="week-corner" />
         {dates.map((date) => (
           <div
@@ -190,7 +194,7 @@ export function TimelineView({
           </div>
         ) : (
           rows.map((node) => (
-            <div key={node.id} data-testid="timeline-row" className="timeline-row">
+            <div key={node.id} role="row" data-testid="timeline-row" className="timeline-row">
               <div className="timeline-row-label">{rowDateLabel(node.date)}</div>
               {dates.map((date) => (
                 <TimelineDayCell
@@ -212,6 +216,7 @@ export function TimelineView({
             </div>
           ))
         )}
+      </div>
       </div>
     </div>
   );

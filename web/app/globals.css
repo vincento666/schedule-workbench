@@ -14,6 +14,9 @@
   --cell-border: #f0f0f2;
   --day-bg: #fafafa;
   --accent: #6ea8ff;
+  /* 006.4b: accent-tinted text on light surfaces (--accent itself is too
+     light for 4.5:1 body-text contrast; dark theme keeps --accent). */
+  --accent-text: #2f6fd8;
   --node-milestone: #ffe9b3;
   --node-task: #d7e3ff;
   --node-time-block: #cdeecd;
@@ -57,6 +60,7 @@
   --cell-border: #262628;
   --day-bg: #161618;
   --accent: #6ea8ff;
+  --accent-text: #6ea8ff;
   --node-milestone: #5a4a1f;
   --node-task: #1e2a4a;
   --node-time-block: #1e3a2a;
@@ -1231,6 +1235,17 @@ button.month-day-number:hover {
   min-height: 0;
 }
 
+/* 006.4b a11y: the role=grid wrappers carry the same flex-column layout the
+   header/allday/body sections had as direct region children. */
+.week-grid,
+.timeline-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
 .week-nav {
   display: flex;
   align-items: center;
@@ -1362,11 +1377,26 @@ button.month-day-number.month-day-over-capacity {
   touch-action: none;
   box-sizing: border-box;
   border: 1px solid var(--border);
+  /* 006.4b: animate the hover/focus overlay expansion (left/width only —
+     drags move via transform and are unaffected). */
+  transition:
+    left 120ms ease,
+    width 120ms ease;
+}
+
+/* 006.4b hover/focus expansion: the block overlays the full column width
+   (inline style) above its lane neighbors, with the same elevation shadow
+   a drag uses. */
+.week-block-expanded {
+  box-shadow: var(--shadow);
 }
 
 .week-block-time {
   font-size: 10px;
-  color: var(--text-muted);
+  /* 006.4b a11y: --text-muted on the block tint fell below the 4.5:1 body
+     contrast threshold (axe color-contrast); full --text is compliant in
+     both themes. */
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1804,11 +1834,12 @@ button.month-day-number.month-day-over-capacity {
   font-variant-numeric: tabular-nums;
 }
 
-/* 006.3: 按块时长填入 — quiet inline action under the estimate field. */
+/* 006.3: 按块时长填入 — quiet inline action under the estimate field.
+   006.4b a11y: --accent-text keeps 4.5:1 contrast in both themes. */
 .inspector-fill-block {
   align-self: flex-start;
   font-size: 12px;
-  color: var(--accent);
+  color: var(--accent-text);
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1941,7 +1972,10 @@ p.estimate-warning {
 }
 
 .date-picker-day-out {
-  opacity: 0.4;
+  /* 006.4b a11y: opacity 0.4 dimmed the text below the 4.5:1 contrast
+     threshold (axe color-contrast); a muted color keeps the out-of-month
+     de-emphasis and stays compliant in both themes. */
+  color: var(--text-muted);
 }
 
 .date-picker-day-today {
@@ -1952,7 +1986,9 @@ p.estimate-warning {
 .date-picker-day-selected,
 .date-picker-day-selected:hover {
   background: var(--accent);
-  color: #fff;
+  /* 006.4b a11y: white on --accent was ~2.5:1 (axe color-contrast); dark
+     text on the accent fill is compliant in both themes. */
+  color: #1d1d1f;
 }
 
 .date-picker-clear {

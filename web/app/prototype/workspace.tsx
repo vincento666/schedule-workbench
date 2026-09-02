@@ -312,6 +312,17 @@ export function PrototypeWorkspace() {
     window.setTimeout(() => setNotice(null), 2500);
   }
 
+  /**
+   * 006.4b: shared optimistic-rollback failure point. Every node-mutation
+   * seam (schedule/move/edit/title/delete) reverts through here so a failed
+   * server round-trip surfaces the same zh-CN notice instead of silently
+   * restoring the previous state.
+   */
+  function revertOptimisticNodes(previous: FixtureNode[]) {
+    setNodes(previous);
+    showNotice(strings.notices.updateFailed);
+  }
+
   async function loadState() {
     const snapshot = await adapter.loadState();
     setState(snapshot);
@@ -396,7 +407,7 @@ export function PrototypeWorkspace() {
       .moveItem({ itemId, targetProjectId, targetDate })
       .then((result) => {
         if (!result.ok) {
-          setNodes(before);
+          revertOptimisticNodes(before);
         }
       });
     if (recordUndo) {
@@ -1207,7 +1218,7 @@ export function PrototypeWorkspace() {
       startsAt: patch.startsAt,
       endsAt: patch.endsAt,
     });
-    if (!ok) setNodes(previous);
+    if (!ok) revertOptimisticNodes(previous);
   }
 
   /**
@@ -1265,7 +1276,7 @@ export function PrototypeWorkspace() {
         : {}),
     });
     if (!ok) {
-      setNodes(previous);
+      revertOptimisticNodes(previous);
       return false;
     }
     return true;
@@ -1309,7 +1320,7 @@ export function PrototypeWorkspace() {
     pushUndo({ type: "node-edit", itemId, before });
     const ok = await adapter.updateNode(itemId, patch);
     if (!ok) {
-      setNodes(previous);
+      revertOptimisticNodes(previous);
       return false;
     }
     showNotice(strings.inspector.updated);
@@ -1355,7 +1366,7 @@ export function PrototypeWorkspace() {
     setSelectedNodeId((prev) => (prev === nodeId ? null : prev));
     pushUndo({ type: "delete", node });
     void adapter.deleteNode(nodeId).then((ok) => {
-      if (!ok) setNodes(before);
+      if (!ok) revertOptimisticNodes(before);
     });
   }
 
@@ -1366,7 +1377,7 @@ export function PrototypeWorkspace() {
     setNodes((prev) => prev.map((n) => (n.id === nodeId ? { ...n, title } : n)));
     pushUndo({ type: "edit", itemId: nodeId, oldTitle: node.title });
     void adapter.updateNode(nodeId, { title }).then((ok) => {
-      if (!ok) setNodes(before);
+      if (!ok) revertOptimisticNodes(before);
     });
   }
 

@@ -3,6 +3,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
 import { statusGlyph, type FixtureNode } from "../fixtures";
+import { groupMonthCellRows, groupMonthSlots, sortMonthNodes } from "../lib/month-slots";
 import { strings } from "../lib/strings";
 import { Popover, type AnchorRect } from "./popover";
 
@@ -102,40 +103,6 @@ function MonthChip({
   );
 }
 
-/** Timed blocks first (sorted by startsAt), then date-level nodes in arrival order. */
-export function sortMonthNodes(nodes: FixtureNode[]): FixtureNode[] {
-  return [...nodes].sort((a, b) => {
-    if (a.startsAt && b.startsAt) return a.startsAt.localeCompare(b.startsAt);
-    if (a.startsAt) return -1;
-    if (b.startsAt) return 1;
-    return 0;
-  });
-}
-
-/**
- * Group sorted day nodes by identical time slot (same startsAt AND endsAt);
- * date-level nodes form their own trailing group. Consecutive grouping only
- * merges adjacent equal slots — two equal slots separated by a different
- * endsAt render as two same-time rows (cosmetic edge case, data-safe).
- */
-export function groupMonthSlots(sorted: FixtureNode[]): FixtureNode[][] {
-  const slotKey = (n: FixtureNode) =>
-    n.startsAt && n.endsAt ? `${n.startsAt}–${n.endsAt}` : null;
-  const groups: FixtureNode[][] = [];
-  for (const node of sorted) {
-    const key = slotKey(node);
-    const last = groups[groups.length - 1];
-    if (key !== null && last && slotKey(last[0]!) === key) {
-      last.push(node);
-    } else if (key === null && last && slotKey(last[0]!) === null) {
-      last.push(node);
-    } else {
-      groups.push([node]);
-    }
-  }
-  return groups;
-}
-
 function MonthDayCell({
   cell,
   isToday,
@@ -211,14 +178,30 @@ function MonthDayCell({
       >
         {cell.dayNum}
       </button>
-      {visible.map((node) => (
-        <MonthChip
-          key={node.id}
-          node={node}
-          stage={stageOf(node)}
-          onSelectNode={onSelectNode}
-        />
-      ))}
+      {/* 006.4b: same-slot timed chips share one side-by-side row (mirrors
+          the popover's groupMonthSlots); single-node rows render bare, so
+          date-level items keep their pre-006.4b stacked layout and DOM. */}
+      {groupMonthCellRows(visible).map((row) =>
+        row.length === 1 ? (
+          <MonthChip
+            key={row[0]!.id}
+            node={row[0]!}
+            stage={stageOf(row[0]!)}
+            onSelectNode={onSelectNode}
+          />
+        ) : (
+          <div key={row[0]!.id} className="month-slot-row" data-testid="month-cell-slot-row">
+            {row.map((node) => (
+              <MonthChip
+                key={node.id}
+                node={node}
+                stage={stageOf(node)}
+                onSelectNode={onSelectNode}
+              />
+            ))}
+          </div>
+        ),
+      )}
       {hidden > 0 ? (
         <button
           type="button"

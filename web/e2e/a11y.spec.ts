@@ -1,0 +1,196 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { seedFixtures } from "./fixtures";
+
+// 006.4b axe scans for the slice-6 chrome: table view, timeline view, week
+// overlap lanes, the pickers (DateField popover + TimeRangeTrack), the
+// rollover dialog, and the timer bar. Fails on critical/serious only;
+// minor/moderate violations are logged for the handoff report. The
+// known-issues filter below is an explicit enumeration (rule id + scope) —
+// never a blanket disable.
+const KNOWN_ISSUES: { id: string; scope: string }[] = [];
+
+/** Browser-local calendar day (never toISOString — that is UTC). */
+function localISODate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function todayLocal(): string {
+  return localISODate(new Date());
+}
+
+async function apiCreateNode(
+  page: Page,
+  input: {
+    title: string;
+    kind: string;
+    plainDate?: string;
+    startsAt?: string;
+    endsAt?: string;
+  },
+): Promise<void> {
+  const res = await page.request.post("/api/items", {
+    data: { projectId: "alpha", ...input },
+  });
+  if (!res.ok()) {
+    throw new Error(`create node failed: ${await res.text()}`);
+  }
+}
+
+interface AxeViolationLike {
+  id: string;
+  impact?: string | null;
+  help: string;
+  nodes: { target: string[]; html: string }[];
+}
+
+async function scan(page: Page, label: string, include?: string): Promise<string[]> {
+  const builder = new AxeBuilder({ page });
+  // Scoping is used only where pinned chrome shares the page with a
+  // pre-existing, out-of-scope violation: the inspector sits beside the
+  // matrix, whose selected chip nests a pointer-only delete button inside
+  // the draggable role=button node (002 chrome, nested-interactive —
+  // reported in the 006.4b handoff, not fixed here).
+  if (include) builder.include(include);
+  const results = await builder.analyze();
+  const violations = results.violations as AxeViolationLike[];
+  const minorModerate = violations.filter(
+    (v) => v.impact === "minor" || v.impact === "moderate",
+  );
+  if (minorModerate.length > 0) {
+    console.log(
+      `[a11y ${label}] minor/moderate: ${minorModerate
+        .map((v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes - ${v.help}`)
+        .join(" | ")}`,
+    );
+  }
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .filter(
+      (v) => !KNOWN_ISSUES.some((known) => known.id === v.id && label.startsWith(known.scope)),
+    )
+    .map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.nodes.length} nodes - ${v.help} :: ${v.nodes
+          .map((n) => `${n.target.join(" ")} <${n.html.slice(0, 120)}>`)
+          .join(" ;; ")}`,
+    );
+}
+
+test("006.4b a11y: table view has no critical/serious violations", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "表格" })
+    .click();
+  await expect(page.getByRole("region", { name: "表格视图" })).toBeVisible();
+  expect(await scan(page, "table")).toEqual([]);
+});
+
+test("006.4b a11y: timeline view has no critical/serious violations", async ({ page }) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "时间线条",
+    kind: "time_block",
+    plainDate: todayLocal(),
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  await page
+    .getByRole("tablist", { name: "日历模式" })
+    .getByRole("tab", { name: "时间线", exact: true })
+    .click();
+  await expect(page.getByRole("region", { name: "时间线视图" })).toBeVisible();
+  expect(await scan(page, "timeline")).toEqual([]);
+});
+
+test("006.4b a11y: week view with an overlapping pair has no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "重叠甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "重叠乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:30",
+    endsAt: "10:30",
+  });
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  await page
+    .getByRole("tablist", { name: "日历模式" })
+    .getByRole("tab", { name: "周" })
+    .click();
+  const region = page.getByRole("region", { name: "周议程" });
+  await expect(region).toBeVisible();
+  await expect(region.getByTestId("week-block")).toHaveCount(2);
+  expect(await scan(page, "week-overlap")).toEqual([]);
+});
+
+test("006.4b a11y: inspector pickers (TimeRangeTrack + DateField popover open) have no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "扫描块",
+    kind: "time_block",
+    plainDate: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await page.getByTestId("schedule-node").filter({ hasText: "扫描块" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  // TimeRangeTrack rendered (start/end sliders) before the popover opens.
+  await expect(inspector.getByRole("slider", { name: "开始时间" })).toBeVisible();
+  expect(await scan(page, "inspector-track", '[data-testid="inspector"]')).toEqual([]);
+
+  await inspector.getByRole("button", { name: "日期" }).click();
+  // The DateField popover renders inline inside the inspector subtree.
+  await expect(page.getByRole("dialog", { name: "选择日期" })).toBeVisible();
+  expect(await scan(page, "inspector-date-popover", '[data-testid="inspector"]')).toEqual([]);
+});
+
+test("006.4b a11y: rollover dialog open has no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Pinned server today is 2026-07-22; a 2026-07-21 item is overdue on open.
+  await apiCreateNode(page, { title: "过期任务", kind: "task", plainDate: "2026-07-21" });
+  await page.goto("/prototype");
+  await expect(page.getByRole("dialog", { name: "过期事项处理" })).toBeVisible();
+  expect(await scan(page, "rollover-dialog")).toEqual([]);
+});
+
+test("006.4b a11y: active timer bar has no critical/serious violations", async ({ page }) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page.getByTestId("schedule-node").filter({ hasText: "Design review" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  await inspector.getByLabel("专注模式").selectOption("countup");
+  await inspector.getByRole("button", { name: "开始", exact: true }).click();
+  const bar = page.getByTestId("timer-bar");
+  await expect(bar).toBeVisible();
+  expect(await scan(page, "timer-bar")).toEqual([]);
+  await bar.getByRole("button", { name: "停止" }).click();
+  await expect(bar).toHaveCount(0);
+});
