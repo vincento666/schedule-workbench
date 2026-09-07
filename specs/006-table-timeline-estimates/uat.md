@@ -22,4 +22,6 @@ prepared: 2026-09-03, against http://localhost:3210/prototype (workspace: `.loca
 
 ## Correction History
 
-(none yet — awaiting human UAT)
+| Round | Finding | Resolution | Commit |
+| --- | --- | --- | --- |
+| R1 (2026-09-07) | 周视图 ≥3 个重叠块等分列宽后仅 ~20-33% 宽：时间换行截断、中文标题逐字竖排，静止状态不可读 | 最小车道宽 48% + 错位叠放（钳制右缘 ≤100%)，时间行 nowrap+省略，车道 z 序递增；2 块场景不变；hover 展开不动 | 006.UAT R1 commit |

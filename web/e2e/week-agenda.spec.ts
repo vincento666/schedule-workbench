@@ -1170,3 +1170,64 @@ test("006.4b week: hovering a narrow overlap lane expands the block over its nei
     .poll(async () => (await blockB.boundingBox())!.width)
     .toBeGreaterThan(colBox.width * 0.9);
 });
+
+test("006.UAT R1 week: 3+ overlapping blocks keep a 48% minimum lane width with clamped stagger, times never wrap", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  for (const [title, startsAt, endsAt] of [
+    ["三重甲", "09:00", "11:00"],
+    ["三重乙", "09:30", "10:30"],
+    ["三重丙", "10:00", "12:00"],
+  ] as const) {
+    await apiCreateNode(page, {
+      title,
+      kind: "time_block",
+      plainDate: today,
+      startsAt,
+      endsAt,
+    });
+  }
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const col = region.locator(`.week-day-col[data-date="${today}"]`);
+  const colBox = (await col.boundingBox())!;
+  const blockOf = (title: string) =>
+    col.getByTestId("week-block").filter({ hasText: title });
+  const boxOf = async (title: string) => (await blockOf(title).boundingBox())!;
+  const zOf = async (title: string) =>
+    blockOf(title).evaluate((el) => Number(getComputedStyle(el).zIndex) || 0);
+
+  const boxA = await boxOf("三重甲");
+  const boxB = await boxOf("三重乙");
+  const boxC = await boxOf("三重丙");
+
+  // Minimum readable lane width: every block ≈48% of the column (not 100/3%).
+  for (const box of [boxA, boxB, boxC]) {
+    expect(Math.abs(box.width - colBox.width * 0.48)).toBeLessThanOrEqual(2);
+  }
+  // Staggered and clamped: later lanes start further right, and the last
+  // lane's right edge lands on the column's right edge (never past it).
+  expect(boxB.x).toBeGreaterThan(boxA.x);
+  expect(Math.abs(boxC.x + boxC.width - (colBox.x + colBox.width))).toBeLessThanOrEqual(2);
+  // Lane z-order rises with the lane index, so a staggered lane's time text
+  // is not hidden under a previous lane.
+  expect(await zOf("三重乙")).toBeGreaterThan(await zOf("三重甲"));
+  expect(await zOf("三重丙")).toBeGreaterThan(await zOf("三重乙"));
+
+  // The time line stays on one line (10px font ≈ 12px line; a wrap doubles it).
+  for (const title of ["三重甲", "三重乙", "三重丙"]) {
+    const timeHeight = await blockOf(title)
+      .locator(".week-block-time")
+      .evaluate((el) => el.getBoundingClientRect().height);
+    expect(timeHeight).toBeLessThan(18);
+  }
+
+  // 006.4b hover expand still works unchanged: full column width overlay.
+  await blockOf("三重丙").hover();
+  await expect
+    .poll(async () => (await blockOf("三重丙").boundingBox())!.width)
+    .toBeGreaterThan(colBox.width * 0.9);
+});

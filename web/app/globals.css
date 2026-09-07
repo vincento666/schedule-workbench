@@ -1398,6 +1398,10 @@ button.month-day-number.month-day-over-capacity {
      both themes. */
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  /* 006.UAT R1: 时间行永不折行——窄泳道里省略号截断,标题仍保持原换行行为。 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 005.4: live session line inside the block that owns the active timer. */

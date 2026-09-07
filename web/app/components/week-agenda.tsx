@@ -116,7 +116,10 @@ function WeekBlock({
         transform: transform
           ? `translate(${transform.x}px, ${transform.y}px)`
           : undefined,
-        zIndex: isDragging ? 10 : expanded ? 5 : undefined,
+        // 006.UAT R1: at rest, staggered lanes stack by lane index so a later
+        // lane's left edge (time text) is not hidden under a previous lane.
+        // Dragging (10) and hover/focus expand (5) keep their priorities.
+        zIndex: isDragging ? 10 : expanded ? 5 : layout.lane > 0 ? layout.lane : undefined,
       }}
       aria-label={`${node.startsAt}–${node.endsAt} ${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
       title={node.title}

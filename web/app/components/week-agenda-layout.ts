@@ -8,22 +8,32 @@ export function timeToMinutes(hhmm: string): number {
 export interface BlockLayout {
   leftPct: number;
   widthPct: number;
+  /** Compacted lane index inside the cluster (0 = leftmost). */
+  lane: number;
 }
+
+/** 006.UAT R1 最小可读泳道宽:≥2 列的簇里每块至少这么宽(Google/Apple 日历式交错重叠)。 */
+export const MIN_LANE_PCT = 48;
 
 /**
  * Overlap layout: sort by startsAt, group chain-overlapping blocks into
- * clusters, assign each block a greedy column inside its cluster, and share
- * the cluster width equally (no capacity blocking — overlaps are allowed).
+ * clusters, assign each block a greedy column inside its cluster, then lay the
+ * lanes out with a minimum readable width (006.UAT R1): each block is
+ * max(100/cols, MIN_LANE_PCT)% wide, and leftPct staggers by lane but clamps
+ * so the right edge never exceeds 100. With 3+ lanes the blocks visually
+ * overlap, later lanes sitting further right (clamped); 2-lane clusters keep
+ * the plain 50/50 split.
  * Equal startsAt ties break by endsAt (earlier end first), then by node id,
  * so column assignment never depends on input array order.
  *
  * Sticky lanes (004.UAT R4): when `prev` (the previous layout) is given, a
- * block first tries to keep the column it occupied — the column is derived
- * from the stored BlockLayout as leftPct/widthPct. It keeps that column when
- * free at the block's start (colEnds[prevCol] <= start), otherwise falls back
- * to greedy. New blocks (absent from prev) go greedy directly. Empty lanes a
- * sticky keep may leave behind are compacted before computing percentages;
- * compaction removes only empty columns, so occupied lanes never swap order.
+ * block first tries to keep the lane it occupied (stored on BlockLayout). It
+ * keeps that lane when free at the block's start (colEnds[prevCol] <= start),
+ * otherwise falls back to greedy. New blocks (absent from prev) go greedy
+ * directly. Empty lanes a sticky keep may leave behind are compacted before
+ * computing percentages; compaction removes only empty columns, so occupied
+ * lanes never swap order — and the min-width/clamp math always uses the
+ * compacted lane count.
  */
 export function layoutBlocks(
   blocks: FixtureNode[],
@@ -40,11 +50,11 @@ export function layoutBlocks(
   let cluster: FixtureNode[] = [];
   let clusterMaxEnd = -1;
 
-  /** Column the block occupied in the previous layout, or null if new. */
+  /** Lane the block occupied in the previous layout, or null if new. */
   function prevColumnOf(id: string): number | null {
     const entry = prev?.get(id);
     if (!entry || entry.widthPct <= 0) return null;
-    return Math.round(entry.leftPct / entry.widthPct);
+    return entry.lane;
   }
 
   function flush() {
@@ -76,10 +86,15 @@ export function layoutBlocks(
     const used = [...new Set(assignment.values())].sort((a, b) => a - b);
     const compacted = new Map(used.map((col, index) => [col, index]));
     const cols = used.length;
+    // 006.UAT R1: 百分比在压缩后的列数上计算——≥2 列时每块至少 MIN_LANE_PCT
+    // 宽,leftPct 按泳道错位并钳制,右缘不越过 100(泳道间视觉重叠)。
+    const widthPct = Math.max(100 / cols, MIN_LANE_PCT);
     for (const block of cluster) {
+      const lane = compacted.get(assignment.get(block.id)!)!;
       layout.set(block.id, {
-        leftPct: (compacted.get(assignment.get(block.id)!)! / cols) * 100,
-        widthPct: 100 / cols,
+        leftPct: Math.min((lane / cols) * 100, 100 - widthPct),
+        widthPct,
+        lane,
       });
     }
     cluster = [];
