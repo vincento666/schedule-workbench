@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Stage } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
+import { formatMinutesAdaptive } from "../lib/format-minutes";
 import { formatDayZh, strings } from "../lib/strings";
 import { isOverEstimate } from "../lib/timer-math";
 import {
@@ -87,6 +88,15 @@ export function TableView({
 
   return (
     <section role="region" aria-label={strings.tableView.regionLabel} className="table-view">
+      {/* 006.UAT R2: the project filter is elevated to a primary tab row above
+          the filter bar — same multi-select toggle chips, same group label. */}
+      <div
+        role="group"
+        aria-label={strings.tableView.filterGroups.project}
+        className="table-project-tabs"
+      >
+        {projects.map((project) => chip("projectIds", project.id, project.title))}
+      </div>
       <div className="table-filter-bar">
         <input
           type="search"
@@ -120,13 +130,6 @@ export function TableView({
           className="table-filter-group"
         >
           {KIND_VALUES.map((kind) => chip("kinds", kind, strings.inspector.kindNames[kind]))}
-        </div>
-        <div
-          role="group"
-          aria-label={strings.tableView.filterGroups.project}
-          className="table-filter-group"
-        >
-          {projects.map((project) => chip("projectIds", project.id, project.title))}
         </div>
       </div>
       {nodes.length === 0 ? (
@@ -225,10 +228,19 @@ export function TableView({
                         overEstimate ? "table-cell-actual estimate-warning" : "table-cell-actual"
                       }
                     >
-                      {actual > 0 ? String(actual) : dash}
+                      {/* 006.UAT R2: adaptive units; dash semantics unchanged
+                          (0/unset actual → dash, unset estimate → dash). */}
+                      {actual > 0
+                        ? formatMinutesAdaptive(actual, strings.tableView.durationUnits)
+                        : dash}
                     </td>
                     <td className="table-cell-estimate">
-                      {node.estimatedMinutes !== undefined ? String(node.estimatedMinutes) : dash}
+                      {node.estimatedMinutes !== undefined
+                        ? formatMinutesAdaptive(
+                            node.estimatedMinutes,
+                            strings.tableView.durationUnits,
+                          )
+                        : dash}
                     </td>
                   </tr>
                 );

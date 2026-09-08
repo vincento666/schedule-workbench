@@ -296,10 +296,11 @@ test("006.3 estimates: table shows 预估分钟, sorts it (nulls last both ways)
   const titles = () =>
     region.locator('[data-testid="table-row"] .table-cell-title').allTextContents();
 
-  // Column renders after 实际分钟: 25 / 90 / dash.
+  // Column renders after 实际分钟, in adaptive units (006.UAT R2): 25 分钟 /
+  // 1.5 小时 / dash.
   await expect(region.getByRole("columnheader", { name: "预估分钟" })).toBeVisible();
-  await expect(row("Build matrix").locator(".table-cell-estimate")).toHaveText("25");
-  await expect(row("User interviews").locator(".table-cell-estimate")).toHaveText("90");
+  await expect(row("Build matrix").locator(".table-cell-estimate")).toHaveText("25 分钟");
+  await expect(row("User interviews").locator(".table-cell-estimate")).toHaveText("1.5 小时");
   await expect(row("Design review").locator(".table-cell-estimate")).toHaveText("—");
 
   // Over-estimate (actual 45 > estimated 25): the 实际 cell warns.

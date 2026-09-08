@@ -23,6 +23,17 @@ async function setActualMinutes(itemId: string, minutes: number): Promise<void> 
   await writeFile(path, `${JSON.stringify(item, null, 2)}\n`);
 }
 
+/** Write minutes fields directly into the canonical item record (test seeding). */
+async function patchItemFile(
+  itemId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  const path = resolve(workspaceRoot(), "items", `${itemId}.json`);
+  const item = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  Object.assign(item, patch);
+  await writeFile(path, `${JSON.stringify(item, null, 2)}\n`);
+}
+
 async function apiCreateNode(
   page: Page,
   input: { title: string; kind: string; projectId?: string },
@@ -122,7 +133,7 @@ test("006.1 table view: every item listed with all columns, inbox rows last by d
   await expect(focus.locator(".table-cell-kind")).toHaveText("时间块");
   await expect(focus.locator(".table-cell-time")).toHaveText("09:00–10:30");
 
-  await expect(row(page, "Build matrix").locator(".table-cell-actual")).toHaveText("45");
+  await expect(row(page, "Build matrix").locator(".table-cell-actual")).toHaveText("45 分钟");
   await expect(row(page, "User interviews").locator(".table-cell-status")).toContainText("已完成");
   await expect(row(page, "Build matrix").locator(".table-cell-status")).toContainText("进行中");
 
@@ -133,6 +144,27 @@ test("006.1 table view: every item listed with all columns, inbox rows last by d
 
   await expect(region.getByRole("columnheader", { name: "标题" })).toBeVisible();
   await expect(region.getByRole("columnheader", { name: "实际分钟" })).toBeVisible();
+});
+
+test("006.UAT R2 table view: 实际/预估 columns render adaptive units, dash semantics unchanged", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Known minutes across every unit band; n4 keeps both cells unset (dash).
+  await patchItemFile("n1", { actualMinutes: 45, estimatedMinutes: 90 });
+  await patchItemFile("n2", { actualMinutes: 1560, estimatedMinutes: 120 });
+  await patchItemFile("n3", { actualMinutes: 15120, estimatedMinutes: 0 });
+  await openTable(page);
+
+  await expect(row(page, "Design review").locator(".table-cell-actual")).toHaveText("45 分钟");
+  await expect(row(page, "Design review").locator(".table-cell-estimate")).toHaveText("1.5 小时");
+  await expect(row(page, "Build matrix").locator(".table-cell-actual")).toHaveText("1.1 天");
+  await expect(row(page, "Build matrix").locator(".table-cell-estimate")).toHaveText("2 小时");
+  await expect(row(page, "User interviews").locator(".table-cell-actual")).toHaveText("1.5 周");
+  // An explicit 0 estimate is a real value → "0 分钟"; unset cells stay dash.
+  await expect(row(page, "User interviews").locator(".table-cell-estimate")).toHaveText("0 分钟");
+  await expect(row(page, "Focus block").locator(".table-cell-actual")).toHaveText("—");
+  await expect(row(page, "Focus block").locator(".table-cell-estimate")).toHaveText("—");
 });
 
 test("006.1 table view: date header sorts both directions, inbox last either way", async ({
@@ -265,9 +297,20 @@ test("006.1 table view: status/kind/project/stage chips combine with each other 
   // AND across groups: 计划中 + 里程碑 + 项目 Alpha leaves only Design review.
   await statusGroup.getByRole("button", { name: "计划中" }).click();
   expect(await rowTitles(page)).toEqual(["Design review", "Launch"]);
-  await region.getByRole("group", { name: "项目" }).getByRole("button", { name: "Beta" }).click();
+  // 006.UAT R2: the project chips live in the primary tab row ABOVE the
+  // filter bar (same group label, same toggle semantics) — not inside the bar.
+  const projectTabs = region.locator(".table-project-tabs");
+  await expect(projectTabs.getByRole("button", { name: "Alpha" })).toBeVisible();
+  await expect(
+    region.locator(".table-filter-bar").getByRole("group", { name: "项目" }),
+  ).toHaveCount(0);
+  const tabsBox = (await projectTabs.boundingBox())!;
+  const barBox = (await region.locator(".table-filter-bar").boundingBox())!;
+  expect(tabsBox.y + tabsBox.height).toBeLessThanOrEqual(barBox.y + 1);
+  // Filtering works from the new location.
+  await projectTabs.getByRole("button", { name: "Beta" }).click();
   await expect(page.locator('[data-testid="table-row"]')).toHaveCount(0);
-  await region.getByRole("group", { name: "项目" }).getByRole("button", { name: "Alpha" }).click();
+  await projectTabs.getByRole("button", { name: "Alpha" }).click();
   expect(await rowTitles(page)).toEqual(["Design review"]);
 
   // Stage group appears only when stages exist; ANDs with the rest.

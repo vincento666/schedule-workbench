@@ -1171,7 +1171,7 @@ test("006.4b week: hovering a narrow overlap lane expands the block over its nei
     .toBeGreaterThan(colBox.width * 0.9);
 });
 
-test("006.UAT R1 week: 3+ overlapping blocks keep a 48% minimum lane width with clamped stagger, times never wrap", async ({
+test("006.UAT R2 week: 3+ overlapping blocks split the column equally, times never wrap, hover expands", async ({
   page,
 }) => {
   await seedFixtures(page);
@@ -1197,25 +1197,21 @@ test("006.UAT R1 week: 3+ overlapping blocks keep a 48% minimum lane width with 
   const blockOf = (title: string) =>
     col.getByTestId("week-block").filter({ hasText: title });
   const boxOf = async (title: string) => (await blockOf(title).boundingBox())!;
-  const zOf = async (title: string) =>
-    blockOf(title).evaluate((el) => Number(getComputedStyle(el).zIndex) || 0);
 
   const boxA = await boxOf("三重甲");
   const boxB = await boxOf("三重乙");
   const boxC = await boxOf("三重丙");
 
-  // Minimum readable lane width: every block ≈48% of the column (not 100/3%).
+  // R2 revert: equal side-by-side split — every lane is 1/3 of the column
+  // (no min-width floor, no stagger, no clamp).
   for (const box of [boxA, boxB, boxC]) {
-    expect(Math.abs(box.width - colBox.width * 0.48)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.width - colBox.width / 3)).toBeLessThanOrEqual(2);
   }
-  // Staggered and clamped: later lanes start further right, and the last
-  // lane's right edge lands on the column's right edge (never past it).
-  expect(boxB.x).toBeGreaterThan(boxA.x);
+  // Lanes sit left to right with disjoint x-ranges: no block covers another.
+  expect(Math.abs(boxA.x - colBox.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(boxB.x - (colBox.x + colBox.width / 3))).toBeLessThanOrEqual(2);
+  expect(Math.abs(boxC.x - (colBox.x + (colBox.width * 2) / 3))).toBeLessThanOrEqual(2);
   expect(Math.abs(boxC.x + boxC.width - (colBox.x + colBox.width))).toBeLessThanOrEqual(2);
-  // Lane z-order rises with the lane index, so a staggered lane's time text
-  // is not hidden under a previous lane.
-  expect(await zOf("三重乙")).toBeGreaterThan(await zOf("三重甲"));
-  expect(await zOf("三重丙")).toBeGreaterThan(await zOf("三重乙"));
 
   // The time line stays on one line (10px font ≈ 12px line; a wrap doubles it).
   for (const title of ["三重甲", "三重乙", "三重丙"]) {
@@ -1230,4 +1226,112 @@ test("006.UAT R1 week: 3+ overlapping blocks keep a 48% minimum lane width with 
   await expect
     .poll(async () => (await blockOf("三重丙").boundingBox())!.width)
     .toBeGreaterThan(colBox.width * 0.9);
+});
+
+test("006.UAT R2 week: a block dragged into an occupied region stays visible and persisted", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  // Two overlapping blocks already occupy 09:00–11:00; a third sits apart.
+  await apiCreateNode(page, {
+    title: "占位甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:30",
+  });
+  await apiCreateNode(page, {
+    title: "占位乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:30",
+    endsAt: "11:00",
+  });
+  await apiCreateNode(page, {
+    title: "拖入块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "12:00",
+    endsAt: "13:00",
+  });
+  const idOf = async (title: string): Promise<string> => {
+    const res = await page.request.get("/api/state");
+    const state = (await res.json()) as { items: Array<{ id: string; title: string }> };
+    return state.items.find((item) => item.title === title)!.id;
+  };
+  const draggedId = await idOf("拖入块");
+  await page.goto("/prototype");
+
+  const region = await openWeekAgenda(page);
+  const col = region.locator(`.week-day-col[data-date="${today}"]`);
+  const blockOf = (title: string) =>
+    col.getByTestId("week-block").filter({ hasText: title });
+  await expect(blockOf("拖入块")).toContainText("12:00–13:00");
+
+  // Drag the block body up 155px into the occupied region: 12:00 − 155min
+  // snaps to a 09:30 start, overlapping both existing blocks.
+  const persisted = page.waitForResponse(isMovePut);
+  const box = (await blockOf("拖入块").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 10 - 155, { steps: 12 });
+  await page.mouse.up();
+  const response = await persisted;
+  expect(response.status()).toBe(200);
+
+  // (a) The dragged block is still rendered in the week column at the new slot.
+  await expect(blockOf("拖入块")).toBeVisible();
+  await expect(blockOf("拖入块")).toContainText("09:30–10:30");
+
+  // (b) Canonical state still holds the item with the moved range — this
+  // distinguishes render-hiding from real data loss.
+  const res = await page.request.get("/api/state");
+  const state = (await res.json()) as {
+    items: Array<{
+      id: string;
+      title: string;
+      plainDate?: string;
+      startsAt?: string;
+      endsAt?: string;
+    }>;
+  };
+  const item = state.items.find((entry) => entry.id === draggedId);
+  expect(item).toMatchObject({
+    title: "拖入块",
+    plainDate: today,
+    startsAt: "09:30",
+    endsAt: "10:30",
+  });
+
+  // A 4th block lands at 10:30–11:30 via the API, deepening the cluster to
+  // three lanes. R1's clamped stagger collapsed lanes onto each other and the
+  // lane-ascending z-index let a later lane fully cover an earlier one — the
+  // UAT "disappearing block". Equal split keeps every block hit-testable.
+  await apiCreateNode(page, {
+    title: "占位丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "10:30",
+    endsAt: "11:30",
+  });
+  await page.reload();
+  const region2 = await openWeekAgenda(page);
+  const col2 = region2.locator(`.week-day-col[data-date="${today}"]`);
+  const blockOf2 = (title: string) =>
+    col2.getByTestId("week-block").filter({ hasText: title });
+  // Park the pointer away from the grid so no hover-expand covers a neighbor.
+  await region2.getByRole("button", { name: "今天" }).hover();
+  const hitSelf = (title: string) =>
+    blockOf2(title).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return hit !== null && (hit === el || el.contains(hit));
+    });
+  for (const title of ["占位甲", "占位乙", "占位丙", "拖入块"]) {
+    await expect(blockOf2(title)).toBeVisible();
+    await expect.poll(() => hitSelf(title)).toBe(true);
+  }
+  // The dragged block's slot survives the reload too.
+  await expect(blockOf2("拖入块")).toContainText("09:30–10:30");
 });

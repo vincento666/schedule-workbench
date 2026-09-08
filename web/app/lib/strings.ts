@@ -247,6 +247,14 @@ export const strings = {
       actual: "实际分钟",
       estimate: "预估分钟",
     },
+    // 006.UAT R2: adaptive duration units for the 实际/预估 cells
+    // (formatMinutesAdaptive picks the unit by magnitude).
+    durationUnits: {
+      minute: "分钟",
+      hour: "小时",
+      day: "天",
+      week: "周",
+    },
     dash: "—",
     emptyAll: "还没有事项",
     emptyAllHint: "在矩阵或收件箱中创建节点后，这里会列出全部事项。",

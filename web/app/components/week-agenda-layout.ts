@@ -12,17 +12,15 @@ export interface BlockLayout {
   lane: number;
 }
 
-/** 006.UAT R1 最小可读泳道宽:≥2 列的簇里每块至少这么宽(Google/Apple 日历式交错重叠)。 */
-export const MIN_LANE_PCT = 48;
-
 /**
  * Overlap layout: sort by startsAt, group chain-overlapping blocks into
- * clusters, assign each block a greedy column inside its cluster, then lay the
- * lanes out with a minimum readable width (006.UAT R1): each block is
- * max(100/cols, MIN_LANE_PCT)% wide, and leftPct staggers by lane but clamps
- * so the right edge never exceeds 100. With 3+ lanes the blocks visually
- * overlap, later lanes sitting further right (clamped); 2-lane clusters keep
- * the plain 50/50 split.
+ * clusters, assign each block a greedy column inside its cluster, then split
+ * the day column into equal side-by-side lanes (006.UAT R2): widthPct =
+ * 100/cols, leftPct = lane/cols*100 — no min-width, no stagger, no clamp.
+ * (006.UAT R1's 48% floor + clamp made clamped lanes collapse onto each
+ * other; the lane-ascending z-index then covered earlier lanes entirely —
+ * the UAT "disappearing block". Readability now comes from the 006.4b
+ * hover/focus expand instead.)
  * Equal startsAt ties break by endsAt (earlier end first), then by node id,
  * so column assignment never depends on input array order.
  *
@@ -32,7 +30,7 @@ export const MIN_LANE_PCT = 48;
  * otherwise falls back to greedy. New blocks (absent from prev) go greedy
  * directly. Empty lanes a sticky keep may leave behind are compacted before
  * computing percentages; compaction removes only empty columns, so occupied
- * lanes never swap order — and the min-width/clamp math always uses the
+ * lanes never swap order — and the equal-split math always uses the
  * compacted lane count.
  */
 export function layoutBlocks(
@@ -86,13 +84,12 @@ export function layoutBlocks(
     const used = [...new Set(assignment.values())].sort((a, b) => a - b);
     const compacted = new Map(used.map((col, index) => [col, index]));
     const cols = used.length;
-    // 006.UAT R1: 百分比在压缩后的列数上计算——≥2 列时每块至少 MIN_LANE_PCT
-    // 宽,leftPct 按泳道错位并钳制,右缘不越过 100(泳道间视觉重叠)。
-    const widthPct = Math.max(100 / cols, MIN_LANE_PCT);
+    // 006.UAT R2: 等分并排——每条泳道正好 1/cols 宽,泳道间互不遮挡。
+    const widthPct = 100 / cols;
     for (const block of cluster) {
       const lane = compacted.get(assignment.get(block.id)!)!;
       layout.set(block.id, {
-        leftPct: Math.min((lane / cols) * 100, 100 - widthPct),
+        leftPct: (lane / cols) * 100,
         widthPct,
         lane,
       });
