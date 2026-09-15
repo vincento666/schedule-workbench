@@ -244,8 +244,8 @@ export const strings = {
       project: "项目",
       date: "日期",
       time: "时间",
-      actual: "实际分钟",
-      estimate: "预估分钟",
+      actual: "实际时间",
+      estimate: "预估时间",
     },
     // 006.UAT R2: adaptive duration units for the 实际/预估 cells
     // (formatMinutesAdaptive picks the unit by magnitude).

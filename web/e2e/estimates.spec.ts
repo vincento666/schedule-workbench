@@ -277,7 +277,7 @@ test("006.3 estimates: inspector line shows 实际/预估 and warns when actual 
   await expect(progress).toHaveClass(/estimate-warning/);
 });
 
-test("006.3 estimates: table shows 预估分钟, sorts it (nulls last both ways), warns on over-estimate", async ({
+test("006.3 estimates: table shows 预估时间, sorts it (nulls last both ways), warns on over-estimate", async ({
   page,
 }) => {
   await seedFixtures(page);
@@ -296,9 +296,9 @@ test("006.3 estimates: table shows 预估分钟, sorts it (nulls last both ways)
   const titles = () =>
     region.locator('[data-testid="table-row"] .table-cell-title').allTextContents();
 
-  // Column renders after 实际分钟, in adaptive units (006.UAT R2): 25 分钟 /
+  // Column renders after 实际时间, in adaptive units (006.UAT R2): 25 分钟 /
   // 1.5 小时 / dash.
-  await expect(region.getByRole("columnheader", { name: "预估分钟" })).toBeVisible();
+  await expect(region.getByRole("columnheader", { name: "预估时间" })).toBeVisible();
   await expect(row("Build matrix").locator(".table-cell-estimate")).toHaveText("25 分钟");
   await expect(row("User interviews").locator(".table-cell-estimate")).toHaveText("1.5 小时");
   await expect(row("Design review").locator(".table-cell-estimate")).toHaveText("—");
@@ -312,7 +312,7 @@ test("006.3 estimates: table shows 预估分钟, sorts it (nulls last both ways)
   );
 
   // Sort ascending: values first, unset rows last; descending keeps unset last.
-  const header = region.getByRole("columnheader", { name: "预估分钟" });
+  const header = region.getByRole("columnheader", { name: "预估时间" });
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "ascending");
   expect(await titles()).toEqual([

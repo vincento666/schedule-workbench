@@ -104,7 +104,7 @@ test("006.1 table view: every item listed with all columns, inbox rows last by d
 }) => {
   await seedFixtures(page);
   await apiCreateNode(page, { title: "Inbox task", kind: "task", projectId: "beta" });
-  // Timed block + credited minutes to exercise the 时间 / 实际分钟 columns.
+  // Timed block + credited minutes to exercise the 时间 / 实际时间 columns.
   await page.request.put("/api/items/n4", { data: { startsAt: "09:00", endsAt: "10:30" } });
   await setActualMinutes("n2", 45);
 
@@ -143,7 +143,7 @@ test("006.1 table view: every item listed with all columns, inbox rows last by d
   await expect(inbox.locator(".table-cell-project")).toHaveText("Beta");
 
   await expect(region.getByRole("columnheader", { name: "标题" })).toBeVisible();
-  await expect(region.getByRole("columnheader", { name: "实际分钟" })).toBeVisible();
+  await expect(region.getByRole("columnheader", { name: "实际时间" })).toBeVisible();
 });
 
 test("006.UAT R2 table view: 实际/预估 columns render adaptive units, dash semantics unchanged", async ({
@@ -198,7 +198,7 @@ test("006.1 table view: date header sorts both directions, inbox last either way
   ]);
 });
 
-test("006.1 table view: title and 实际分钟 sort; empty values last in both directions", async ({
+test("006.1 table view: title and 实际时间 sort; empty values last in both directions", async ({
   page,
 }) => {
   await seedFixtures(page);
@@ -227,7 +227,7 @@ test("006.1 table view: title and 实际分钟 sort; empty values last in both d
     "Build matrix",
   ]);
 
-  const actualHeader = page.getByRole("columnheader", { name: "实际分钟" });
+  const actualHeader = page.getByRole("columnheader", { name: "实际时间" });
   await actualHeader.getByRole("button").click();
   await expect(actualHeader).toHaveAttribute("aria-sort", "ascending");
   expect(await rowTitles(page)).toEqual([
@@ -361,8 +361,11 @@ test("006.1 table view: table chrome is Chinese with no English residue", async 
 
   await expect(page.getByRole("tab", { name: "表格" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "搜索标题" })).toBeVisible();
-  for (const label of ["状态", "类型", "项目", "日期", "时间", "实际分钟"]) {
-    await expect(region.getByRole("columnheader", { name: label })).toBeVisible();
+  for (const label of ["状态", "类型", "项目", "日期", "时间", "实际时间"]) {
+    // exact: 时间 is a substring of 实际时间/预估时间 (006.UAT R3 rename).
+    await expect(
+      region.getByRole("columnheader", { name: label, exact: true }),
+    ).toBeVisible();
   }
   await expect(region.getByRole("group", { name: "状态" })).toBeVisible();
   await expect(region.getByRole("group", { name: "类型" })).toBeVisible();
