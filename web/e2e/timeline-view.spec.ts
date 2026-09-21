@@ -158,22 +158,95 @@ test("006.2 timeline: a timed block bar is positioned and sized proportionally i
 }) => {
   await seedFixtures(page);
   const today = todayLocal();
+  // 006.UAT R4: proportionality is pinned ABOVE the 56px readable min-width
+  // floor — an 06:00–24:00 block is 18/24 of the cell at any e2e viewport.
   await apiCreateNode(page, {
-    title: "上午块",
+    title: "日间块",
     kind: "time_block",
     plainDate: today,
-    startsAt: "09:00",
-    endsAt: "11:00",
+    startsAt: "06:00",
+    endsAt: "24:00",
   });
   await page.goto("/prototype");
   await openTimeline(page);
 
-  const cell = dayCell(page, "上午块", today);
+  const cell = dayCell(page, "日间块", today);
   const cellBox = (await cell.boundingBox())!;
-  const barBox = (await bar(page, "上午块").boundingBox())!;
-  // 09:00–11:00 of the full 00:00–24:00 day: left 9/24, width 2/24.
-  expect((barBox.x - cellBox.x) / cellBox.width).toBeCloseTo(9 / 24, 1);
-  expect(barBox.width / cellBox.width).toBeCloseTo(2 / 24, 1);
+  const barBox = (await bar(page, "日间块").boundingBox())!;
+  // 06:00–24:00 of the full 00:00–24:00 day: left 6/24, width 18/24.
+  expect((barBox.x - cellBox.x) / cellBox.width).toBeCloseTo(6 / 24, 1);
+  expect(barBox.width / cellBox.width).toBeCloseTo(18 / 24, 1);
+  // Genuinely above the floor: no min-width/clamp distortion in this pin.
+  expect(barBox.width).toBeGreaterThan(56);
+});
+
+test("006.UAT R4 timeline: a short timed bar keeps a readable min width and stays inside its day cell", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "凌晨短块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "04:00",
+    endsAt: "04:30",
+  });
+  await apiCreateNode(page, {
+    title: "深夜短块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "22:30",
+    endsAt: "23:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  // 凌晨短块: 30 min ≈ 1/48 of the cell — the 56px floor kicks in, and the
+  // bar starts early enough that the proportional left (4/24) is preserved
+  // (the overflow clamp only bites past (cell − 56px) ≈ 1/3 of the cell).
+  const morningCell = (await dayCell(page, "凌晨短块", today).boundingBox())!;
+  const morningBar = (await bar(page, "凌晨短块").boundingBox())!;
+  expect(Math.abs(morningBar.width - 56)).toBeLessThanOrEqual(1); // exactly the floor
+  expect((morningBar.x - morningCell.x) / morningCell.width).toBeCloseTo(4 / 24, 1);
+  expect(morningBar.x + morningBar.width).toBeLessThanOrEqual(
+    morningCell.x + morningCell.width + 1,
+  );
+
+  // 深夜短块: proportional left (22.5/24) + floored width would spill past the
+  // cell — the overflow guard clamps left so the bar ends flush inside.
+  const lateCell = (await dayCell(page, "深夜短块", today).boundingBox())!;
+  const lateBar = (await bar(page, "深夜短块").boundingBox())!;
+  expect(lateBar.width).toBeGreaterThanOrEqual(55);
+  expect(lateBar.x).toBeGreaterThanOrEqual(lateCell.x - 1);
+  expect(lateBar.x + lateBar.width).toBeLessThanOrEqual(lateCell.x + lateCell.width + 1);
+  expect((lateBar.x - lateCell.x) / lateCell.width).toBeLessThan(22.5 / 24);
+});
+
+test("006.UAT R4 timeline: the row label shows HH:mm for timed blocks, M/D for date-level items", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "定时行",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:30",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, { title: "日期行", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const rowLabelOf = (title: string) =>
+    page
+      .getByTestId("timeline-row")
+      .filter({ hasText: title })
+      .locator(".timeline-row-label");
+  await expect(rowLabelOf("定时行")).toHaveText("09:30");
+  const d = new Date(`${today}T00:00:00`);
+  await expect(rowLabelOf("日期行")).toHaveText(`${d.getMonth() + 1}/${d.getDate()}`);
 });
 
 test("006.2 timeline: date-level items span the full day cell", async ({ page }) => {

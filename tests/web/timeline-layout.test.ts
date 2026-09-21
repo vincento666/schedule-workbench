@@ -4,6 +4,7 @@ import type { FixtureNode } from "../../web/app/fixtures.js";
 import {
   barFraction,
   mondayOfWeek,
+  rowLabel,
   timelineRows,
   weekDates,
 } from "../../web/app/lib/timeline-layout.js";
@@ -133,4 +134,17 @@ test("barFraction: date-level items span the full day cell", () => {
   expect(
     barFraction(node({ id: "d", kind: "task", startsAt: "09:00", endsAt: "10:00" })),
   ).toEqual({ leftPct: 0, widthPct: 100 });
+});
+
+test("rowLabel: timed blocks show the start time; date-level items the M/D date", () => {
+  // 006.UAT R4: the day column already carries the date, so a timed row
+  // labels itself with HH:mm instead of duplicating M/D.
+  expect(
+    rowLabel(node({ id: "t", kind: "time_block", startsAt: "09:30", endsAt: "10:00" })),
+  ).toBe("09:30");
+  expect(rowLabel(node({ id: "d", kind: "task" }))).toBe("7/22");
+  expect(rowLabel(node({ id: "d", kind: "milestone" }))).toBe("7/22");
+  // A time_block without a full range is date-level (the barFraction rule).
+  expect(rowLabel(node({ id: "d", kind: "time_block" }))).toBe("7/22");
+  expect(rowLabel(node({ id: "d", kind: "time_block", startsAt: "09:00" }))).toBe("7/22");
 });

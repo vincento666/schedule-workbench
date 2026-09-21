@@ -63,6 +63,13 @@ export interface BarFraction {
   widthPct: number;
 }
 
+/** 行标签(006.UAT R4):定时块显示开始时间 HH:mm(日期已由所在日列表达),日期级事项保留 M/D。 */
+export function rowLabel(node: FixtureNode): string {
+  if (isTimed(node)) return node.startsAt!;
+  const d = new Date(`${node.date}T00:00:00Z`);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+}
+
 /** Wall-clock HH:mm → minutes since 00:00 ("24:00" → 1440, a valid endsAt). */
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);

@@ -1567,9 +1567,10 @@ button.month-day-number.month-day-over-capacity {
   position: absolute;
   top: 2px;
   bottom: 2px;
-  /* Proportional bars get narrow: clear .node's 44px floors and keep the
-     padding+border floor (border-box) below a typical 2/24-day width. */
-  min-width: 4px;
+  /* 006.UAT R4: 最短可读宽度(状态 glyph + 约 4 个汉字);内联 left 用
+     min(leftPct, 100% - min-width) 防溢出,floor 以上的长条仍保持比例。 */
+  --timeline-bar-min: 56px;
+  min-width: var(--timeline-bar-min);
   min-height: 0;
   display: flex;
   align-items: center;

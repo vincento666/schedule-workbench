@@ -7,6 +7,7 @@ import { strings } from "../lib/strings";
 import {
   barFraction,
   localISODate,
+  rowLabel,
   shiftIsoDay,
   timelineRows,
   weekDates,
@@ -50,7 +51,9 @@ function TimelineBar({
       data-testid="timeline-bar"
       className={className}
       style={{
-        left: `${fraction.leftPct}%`,
+        // 006.UAT R4: left 保持比例语义,仅被溢出保护钳制——加上 CSS
+        // min-width(--timeline-bar-min)后,靠右的短条也不会溢出日格。
+        left: `min(${fraction.leftPct}%, calc(100% - var(--timeline-bar-min)))`,
         width: `${fraction.widthPct}%`,
         ...(stage ? { background: `var(--stage-chip-${stage.colorToken})` } : {}),
       }}
@@ -99,16 +102,10 @@ function weekdayLabel(iso: string): string {
   return `${strings.weekdays[(d.getUTCDay() + 6) % 7]} ${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
-/** zh-CN M月D日 for an ISO day (week nav title, row labels reuse M/D). */
+/** zh-CN M月D日 for an ISO day (week nav title). */
 function dayTitleZh(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   return strings.monthCalendar.dayPopoverTitle(d.getUTCMonth() + 1, d.getUTCDate());
-}
-
-/** Row label: the item's date as M/D (rows are sorted by date → startsAt). */
-function rowDateLabel(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
 /**
@@ -195,7 +192,7 @@ export function TimelineView({
         ) : (
           rows.map((node) => (
             <div key={node.id} role="row" data-testid="timeline-row" className="timeline-row">
-              <div className="timeline-row-label">{rowDateLabel(node.date)}</div>
+              <div className="timeline-row-label">{rowLabel(node)}</div>
               {dates.map((date) => (
                 <TimelineDayCell
                   key={date}
