@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     stageId?: unknown;
     startsAt?: unknown;
     endsAt?: unknown;
+    endsDate?: unknown;
   } | null;
 
   const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -81,6 +82,13 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  // Optional span end (007.1); the core schema enforces the kind/range rules.
+  if (
+    body?.endsDate !== undefined &&
+    (typeof body.endsDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.endsDate))
+  ) {
+    return NextResponse.json({ error: "endsDate must be YYYY-MM-DD" }, { status: 400 });
+  }
   // An explicit id is allowed so undo-delete can restore the original record.
   const id =
     typeof body?.id === "string" && recordIdPattern.test(body.id)
@@ -98,6 +106,7 @@ export async function POST(request: Request) {
       ...(status ? { status } : {}),
       ...(stageId ? { stageId } : {}),
       ...(startsAt && endsAt ? { startsAt, endsAt } : {}),
+      ...(body.endsDate !== undefined ? { endsDate: body.endsDate as string } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid combinations (unpaired/overnight ranges).

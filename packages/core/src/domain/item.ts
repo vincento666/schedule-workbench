@@ -19,8 +19,10 @@ function wallClockMinutes(hhmm: string): number {
 
 interface TimeRangeFields {
   kind: string;
+  plainDate?: string | undefined;
   startsAt?: string | undefined;
   endsAt?: string | undefined;
+  endsDate?: string | undefined;
 }
 
 function validateTimeRange(value: TimeRangeFields, ctx: z.RefinementCtx): void {
@@ -35,7 +37,14 @@ function validateTimeRange(value: TimeRangeFields, ctx: z.RefinementCtx): void {
   if (startsAt === undefined || endsAt === undefined) {
     return;
   }
-  if (value.kind !== "time_block") {
+  // 007.1 timed multi-day span: a task/milestone with endsDate after
+  // plainDate may carry startsAt (first-day start) and endsAt (last-day
+  // end); the same-day ordering rule does not apply across days.
+  const isTimedSpan =
+    value.endsDate !== undefined &&
+    value.plainDate !== undefined &&
+    value.endsDate > value.plainDate;
+  if (value.kind !== "time_block" && !isTimedSpan) {
     ctx.addIssue({
       code: "custom",
       message: "only time_block items may carry startsAt/endsAt",
@@ -49,10 +58,46 @@ function validateTimeRange(value: TimeRangeFields, ctx: z.RefinementCtx): void {
     });
     return;
   }
-  if (wallClockMinutes(endsAt) <= wallClockMinutes(startsAt)) {
+  if (!isTimedSpan && wallClockMinutes(endsAt) <= wallClockMinutes(startsAt)) {
     ctx.addIssue({
       code: "custom",
       message: "endsAt must be after startsAt (same day)",
+    });
+  }
+}
+
+interface EndsDateFields {
+  kind: string;
+  plainDate?: string | undefined;
+  endsDate?: string | undefined;
+}
+
+// 007.1 multi-day spans: endsDate is the optional span end (ISO date), carried
+// by task/milestone only. It requires plainDate and must not precede it;
+// endsDate == plainDate is a legal single-day value, kept as-is.
+function validateEndsDate(value: EndsDateFields, ctx: z.RefinementCtx): void {
+  const { endsDate, plainDate } = value;
+  if (endsDate === undefined) {
+    return;
+  }
+  if (value.kind === "time_block") {
+    ctx.addIssue({
+      code: "custom",
+      message: "time_block items may not carry endsDate",
+    });
+    return;
+  }
+  if (plainDate === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      message: "endsDate requires plainDate",
+    });
+    return;
+  }
+  if (endsDate < plainDate) {
+    ctx.addIssue({
+      code: "custom",
+      message: "endsDate must not be before plainDate",
     });
   }
 }
@@ -72,9 +117,14 @@ const itemBaseSchema = z.object({
   // Human-set estimate (006.3); absent on legacy items. Same optional-field
   // pattern as actualMinutes — schemaVersion stays 1.
   estimatedMinutes: z.number().int().nonnegative().optional(),
+  // Optional span end (007.1); task/milestone only. Same optional-field
+  // pattern as estimatedMinutes — schemaVersion stays 1.
+  endsDate: z.iso.date().optional(),
 });
 
-export const itemInputSchema = itemBaseSchema.superRefine(validateTimeRange);
+export const itemInputSchema = itemBaseSchema
+  .superRefine(validateTimeRange)
+  .superRefine(validateEndsDate);
 
 export const itemSchema = itemBaseSchema
   .extend({
@@ -85,7 +135,8 @@ export const itemSchema = itemBaseSchema
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
-  .superRefine(validateTimeRange);
+  .superRefine(validateTimeRange)
+  .superRefine(validateEndsDate);
 
 export type ItemInput = z.infer<typeof itemInputSchema>;
 export type ScheduleItem = z.infer<typeof itemSchema>;

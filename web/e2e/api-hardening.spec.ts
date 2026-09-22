@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedFixtures } from "./fixtures";
 
 test("003.9 api hardening: traversal-encoded item ids are rejected with 400", async ({
@@ -87,4 +87,119 @@ test("004.12 api consistency: stages POST rejects an invalid explicit id with 40
     data: { id: "bad id!", title: "S", colorToken: "red" },
   });
   expect(res.status()).toBe(400);
+});
+
+interface EndsDateStateItem {
+  id: string;
+  endsDate?: string;
+}
+
+async function stateEndsDate(
+  page: Page,
+  itemId: string,
+): Promise<string | undefined> {
+  const res = await page.request.get("/api/state");
+  const body = (await res.json()) as { items: EndsDateStateItem[] };
+  return body.items.find((i) => i.id === itemId)?.endsDate;
+}
+
+test("007.1 endsDate: POST a task with endsDate persists it", async ({ page }) => {
+  await seedFixtures(page);
+
+  const res = await page.request.post("/api/items", {
+    data: {
+      projectId: "alpha",
+      title: "跨天任务",
+      kind: "task",
+      plainDate: "2026-07-24",
+      endsDate: "2026-07-27",
+    },
+  });
+  expect(res.status()).toBe(201);
+  const body = (await res.json()) as { item: { id: string; endsDate?: string } };
+  expect(body.item.endsDate).toBe("2026-07-27");
+  expect(await stateEndsDate(page, body.item.id)).toBe("2026-07-27");
+});
+
+test("007.1 endsDate: PUT sets endsDate and explicit null clears it", async ({ page }) => {
+  await seedFixtures(page);
+
+  const set = await page.request.put("/api/items/n2", {
+    data: { endsDate: "2026-07-29" },
+  });
+  expect(set.status()).toBe(200);
+  expect(await stateEndsDate(page, "n2")).toBe("2026-07-29");
+
+  const clear = await page.request.put("/api/items/n2", {
+    data: { endsDate: null },
+  });
+  expect(clear.status()).toBe(200);
+  expect(await stateEndsDate(page, "n2")).toBeUndefined();
+});
+
+test("007.1 endsDate: time_block rejects endsDate with 400 (POST and PUT)", async ({ page }) => {
+  await seedFixtures(page);
+
+  const post = await page.request.post("/api/items", {
+    data: {
+      projectId: "alpha",
+      title: "跨天块",
+      kind: "time_block",
+      plainDate: "2026-07-24",
+      endsDate: "2026-07-25",
+    },
+  });
+  expect(post.status()).toBe(400);
+
+  // n4 is the seeded time_block.
+  const put = await page.request.put("/api/items/n4", {
+    data: { endsDate: "2026-07-31" },
+  });
+  expect(put.status()).toBe(400);
+});
+
+test("007.1 endsDate: endsDate before plainDate is rejected with 400", async ({ page }) => {
+  await seedFixtures(page);
+
+  const post = await page.request.post("/api/items", {
+    data: {
+      projectId: "alpha",
+      title: "倒置区间",
+      kind: "task",
+      plainDate: "2026-07-24",
+      endsDate: "2026-07-23",
+    },
+  });
+  expect(post.status()).toBe(400);
+
+  // n2 has plainDate 2026-07-27.
+  const put = await page.request.put("/api/items/n2", {
+    data: { endsDate: "2026-07-26" },
+  });
+  expect(put.status()).toBe(400);
+  expect(await stateEndsDate(page, "n2")).toBeUndefined();
+});
+
+test("007.1 endsDate: an unrelated title edit preserves endsDate (PUT carry-forward)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+
+  const set = await page.request.put("/api/items/n2", {
+    data: { endsDate: "2026-07-29" },
+  });
+  expect(set.status()).toBe(200);
+  expect(await stateEndsDate(page, "n2")).toBe("2026-07-29");
+
+  // Edit an UNRELATED field (title); the rebuild must carry endsDate forward.
+  const edit = await page.request.put("/api/items/n2", {
+    data: { title: "Build matrix v2" },
+  });
+  expect(edit.status()).toBe(200);
+
+  const res = await page.request.get("/api/state");
+  const body = (await res.json()) as { items: (EndsDateStateItem & { title: string })[] };
+  const item = body.items.find((i) => i.id === "n2");
+  expect(item?.title).toBe("Build matrix v2");
+  expect(item?.endsDate).toBe("2026-07-29");
 });

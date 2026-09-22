@@ -40,6 +40,7 @@ export async function PUT(
     startsAt?: unknown;
     endsAt?: unknown;
     estimatedMinutes?: unknown;
+    endsDate?: unknown;
   } | null;
 
   // Move (projectId/plainDate), title edit, and stage assignment share this
@@ -126,6 +127,20 @@ export async function PUT(
     }
   }
 
+  // 007.1 endsDate patch: YYYY-MM-DD sets it, explicit null clears it,
+  // absent keeps the existing value. Kind/range rules are the core schema's
+  // (rejected below as ZodError → 400).
+  let endsDate = existing.endsDate;
+  if (body?.endsDate !== undefined) {
+    if (body.endsDate === null) {
+      endsDate = undefined;
+    } else if (typeof body.endsDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.endsDate)) {
+      endsDate = body.endsDate;
+    } else {
+      return NextResponse.json({ error: "endsDate must be YYYY-MM-DD" }, { status: 400 });
+    }
+  }
+
   const projectId =
     typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
   // plainDate: string sets, explicit null clears (unschedule to inbox),
@@ -162,6 +177,7 @@ export async function PUT(
         ? { actualMinutes: existing.actualMinutes }
         : {}),
       ...(estimatedMinutes !== undefined ? { estimatedMinutes } : {}),
+      ...(endsDate ? { endsDate } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).
