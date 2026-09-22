@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dragTo, seedFixtures } from "./fixtures";
+import { dragTo, seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // 006.2 timeline view (week Gantt). Like week-agenda.spec.ts, all dates are
 // computed from the real "today" (the harness pins TZ, not the clock) so the
@@ -419,6 +419,7 @@ test("006.2 timeline: clicking a bar selects it; the inspector shows the item", 
 test("007.2 timeline: an untimed Wed–Fri span renders ONE bar covering exactly 3 day cells", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -445,6 +446,7 @@ test("007.2 timeline: an untimed Wed–Fri span renders ONE bar covering exactly
 test("007.2 timeline: a timed span clips the first day from startsAt and the last to endsAt", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -471,6 +473,7 @@ test("007.2 timeline: a timed span clips the first day from startsAt and the las
 test("007.2 timeline: a span partially outside the week shows only the visible portion (squared continuation ends)", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -508,6 +511,7 @@ test("007.2 timeline: a span partially outside the week shows only the visible p
 test("007.2 timeline: dragging a spanning bar shifts the whole span preserving length (undoable)", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -559,6 +563,7 @@ test("007.2 timeline: dragging a spanning bar shifts the whole span preserving l
 test("007.2 timeline: right-edge resize extends a span; shrink to one day clears endsDate (undoable)", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -606,6 +611,7 @@ test("007.2 timeline: right-edge resize extends a span; shrink to one day clears
 });
 
 test("007.2 timeline: left-edge resize moves the span start (undoable)", async ({ page }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -643,6 +649,7 @@ test("007.2 timeline: left-edge resize moves the span start (undoable)", async (
 test("007.2 timeline: right-edge resize on a single-day date-level item creates a span", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, { title: "单日扩展", kind: "task", plainDate: week[1]! });
@@ -665,6 +672,7 @@ test("007.2 timeline: right-edge resize on a single-day date-level item creates 
 });
 
 test("007.2 timeline: a time_block bar has no timeline resize handles", async ({ page }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, {

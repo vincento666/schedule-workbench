@@ -50,6 +50,13 @@ function shiftIso(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Whole-day difference from `from` to `to` (UTC day math on plain dates). */
+function diffIso(from: string, to: string): number {
+  return Math.round(
+    (new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / 86_400_000,
+  );
+}
+
 /** zh-CN long day label, mirroring formatDayZh (2026-07-22 → 7月22日). */
 function formatDayZh(iso: string): string {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -157,6 +164,7 @@ async function selectInMonthCell(page: Page, date: string, title: string) {
 test("007.3 inspector: 结束日期 set/clear/invalid-revert; hidden for time_block", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const today = todayLocal();
   const id = await apiCreateNode(page, { title: "跨天任务", kind: "task", plainDate: today });
@@ -208,6 +216,25 @@ test("007.3 inspector: 结束日期 set/clear/invalid-revert; hidden for time_bl
   expect(cleared?.plainDate).toBe(today);
   expect(cleared?.endsDate).toBeUndefined();
 
+  // 007-review R2c: setting 日期 beyond 结束日期 shifts BOTH dates preserving
+  // the span length (the inspector date-edit past-the-end rule).
+  const respan = await page.request.put(`/api/items/${id}`, {
+    data: { endsDate: shiftIso(today, 2) },
+  });
+  expect(respan.ok()).toBeTruthy();
+  await page.reload();
+  const inspector3 = await selectInMonthCell(page, today, "跨天任务");
+  const shiftPut = waitForItemPut(page, id);
+  await inspector3.getByRole("button", { name: "日期", exact: true }).click();
+  const dateDialog = page.getByRole("dialog", { name: "选择日期" });
+  // Any day in the next month is past a today+2 span end.
+  await dateDialog.getByRole("button", { name: "下个月" }).click();
+  await dateDialog.getByRole("gridcell", { name: formatDayZh(nextIso) }).click();
+  await shiftPut;
+  const shifted = await stateItem(page, id);
+  expect(shifted?.plainDate).toBe(nextIso);
+  expect(shifted?.endsDate).toBe(shiftIso(shiftIso(today, 2), diffIso(today, nextIso)));
+
   // Hidden for time_block: same-day block, no 结束日期 control.
   const blockId = await apiCreateNode(page, {
     title: "隐藏块",
@@ -226,6 +253,7 @@ test("007.3 inspector: 结束日期 set/clear/invalid-revert; hidden for time_bl
 test("007.3 inspector interplay: unscheduling a span clears endsDate in the same patch", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const today = todayLocal();
   const id = await apiCreateNode(page, {
@@ -253,6 +281,7 @@ test("007.3 inspector interplay: unscheduling a span clears endsDate in the same
 test("007.3 inspector interplay: switching a span to time_block clears endsDate", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const today = todayLocal();
   const id = await apiCreateNode(page, {
@@ -277,6 +306,7 @@ test("007.3 inspector interplay: switching a span to time_block clears endsDate"
 test("007.3 month: a spanning item's chip renders in every covered day's cell", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   // Fixed days inside the real current month: always rendered by the month
   // grid, immune to month-boundary layouts.
@@ -302,6 +332,48 @@ test("007.3 month: a spanning item's chip renders in every covered day's cell", 
   await expect(outside.getByTestId("schedule-node").filter({ hasText: "月度跨度" })).toHaveCount(
     0,
   );
+});
+
+test("007.3 month: dragging a span's start-day chip shifts plainDate AND endsDate by the same delta", async ({
+  page,
+}) => {
+  // Real-clock month grid: the midnight guard applies.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  // Fixed days inside the real current month (immune to month-boundary layouts).
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const id = await apiCreateNode(page, {
+    title: "月拖拽跨度",
+    kind: "task",
+    plainDate: `${ym}-10`,
+    endsDate: `${ym}-12`,
+  });
+  await page.goto("/prototype");
+  const region = await openMonthCalendar(page);
+
+  const cellOf = (date: string) => region.locator(`[role="gridcell"][data-date="${date}"]`);
+  const chip = cellOf(`${ym}-10`)
+    .getByTestId("schedule-node")
+    .filter({ hasText: "月拖拽跨度" });
+  await expect(chip).toBeVisible();
+
+  // 007-review R2b: the month drop goes through applyMove WITHOUT an explicit
+  // endsDate — the default whole-span shift branch must move both dates.
+  const chipBox = (await chip.boundingBox())!;
+  const targetBox = (await cellOf(`${ym}-15`).boundingBox())!;
+  await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 8,
+  });
+  const moved = waitForItemPut(page, id);
+  await page.mouse.up();
+  await moved;
+
+  const item = await stateItem(page, id);
+  expect(item?.plainDate).toBe(`${ym}-15`);
+  expect(item?.endsDate).toBe(`${ym}-17`);
 });
 
 test("007.4 month: a span's +N popover chip on a continuation day gets the unique disabled registration", async ({
@@ -349,6 +421,7 @@ test("007.4 month: a span's +N popover chip on a continuation day gets the uniqu
 test("007.3 week: spanning items render in the all-day strip on each covered day; the time grid stays time_block-only", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   await apiCreateNode(page, {
@@ -395,6 +468,7 @@ test("007.3 week: spanning items render in the all-day strip on each covered day
 test("007.3 week: dragging a span's start-day all-day chip shifts the whole span preserving length", async ({
   page,
 }) => {
+  skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
   const id = await apiCreateNode(page, {
@@ -436,6 +510,15 @@ test("007.3 week: dragging a span's start-day all-day chip shifts the whole span
   await expect(
     cellOf(week[1]!).getByTestId("schedule-node").filter({ hasText: "跨度拖拽" }),
   ).toHaveCount(0);
+
+  // Ctrl+Z restores BOTH dates canonically (007-review R2d: the node-schedule
+  // undo carries the pre-drag span end).
+  const undoPersisted = waitForItemPut(page, id);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  const restored = await stateItem(page, id);
+  expect(restored?.plainDate).toBe(week[1]);
+  expect(restored?.endsDate).toBe(week[3]);
 });
 
 test("007.3 table: 日期 column shows M/D–M/D for spans; sort key stays the start date", async ({
@@ -467,4 +550,54 @@ test("007.3 table: 日期 column shows M/D–M/D for spans; sort key stays the s
       ),
     )
     .toBe("Design review|User interviews|Build matrix|Focus block|Launch");
+});
+
+test("007.3 undo: deleting a spanning item and undoing restores plainDate AND endsDate canonically", async ({
+  page,
+}) => {
+  // Fixture-anchored (matrix range pins today to 2026-07-22): no midnight
+  // guard needed.
+  await seedFixtures(page);
+  const id = await apiCreateNode(page, {
+    title: "撤销跨度",
+    kind: "task",
+    plainDate: "2026-07-24",
+    endsDate: "2026-07-26",
+  });
+  await page.goto("/prototype");
+
+  const alphaRow = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
+  const cell = alphaRow.locator('[role="gridcell"][data-date="2026-07-24"]');
+  const chip = cell.getByTestId("schedule-node").filter({ hasText: "撤销跨度" });
+  await chip.hover();
+  await chip.getByRole("button", { name: "删除 撤销跨度" }).click();
+  // Gate the DELETE so the restore POST can never race it (a POST landing
+  // first would be deleted by the late DELETE).
+  const deleted = page.waitForResponse(
+    (res) =>
+      res.request().method() === "DELETE" &&
+      res.url().includes(`/api/items/${id}`) &&
+      res.ok(),
+  );
+  await chip.getByRole("button", { name: /确认删除/ }).click();
+  await deleted;
+  await expect(cell.getByTestId("schedule-node")).toHaveCount(0);
+
+  // Ctrl+Z restores the record through the adapter create seam; gate on the
+  // POST before reading canonical state.
+  const restored = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" && res.url().includes("/api/items") && res.ok(),
+  );
+  await page.keyboard.press("Control+z");
+  await restored;
+  await expect(chip).toBeVisible();
+
+  // The canonical record keeps BOTH ends of the span (007-review R1: the
+  // restore used to drop endsDate — local state kept it, reload lost it).
+  const item = await stateItem(page, id);
+  expect(item?.plainDate).toBe("2026-07-24");
+  expect(item?.endsDate).toBe("2026-07-26");
 });

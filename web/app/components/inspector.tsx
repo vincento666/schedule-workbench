@@ -132,6 +132,9 @@ export function Inspector({
     // A span survives a date edit: keep endsDate while it still covers the new
     // date; past the end, shift it to preserve the span's length (the same
     // whole-span rule as the 007.2 timeline bar drag).
+    // 007-review R3a: deliberately NOT shiftedSpanEnd — a date edit landing
+    // INSIDE the span shortens it from the left (end kept), while the shared
+    // helper always whole-span shifts. Only the past-the-end case shifts.
     if (node.endsDate && value > node.endsDate) {
       void onCommit(node.id, {
         plainDate: value,

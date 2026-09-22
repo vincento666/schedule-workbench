@@ -9,6 +9,7 @@ import {
   isSpanning,
   mondayOfWeek,
   rowLabel,
+  shiftedSpanEnd,
   spanGeometry,
   timelineRows,
   weekDates,
@@ -355,4 +356,27 @@ test("isOverdueBefore: a span is overdue by its end (endsDate ?? date), not its 
   expect(
     isOverdueBefore(node({ id: "s", date: "2026-07-21", endsDate: "2026-07-21" }), today),
   ).toBe(true);
+});
+
+// ── 007-review R3a: shared whole-span shift rule ─────────────────────────
+
+test("shiftedSpanEnd: a span's end shifts by the same delta as the start (length preserved)", () => {
+  const span = node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" });
+  expect(shiftedSpanEnd(span, "2026-07-25")).toBe("2026-07-27");
+  // Backward shifts and month boundaries use the same UTC day math.
+  expect(shiftedSpanEnd(span, "2026-07-20")).toBe("2026-07-22");
+  expect(
+    shiftedSpanEnd(node({ id: "m", date: "2026-07-30", endsDate: "2026-08-01" }), "2026-08-02"),
+  ).toBe("2026-08-04");
+});
+
+test("shiftedSpanEnd: single-day and undated items have no span end to shift", () => {
+  expect(shiftedSpanEnd(node({ id: "d", date: "2026-07-22" }), "2026-07-25")).toBeUndefined();
+  expect(shiftedSpanEnd(node({ id: "i", date: "" }), "2026-07-25")).toBeUndefined();
+  // The normalized guard is truthiness, NOT isSpanning: endsDate == date is a
+  // legal single-day end and must ride along — leaving it behind on a forward
+  // move would 400 (endsDate < plainDate).
+  expect(
+    shiftedSpanEnd(node({ id: "e", date: "2026-07-22", endsDate: "2026-07-22" }), "2026-07-25"),
+  ).toBe("2026-07-25");
 });

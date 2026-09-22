@@ -4,7 +4,7 @@ import type { NodeEditPatch } from "../components/inspector";
 import type { RolloverAction, RolloverRow } from "../components/rollover-dialog";
 import type { WorkspaceState } from "../actions";
 import type { FixtureNode } from "../fixtures";
-import { diffIsoDays, isOverdueBefore, shiftIsoDay } from "../lib/timeline-layout";
+import { isOverdueBefore, shiftedSpanEnd } from "../lib/timeline-layout";
 
 /** Next ISO day (plain dates — the day math stays UTC, like generateDays). */
 function nextDayIso(iso: string): string {
@@ -98,20 +98,21 @@ export function useRollover({
    * 005.5 rollover dispositions. Every action reuses an existing undoable
    * command seam: 改期今天/明天 and 收回收件箱 go through scheduleNode
    * (node-schedule undo — date-level items stay date-level, timed blocks keep
-   * their times since no time patch is sent; inbox clears date + times per the
-   * no-date⇒no-times invariant), 标记完成 through commitNodeEdit (node-edit
+   * their times since no time patch is sent; inbox clears date + endsDate +
+   * times per the no-date⇒no-span/no-times invariant), 标记完成 through
+   * commitNodeEdit (node-edit
    * undo covers status). Only a successful action removes the row — a failed
    * write already reverted the optimistic local change, and the row stays so
    * the disposition can be retried (005.7: all four branches consistent).
    */
   /**
-   * 007.4: 跨天项的改期整段平移保长(与矩阵/月历/键盘移动同一规则)——date 与
+   * 007.4: 跨天项的改期整段平移保长(共享 shiftedSpanEnd 规则)——date 与
    * endsDate 平移相同天数,否则 endsDate < plainDate 会被 API 400。
    */
   function spanShiftPatch(itemId: string, targetDate: string): { endsDate?: string } {
     const node = nodes.find((n) => n.id === itemId);
-    if (!node?.date || !node.endsDate) return {};
-    return { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) };
+    const endsDate = node ? shiftedSpanEnd(node, targetDate) : undefined;
+    return endsDate ? { endsDate } : {};
   }
 
   async function handleRolloverAction(itemId: string, action: RolloverAction) {

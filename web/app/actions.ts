@@ -49,6 +49,8 @@ export interface CreateNodeInput {
   projectId: string;
   /** Optional: undated nodes live in the inbox. */
   plainDate?: string;
+  /** Optional span end (007.1); undo-delete restores the original value. */
+  endsDate?: string;
   title: string;
   kind: string;
   /** Optional initial status (undo-delete restores the original value). */

@@ -3,7 +3,7 @@ import { seedFixtures } from "./fixtures";
 
 async function exportWorkspace(page: Page): Promise<{
   projects: { id: string; title: string }[];
-  items: { id: string; title: string; projectId: string | null; plainDate?: string }[];
+  items: { id: string; title: string; projectId: string | null; plainDate?: string; endsDate?: string }[];
 }> {
   const res = await page.request.get("/api/export");
   return (await res.json()) as never;
@@ -106,6 +106,10 @@ test("004.8 project: undo restores the project and its nodes with original ids",
   page,
 }) => {
   await seedFixtures(page);
+  // 007-review R1: n3 carries a span — the undo restore must bring back BOTH
+  // plainDate and endsDate (the canonical-create seam used to drop endsDate).
+  const span = await page.request.put("/api/items/n3", { data: { endsDate: "2026-07-25" } });
+  expect(span.ok()).toBeTruthy();
   await page.goto("/prototype");
 
   const row = page
@@ -151,6 +155,7 @@ test("004.8 project: undo restores the project and its nodes with original ids",
   const n3 = exported.items.find((i) => i.id === "n3");
   expect(n3?.projectId).toBe("beta");
   expect(n3?.plainDate).toBe("2026-07-23");
+  expect(n3?.endsDate).toBe("2026-07-25");
   const n4 = exported.items.find((i) => i.id === "n4");
   expect(n4?.projectId).toBe("beta");
   expect(n4?.plainDate).toBe("2026-07-30");

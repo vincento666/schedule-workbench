@@ -203,3 +203,16 @@ test("007.1 endsDate: an unrelated title edit preserves endsDate (PUT carry-forw
   expect(item?.title).toBe("Build matrix v2");
   expect(item?.endsDate).toBe("2026-07-29");
 });
+
+test("007.1 endsDate: POST with endsDate but no plainDate is rejected with 400", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+
+  // endsDate requires plainDate (core schema refinement) — the route maps the
+  // ZodError to 400, never a silent 201.
+  const res = await page.request.post("/api/items", {
+    data: { projectId: "alpha", title: "无起点跨度", kind: "task", endsDate: "2026-07-27" },
+  });
+  expect(res.status()).toBe(400);
+});

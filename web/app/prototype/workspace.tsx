@@ -60,7 +60,7 @@ import { ThemeToggle } from "../components/theme-toggle";
 import { strings } from "../lib/strings";
 import type { MoveItemResult, WorkspaceState } from "../actions";
 import { statusGlyph, type FixtureNode } from "../fixtures";
-import { diffIsoDays, shiftIsoDay } from "../lib/timeline-layout";
+import { shiftedSpanEnd } from "../lib/timeline-layout";
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -393,12 +393,10 @@ export function PrototypeWorkspace() {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
     // 007.3: 未显式指定 endsDate 且节点跨天时,整段平移保长(与 007.2 时间线
-    // 整条拖拽同规则)——矩阵/月历/键盘移动走同一条缝,不会留下 endsDate <
-    // date 的 400。
+    // 整条拖拽同规则,共享 shiftedSpanEnd)——矩阵/月历/键盘移动走同一条缝,不会
+    // 留下 endsDate < date 的 400。
     const effectiveEndsDate =
-      targetEndsDate === undefined && node.endsDate && node.date
-        ? shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate))
-        : targetEndsDate;
+      targetEndsDate === undefined ? shiftedSpanEnd(node, targetDate) : targetEndsDate;
     // Optimistic local update. Without an index the node appends (arrival
     // order); with an index it splices at that position within the target
     // cell. The adapter persists; failure reverts.
@@ -610,6 +608,9 @@ export function PrototypeWorkspace() {
               id: node.id,
               projectId: node.projectId,
               ...(node.date ? { plainDate: node.date } : {}),
+              // 007-review R1: the span end rides along — dropping it here
+              // loses the span on reload.
+              ...(node.endsDate ? { endsDate: node.endsDate } : {}),
               title: node.title,
               kind: node.kind,
               status: node.status,
@@ -642,8 +643,10 @@ export function PrototypeWorkspace() {
         await adapter.updateNode(entry.itemId, {
           projectId: before.projectId,
           plainDate: before.date === "" ? null : before.date,
-          // 007.3: endsDate 只在跨天项上有值;单日项发送 null 是无害的幂等清除。
-          ...(before.endsDate !== undefined ? { endsDate: before.endsDate } : {}),
+          // 007-review R4: always send endsDate — for single-day items the
+          // explicit null is an idempotent clear, so a hypothetical
+          // set-span-then-undo can't leave residue on the canonical record.
+          endsDate: before.endsDate ?? null,
           startsAt: before.startsAt ?? null,
           endsAt: before.endsAt ?? null,
         });
@@ -661,6 +664,9 @@ export function PrototypeWorkspace() {
           id: restored.id,
           projectId: restored.projectId,
           ...(restored.date ? { plainDate: restored.date } : {}),
+          // 007-review R1: the span end rides along — dropping it here loses
+          // the span on reload (pinned by the undo-delete span e2e).
+          ...(restored.endsDate ? { endsDate: restored.endsDate } : {}),
           title: restored.title,
           kind: restored.kind,
           status: restored.status,
@@ -1010,11 +1016,9 @@ export function PrototypeWorkspace() {
     if (timelineDate) {
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
       if (!node || !node.date || node.date === timelineDate) return;
-      // 007.2: 跨天条整体拖拽保长——endsDate 随 date 平移相同天数。
-      const targetEndsDate =
-        node.endsDate && node.endsDate > node.date
-          ? shiftIsoDay(node.endsDate, diffIsoDays(node.date, timelineDate))
-          : undefined;
+      // 007.2: 跨天条整体拖拽保长——endsDate 随 date 平移相同天数(共享
+      // shiftedSpanEnd 规则)。
+      const targetEndsDate = shiftedSpanEnd(node, timelineDate);
       const result = applyMove(
         activeIdStr,
         node.projectId,
@@ -1041,15 +1045,14 @@ export function PrototypeWorkspace() {
       const targetDate = overId.slice("week-allday:".length);
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
       if (!node || node.date === targetDate) return;
+      // 007.3: 跨天片整段平移保长(共享 shiftedSpanEnd 规则)。只有起点日的片
+      // 可拖,所以 date 即段起点,直接平移 endsDate。
+      const shiftedEnd = shiftedSpanEnd(node, targetDate);
       void scheduleNode(node.id, {
         date: targetDate,
         // Inbox chips carry no times; a dated chip keeps its time range.
         ...(node.date ? {} : { startsAt: null, endsAt: null }),
-        // 007.3: 跨天片整段平移保长(与 007.2 时间线整条拖拽同规则)。只有
-        // 起点日的片可拖,所以 date 即段起点,直接平移 endsDate。
-        ...(node.date && node.endsDate
-          ? { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) }
-          : {}),
+        ...(shiftedEnd ? { endsDate: shiftedEnd } : {}),
       }).then(() => {
         if (!node.date) showNotice(strings.inbox.scheduled);
       });
@@ -1088,14 +1091,14 @@ export function PrototypeWorkspace() {
         });
       } else {
         if (node.date === targetDate) return;
+        // 007.3: 跨天片落到时间网格仍进全天条,整段平移保长(共享
+        // shiftedSpanEnd 规则)。
+        const shiftedEnd = shiftedSpanEnd(node, targetDate);
         void scheduleNode(node.id, {
           date: targetDate,
           // Inbox chips carry no times; a dated chip keeps its time range.
           ...(fromInbox ? { startsAt: null, endsAt: null } : {}),
-          // 007.3: 跨天片落到时间网格仍进全天条,整段平移保长。
-          ...(node.date && node.endsDate
-            ? { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) }
-            : {}),
+          ...(shiftedEnd ? { endsDate: shiftedEnd } : {}),
         }).then(() => {
           if (fromInbox) showNotice(strings.inbox.scheduled);
         });

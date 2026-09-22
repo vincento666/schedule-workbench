@@ -1,9 +1,11 @@
 import type { FixtureNode } from "../fixtures.js";
 
 /**
- * 006.2 timeline view (week Gantt): pure layout logic. The component keeps
- * only UI state (the week anchor); week-of computation, row selection/sort,
- * and bar fraction math live here so they stay unit-testable
+ * Pure day math and span rules shared by the calendar surfaces: the 006.2
+ * timeline layout (rows, bar geometry), the 007.3 covered-day repetition
+ * (month/week), the 007.4 span-aware overdue rule (rollover), and the
+ * whole-span shift rule used by every drag/move seam. The components keep
+ * only UI state so this logic stays unit-testable
  * (tests/web/timeline-layout.test.ts).
  *
  * This module is imported by the root vitest suite (NodeNext resolution) and
@@ -37,6 +39,21 @@ export function diffIsoDays(from: string, to: string): number {
 /** 007.2: a node spans multiple days only when endsDate is strictly after date. */
 export function isSpanning(node: FixtureNode): boolean {
   return Boolean(node.date && node.endsDate && node.endsDate > node.date);
+}
+
+/**
+ * 007-review R3a: the ONE whole-span shift rule. Moving a span's start to
+ * `targetDate` shifts endsDate by the same day delta so the length is
+ * preserved; items with no end (single-day without endsDate, undated) return
+ * undefined — the caller leaves/clears the end itself. The guard is "an end
+ * is carried" (truthiness), NOT isSpanning: endsDate == date is a legal
+ * single-day end, and leaving it behind on a forward move would 400
+ * (endsDate < plainDate). This normalizes the call sites that previously
+ * mixed truthiness with a strict `endsDate > date`.
+ */
+export function shiftedSpanEnd(node: FixtureNode, targetDate: string): string | undefined {
+  if (!node.date || !node.endsDate) return undefined;
+  return shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate));
 }
 
 /**
