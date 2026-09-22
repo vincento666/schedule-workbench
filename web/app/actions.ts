@@ -25,6 +25,8 @@ export interface MoveItemInput {
   itemId: string;
   targetProjectId: string;
   targetDate: string;
+  /** 007.2: 跨天条整体拖拽保长;string 设置,null 清除,缺省不动。 */
+  targetEndsDate?: string | null;
 }
 
 export interface MoveItemResult {
@@ -96,6 +98,8 @@ export interface ScheduleAdapter {
       projectId?: string;
       stageId?: string | null;
       plainDate?: string | null;
+      /** 007.2: 跨天终点;string 设置,null 清除,缺省不动。 */
+      endsDate?: string | null;
       startsAt?: string | null;
       endsAt?: string | null;
       /** 006.3: number sets the estimate; explicit null clears it. */

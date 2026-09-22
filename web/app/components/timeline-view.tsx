@@ -9,7 +9,11 @@ import {
   localISODate,
   rowLabel,
   shiftIsoDay,
+  spanGeometry,
   timelineRows,
+  trackOffsetCss,
+  trackWidthCss,
+  type SpanGeometry,
   weekDates,
 } from "../lib/timeline-layout";
 
@@ -19,15 +23,47 @@ export interface TimelineStageView {
   colorToken: string;
 }
 
+/** 007.2 edge-resize live preview: the tentative span while a handle drags. */
+export interface TimelineResizePreview {
+  nodeId: string;
+  date: string;
+  endsDate?: string;
+}
+
+function TimelineResizeHandle({ nodeId, side }: { nodeId: string; side: "left" | "right" }) {
+  const handle = useDraggable({ id: `tresize:${side}:${nodeId}` });
+  return (
+    <div
+      ref={handle.setNodeRef}
+      data-testid={`timeline-resize-${side}`}
+      className={`timeline-resize-handle timeline-resize-${side}`}
+      aria-hidden="true"
+      {...handle.listeners}
+      onPointerDown={(e) => {
+        // 不让条体拖拽抢走这个手势(同 week-agenda 的 week-block-resize)。
+        e.stopPropagation();
+        handle.listeners?.onPointerDown?.(e);
+      }}
+    />
+  );
+}
+
+/** 007.2: task/milestone 可调整跨度;time_block 在时间线上不提供手柄。 */
+function canResize(node: FixtureNode): boolean {
+  return node.kind !== "time_block";
+}
+
 function TimelineBar({
   node,
   stage,
   selected,
+  preview,
   onSelectNode,
 }: {
   node: FixtureNode;
   stage: TimelineStageView | null;
   selected: boolean;
+  preview: boolean;
   onSelectNode: (nodeId: string) => void;
 }) {
   // Plain node id, like the month chips: the workspace drag handlers and the
@@ -42,6 +78,7 @@ function TimelineBar({
     stage ? "node-staged" : "",
     selected ? "timeline-bar-selected" : "",
     isDragging ? "node-dimmed" : "",
+    preview ? "timeline-bar-preview" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -68,6 +105,67 @@ function TimelineBar({
       </span>
       {stage ? <span className="node-stage-label">{stage.title}</span> : null}
       <span className="node-title">{node.title}</span>
+      {canResize(node) ? <TimelineResizeHandle nodeId={node.id} side="right" /> : null}
+    </div>
+  );
+}
+
+/** 007.2: 跨天条——覆盖整行轨道的一条连续 bar(日格只做放置背景)。 */
+function TimelineSpanBar({
+  node,
+  geometry,
+  stage,
+  selected,
+  preview,
+  onSelectNode,
+}: {
+  node: FixtureNode;
+  geometry: SpanGeometry;
+  stage: TimelineStageView | null;
+  selected: boolean;
+  preview: boolean;
+  onSelectNode: (nodeId: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: node.id });
+  const className = [
+    "node",
+    "timeline-bar",
+    `node-${node.kind}`,
+    `node-${node.status}`,
+    stage ? "node-staged" : "",
+    selected ? "timeline-bar-selected" : "",
+    isDragging ? "node-dimmed" : "",
+    preview ? "timeline-bar-preview" : "",
+    // Q5: 延续端的边缘为方形(圆角只属于条的真实起点/终点)。
+    geometry.continuesBefore ? "timeline-bar-cont-before" : "",
+    geometry.continuesAfter ? "timeline-bar-cont-after" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid="timeline-bar"
+      className={className}
+      style={{
+        // R4 可读下限作用于可见部分(min-width);left 同样钳制在轨道右缘内。
+        left: `min(${trackOffsetCss(geometry.startDay)}, calc(100% - var(--timeline-bar-min)))`,
+        width: trackWidthCss(geometry.startDay, geometry.endDay),
+        ...(stage ? { background: `var(--stage-chip-${stage.colorToken})` } : {}),
+      }}
+      aria-label={`${node.startsAt ? `${node.startsAt} ` : ""}${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
+      title={node.title}
+      onClick={() => onSelectNode(node.id)}
+      {...listeners}
+      {...attributes}
+    >
+      {canResize(node) ? <TimelineResizeHandle nodeId={node.id} side="left" /> : null}
+      <span className="node-status" aria-hidden="true">
+        {statusGlyph[node.status]}
+      </span>
+      {stage ? <span className="node-stage-label">{stage.title}</span> : null}
+      <span className="node-title">{node.title}</span>
+      {canResize(node) ? <TimelineResizeHandle nodeId={node.id} side="right" /> : null}
     </div>
   );
 }
@@ -114,17 +212,22 @@ function dayTitleZh(iso: string): string {
  * Monday–Sunday. Read + click-select + whole-bar drag to another day (the
  * drop itself is resolved by the workspace via pointer hit-testing of
  * `.timeline-day-col` — never dnd-kit's stale `over`, 004.UAT R4 item 3).
- * No create, no edge resize, no capacity tint.
+ * 007.2: a spanning item (endsDate > date) renders ONE continuous bar across
+ * its covered columns inside the row track (day cells stay droppable
+ * background); left/right edge handles resize the span. No create, no
+ * capacity tint.
  */
 export function TimelineView({
   nodes,
   stages,
   selectedNodeId,
+  resizePreview,
   onSelectNode,
 }: {
   nodes: FixtureNode[];
   stages: TimelineStageView[];
   selectedNodeId: string | null;
+  resizePreview?: TimelineResizePreview | null;
   onSelectNode: (nodeId: string) => void;
 }) {
   const [anchor, setAnchor] = useState(() => localISODate(new Date()));
@@ -190,28 +293,50 @@ export function TimelineView({
             <p>{strings.timelineView.empty}</p>
           </div>
         ) : (
-          rows.map((node) => (
-            <div key={node.id} role="row" data-testid="timeline-row" className="timeline-row">
-              <div className="timeline-row-label">{rowLabel(node)}</div>
-              {dates.map((date) => (
-                <TimelineDayCell
-                  key={date}
-                  rowId={node.id}
-                  date={date}
-                  isToday={date === today}
-                >
-                  {node.date === date ? (
-                    <TimelineBar
-                      node={node}
+          rows.map((node) => {
+            // 007.2 边缘拖拽的实时预览:几何先按预览值渲染,松手后才提交。
+            const shown =
+              resizePreview?.nodeId === node.id
+                ? { ...node, date: resizePreview.date, endsDate: resizePreview.endsDate }
+                : node;
+            const span = spanGeometry(shown, dates);
+            const previewing = resizePreview?.nodeId === node.id;
+            return (
+              <div key={node.id} role="row" data-testid="timeline-row" className="timeline-row">
+                <div className="timeline-row-label">{rowLabel(shown)}</div>
+                <div className="timeline-track">
+                  {dates.map((date) => (
+                    <TimelineDayCell
+                      key={date}
+                      rowId={node.id}
+                      date={date}
+                      isToday={date === today}
+                    >
+                      {!span && shown.date === date ? (
+                        <TimelineBar
+                          node={shown}
+                          stage={stageOf(node)}
+                          selected={node.id === selectedNodeId}
+                          preview={previewing}
+                          onSelectNode={onSelectNode}
+                        />
+                      ) : null}
+                    </TimelineDayCell>
+                  ))}
+                  {span ? (
+                    <TimelineSpanBar
+                      node={shown}
+                      geometry={span}
                       stage={stageOf(node)}
                       selected={node.id === selectedNodeId}
+                      preview={previewing}
                       onSelectNode={onSelectNode}
                     />
                   ) : null}
-                </TimelineDayCell>
-              ))}
-            </div>
-          ))
+                </div>
+              </div>
+            );
+          })
         )}
       </div>
       </div>

@@ -12,6 +12,8 @@ export interface NodeEditPatch {
   status?: string;
   stageId?: string | null;
   plainDate?: string | null;
+  // 007.2: 跨天终点;string 设置,null 清除(缩回单日),缺省不动。
+  endsDate?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
   // 006.3: number sets the estimate; null clears it (undo restore path).

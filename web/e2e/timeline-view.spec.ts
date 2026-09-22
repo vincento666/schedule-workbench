@@ -41,6 +41,7 @@ async function apiCreateNode(
     plainDate?: string;
     startsAt?: string;
     endsAt?: string;
+    endsDate?: string;
   },
 ): Promise<void> {
   const res = await page.request.post("/api/items", {
@@ -79,6 +80,19 @@ function dayCell(page: Page, title: string, date: string) {
 
 const isMovePut = (r: import("@playwright/test").Response) =>
   r.url().includes("/api/items/") && r.request().method() === "PUT";
+
+/** The canonical record of the item titled `title` (007.2 span assertions). */
+async function stateItem(
+  page: Page,
+  title: string,
+): Promise<
+  { plainDate?: string; endsDate?: string; startsAt?: string; endsAt?: string } | undefined
+> {
+  const state = (await (await page.request.get("/api/state")).json()) as {
+    items: { title: string; plainDate?: string; endsDate?: string; startsAt?: string; endsAt?: string }[];
+  };
+  return state.items.find((item) => item.title === title);
+}
 
 test("006.2 timeline: 时间线 sub-toggle shows the view and persists across reload", async ({
   page,
@@ -398,4 +412,271 @@ test("006.2 timeline: clicking a bar selects it; the inspector shows the item", 
   await bar(page, "检查目标").click();
   const inspector = page.getByRole("complementary", { name: "检查器" });
   await expect(inspector.getByLabel("标题")).toHaveValue("检查目标");
+});
+
+// ── 007.2 multi-day spans ────────────────────────────────────────────────
+
+test("007.2 timeline: an untimed Wed–Fri span renders ONE bar covering exactly 3 day cells", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "周三至周五",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  await expect(bar(page, "周三至周五")).toHaveCount(1);
+  const barBox = (await bar(page, "周三至周五").boundingBox())!;
+  const wedCell = (await dayCell(page, "周三至周五", week[2]!).boundingBox())!;
+  const friCell = (await dayCell(page, "周三至周五", week[4]!).boundingBox())!;
+  // The single bar starts at the Wednesday cell's left edge and ends at the
+  // Friday cell's right edge (gaps between covered cells included).
+  expect(Math.abs(barBox.x - wedCell.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(barBox.x + barBox.width - (friCell.x + friCell.width))).toBeLessThanOrEqual(2);
+  // True start/end inside the week: no squared continuation edges.
+  await expect(bar(page, "周三至周五")).not.toHaveClass(/timeline-bar-cont-/);
+});
+
+test("007.2 timeline: a timed span clips the first day from startsAt and the last to endsAt", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "定时跨度",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+    startsAt: "12:00",
+    endsAt: "18:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const barBox = (await bar(page, "定时跨度").boundingBox())!;
+  const wedCell = (await dayCell(page, "定时跨度", week[2]!).boundingBox())!;
+  const friCell = (await dayCell(page, "定时跨度", week[4]!).boundingBox())!;
+  // First day clipped from 12:00 (mid-cell); last day clipped to 18:00 (3/4).
+  expect(Math.abs(barBox.x - (wedCell.x + wedCell.width / 2))).toBeLessThanOrEqual(3);
+  expect(
+    Math.abs(barBox.x + barBox.width - (friCell.x + (friCell.width * 3) / 4)),
+  ).toBeLessThanOrEqual(3);
+});
+
+test("007.2 timeline: a span partially outside the week shows only the visible portion (squared continuation ends)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "上周开始",
+    kind: "task",
+    plainDate: shiftIso(week[0]!, -2),
+    endsDate: week[2]!,
+  });
+  await apiCreateNode(page, {
+    title: "下周结束",
+    kind: "task",
+    plainDate: week[5]!,
+    endsDate: shiftIso(week[6]!, 2),
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  // Starts before Monday: visible from the Monday cell edge, left end squared.
+  const beforeBar = (await bar(page, "上周开始").boundingBox())!;
+  const monCell = (await dayCell(page, "上周开始", week[0]!).boundingBox())!;
+  const wedCell = (await dayCell(page, "上周开始", week[2]!).boundingBox())!;
+  expect(Math.abs(beforeBar.x - monCell.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(beforeBar.x + beforeBar.width - (wedCell.x + wedCell.width))).toBeLessThanOrEqual(2);
+  await expect(bar(page, "上周开始")).toHaveClass(/timeline-bar-cont-before/);
+
+  // Ends after Sunday: visible through the Sunday cell edge, right end squared.
+  const afterBar = (await bar(page, "下周结束").boundingBox())!;
+  const satCell = (await dayCell(page, "下周结束", week[5]!).boundingBox())!;
+  const sunCell = (await dayCell(page, "下周结束", week[6]!).boundingBox())!;
+  expect(Math.abs(afterBar.x - satCell.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(afterBar.x + afterBar.width - (sunCell.x + sunCell.width))).toBeLessThanOrEqual(2);
+  await expect(bar(page, "下周结束")).toHaveClass(/timeline-bar-cont-after/);
+});
+
+test("007.2 timeline: dragging a spanning bar shifts the whole span preserving length (undoable)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "跨度拖拽",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  // Drag the bar body so the pointer lands on Friday: the whole Wed–Fri span
+  // shifts +2 days to Fri–Sun.
+  const moved = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await bar(page, "跨度拖拽").boundingBox())!,
+    (await dayCell(page, "跨度拖拽", week[4]!).boundingBox())!,
+  );
+  await moved;
+  let item = await stateItem(page, "跨度拖拽");
+  expect(item?.plainDate).toBe(week[4]);
+  expect(item?.endsDate).toBe(week[6]);
+
+  // Ctrl+Z restores both dates.
+  const undoPersisted = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  item = await stateItem(page, "跨度拖拽");
+  expect(item?.plainDate).toBe(week[2]);
+  expect(item?.endsDate).toBe(week[4]);
+
+  // The move is canonical: drag again and reload.
+  const dragPersisted = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await bar(page, "跨度拖拽").boundingBox())!,
+    (await dayCell(page, "跨度拖拽", week[4]!).boundingBox())!,
+  );
+  await dragPersisted;
+  await page.reload();
+  await openTimeline(page);
+  await expect(bar(page, "跨度拖拽")).toBeVisible();
+  item = await stateItem(page, "跨度拖拽");
+  expect(item?.plainDate).toBe(week[4]);
+  expect(item?.endsDate).toBe(week[6]);
+});
+
+test("007.2 timeline: right-edge resize extends a span; shrink to one day clears endsDate (undoable)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "右缘调整",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const handle = bar(page, "右缘调整").getByTestId("timeline-resize-right");
+  await expect(handle).toBeVisible();
+
+  // Extend Fri → Sat.
+  const extended = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await handle.boundingBox())!,
+    (await dayCell(page, "右缘调整", week[5]!).boundingBox())!,
+  );
+  await extended;
+  let item = await stateItem(page, "右缘调整");
+  expect(item?.plainDate).toBe(week[2]);
+  expect(item?.endsDate).toBe(week[5]);
+
+  // Undo restores Friday.
+  const undoPersisted = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  item = await stateItem(page, "右缘调整");
+  expect(item?.endsDate).toBe(week[4]);
+
+  // Shrink back to the start day: endsDate clears (single-day again).
+  const cleared = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await bar(page, "右缘调整").getByTestId("timeline-resize-right").boundingBox())!,
+    (await dayCell(page, "右缘调整", week[2]!).boundingBox())!,
+  );
+  await cleared;
+  item = await stateItem(page, "右缘调整");
+  expect(item?.plainDate).toBe(week[2]);
+  expect(item?.endsDate).toBeUndefined();
+});
+
+test("007.2 timeline: left-edge resize moves the span start (undoable)", async ({ page }) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "左缘调整",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const handle = bar(page, "左缘调整").getByTestId("timeline-resize-left");
+  await expect(handle).toBeVisible();
+
+  // Move the start Wednesday → Tuesday; the Friday end stays.
+  const resized = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await handle.boundingBox())!,
+    (await dayCell(page, "左缘调整", week[1]!).boundingBox())!,
+  );
+  await resized;
+  let item = await stateItem(page, "左缘调整");
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.endsDate).toBe(week[4]);
+
+  const undoPersisted = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  item = await stateItem(page, "左缘调整");
+  expect(item?.plainDate).toBe(week[2]);
+  expect(item?.endsDate).toBe(week[4]);
+});
+
+test("007.2 timeline: right-edge resize on a single-day date-level item creates a span", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, { title: "单日扩展", kind: "task", plainDate: week[1]! });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const handle = bar(page, "单日扩展").getByTestId("timeline-resize-right");
+  await expect(handle).toBeVisible();
+  const created = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    (await handle.boundingBox())!,
+    (await dayCell(page, "单日扩展", week[3]!).boundingBox())!,
+  );
+  await created;
+  const item = await stateItem(page, "单日扩展");
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.endsDate).toBe(week[3]);
+  await expect(bar(page, "单日扩展")).toHaveCount(1);
+});
+
+test("007.2 timeline: a time_block bar has no timeline resize handles", async ({ page }) => {
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "块无手柄",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  await expect(bar(page, "块无手柄").getByTestId("timeline-resize-left")).toHaveCount(0);
+  await expect(bar(page, "块无手柄").getByTestId("timeline-resize-right")).toHaveCount(0);
 });

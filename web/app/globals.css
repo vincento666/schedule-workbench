@@ -1541,9 +1541,17 @@ button.month-day-number.month-day-over-capacity {
 
 .timeline-row {
   display: grid;
-  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 48px 1fr;
   gap: 4px;
   align-items: stretch;
+}
+
+/* 007.2: 行轨道承载 7 个日格 + 跨天覆盖条(几何与原行网格逐像素一致)。 */
+.timeline-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .timeline-row-label {
@@ -1595,6 +1603,39 @@ button.month-day-number.month-day-over-capacity {
 
 .timeline-bar-selected {
   outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.timeline-bar-cont-before {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.timeline-bar-cont-after {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.timeline-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 1;
+}
+
+.timeline-resize-left {
+  left: -2px;
+}
+
+.timeline-resize-right {
+  right: -2px;
+}
+
+.timeline-bar-preview {
+  outline: 2px dashed var(--accent);
   outline-offset: -2px;
 }
 

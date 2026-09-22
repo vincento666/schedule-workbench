@@ -3,8 +3,11 @@ import { expect, test } from "vitest";
 import type { FixtureNode } from "../../web/app/fixtures.js";
 import {
   barFraction,
+  diffIsoDays,
+  isSpanning,
   mondayOfWeek,
   rowLabel,
+  spanGeometry,
   timelineRows,
   weekDates,
 } from "../../web/app/lib/timeline-layout.js";
@@ -147,4 +150,156 @@ test("rowLabel: timed blocks show the start time; date-level items the M/D date"
   // A time_block without a full range is date-level (the barFraction rule).
   expect(rowLabel(node({ id: "d", kind: "time_block" }))).toBe("7/22");
   expect(rowLabel(node({ id: "d", kind: "time_block", startsAt: "09:00" }))).toBe("7/22");
+});
+
+// ── 007.2 multi-day spans ────────────────────────────────────────────────
+
+test("isSpanning: only an endsDate strictly after date makes a span", () => {
+  expect(isSpanning(node({ id: "s", endsDate: "2026-07-24" }))).toBe(true);
+  expect(isSpanning(node({ id: "d" }))).toBe(false);
+  // endsDate == date is a legal single-day value (007.1 schema note), not a span.
+  expect(isSpanning(node({ id: "d", endsDate: "2026-07-22" }))).toBe(false);
+  expect(isSpanning(node({ id: "d", date: "", endsDate: "2026-07-24" }))).toBe(false);
+});
+
+test("timelineRows: a span intersecting the week is included even when its start is outside", () => {
+  const week = weekDates("2026-07-22"); // 2026-07-20 … 2026-07-26
+  const rows = timelineRows(
+    [
+      node({ id: "starts-before", date: "2026-07-19", endsDate: "2026-07-22" }),
+      node({ id: "ends-after", date: "2026-07-24", endsDate: "2026-07-28" }),
+      node({ id: "covers-week", date: "2026-07-18", endsDate: "2026-07-30" }),
+      node({ id: "fully-before", date: "2026-07-14", endsDate: "2026-07-16" }),
+      node({ id: "fully-after", date: "2026-07-28", endsDate: "2026-07-30" }),
+      node({ id: "plain", date: "2026-07-21" }),
+    ],
+    week,
+  );
+  // Sort key stays the start date (starts-before < plain < ends-after).
+  expect(ids(rows)).toEqual(["covers-week", "starts-before", "plain", "ends-after"]);
+});
+
+test("spanGeometry: an untimed Wed–Fri span covers exactly three full day columns", () => {
+  const week = weekDates("2026-07-22");
+  const geo = spanGeometry(
+    node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }),
+    week,
+  );
+  expect(geo).toEqual({
+    startDay: 2,
+    endDay: 5,
+    continuesBefore: false,
+    continuesAfter: false,
+  });
+});
+
+test("spanGeometry: a timed span clips the first day from startsAt and the last to endsAt", () => {
+  const week = weekDates("2026-07-22");
+  const geo = spanGeometry(
+    node({
+      id: "s",
+      date: "2026-07-22",
+      endsDate: "2026-07-24",
+      startsAt: "12:00",
+      endsAt: "18:00",
+    }),
+    week,
+  );
+  expect(geo).not.toBeNull();
+  expect(geo!.startDay).toBeCloseTo(2.5, 5); // 周三从正午起
+  expect(geo!.endDay).toBeCloseTo(4.75, 5); // 周五到 18:00
+  expect(geo!.continuesBefore).toBe(false);
+  expect(geo!.continuesAfter).toBe(false);
+});
+
+test("spanGeometry: spans partially outside the week clamp to the visible window", () => {
+  const week = weekDates("2026-07-22");
+  // Starts the Sunday before, ends Wednesday: visible Mon 00:00 → Wed 24:00.
+  const before = spanGeometry(
+    node({ id: "b", date: "2026-07-19", endsDate: "2026-07-22" }),
+    week,
+  );
+  expect(before).toEqual({
+    startDay: 0,
+    endDay: 3,
+    continuesBefore: true,
+    continuesAfter: false,
+  });
+  // A timed start clips nothing when the true first day is not visible.
+  const beforeTimed = spanGeometry(
+    node({
+      id: "b",
+      date: "2026-07-19",
+      endsDate: "2026-07-22",
+      startsAt: "12:00",
+      endsAt: "18:00",
+    }),
+    week,
+  );
+  expect(beforeTimed!.startDay).toBe(0);
+  expect(beforeTimed!.endDay).toBeCloseTo(2.75, 5); // 周三仍按 endsAt 截断
+
+  // Friday → next Tuesday: visible Fri 00:00 → Sun 24:00.
+  const after = spanGeometry(
+    node({ id: "a", date: "2026-07-24", endsDate: "2026-07-28" }),
+    week,
+  );
+  expect(after).toEqual({
+    startDay: 4,
+    endDay: 7,
+    continuesBefore: false,
+    continuesAfter: true,
+  });
+
+  // Covering more than the whole week: the full track, both ends squared.
+  const whole = spanGeometry(
+    node({ id: "w", date: "2026-07-18", endsDate: "2026-07-30" }),
+    week,
+  );
+  expect(whole).toEqual({
+    startDay: 0,
+    endDay: 7,
+    continuesBefore: true,
+    continuesAfter: true,
+  });
+});
+
+test("spanGeometry: non-spans and non-intersecting spans return null", () => {
+  const week = weekDates("2026-07-22");
+  expect(spanGeometry(node({ id: "d", date: "2026-07-22" }), week)).toBeNull();
+  // endsDate == date is single-day (not a span).
+  expect(
+    spanGeometry(node({ id: "d", date: "2026-07-22", endsDate: "2026-07-22" }), week),
+  ).toBeNull();
+  expect(
+    spanGeometry(node({ id: "x", date: "2026-07-14", endsDate: "2026-07-16" }), week),
+  ).toBeNull();
+  expect(
+    spanGeometry(node({ id: "x", date: "2026-07-28", endsDate: "2026-07-30" }), week),
+  ).toBeNull();
+});
+
+test("diffIsoDays: whole-day difference between two ISO dates (UTC day math)", () => {
+  expect(diffIsoDays("2026-07-22", "2026-07-22")).toBe(0);
+  expect(diffIsoDays("2026-07-22", "2026-07-24")).toBe(2);
+  expect(diffIsoDays("2026-07-24", "2026-07-22")).toBe(-2);
+  // Month boundary.
+  expect(diffIsoDays("2026-07-31", "2026-08-02")).toBe(2);
+});
+
+test("rowLabel: a spanning item labels by its start (timed → HH:mm, date-level → M/D)", () => {
+  expect(
+    rowLabel(
+      node({
+        id: "s",
+        date: "2026-07-22",
+        endsDate: "2026-07-24",
+        startsAt: "09:30",
+        endsAt: "18:00",
+      }),
+    ),
+  ).toBe("09:30");
+  expect(rowLabel(node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }))).toBe(
+    "7/22",
+  );
 });

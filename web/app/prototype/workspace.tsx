@@ -30,7 +30,7 @@ import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
 import { TableView } from "../components/table-view";
-import { TimelineView } from "../components/timeline-view";
+import { TimelineView, type TimelineResizePreview } from "../components/timeline-view";
 import { InboxRail } from "../components/inbox";
 import { WeekAgenda } from "../components/week-agenda";
 import {
@@ -60,6 +60,7 @@ import { ThemeToggle } from "../components/theme-toggle";
 import { strings } from "../lib/strings";
 import type { MoveItemResult, WorkspaceState } from "../actions";
 import { statusGlyph, type FixtureNode } from "../fixtures";
+import { diffIsoDays, shiftIsoDay } from "../lib/timeline-layout";
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -147,6 +148,7 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     ...(item.actualMinutes !== undefined ? { actualMinutes: item.actualMinutes } : {}),
     ...(item.estimatedMinutes !== undefined ? { estimatedMinutes: item.estimatedMinutes } : {}),
     ...(item.stageId ? { stageId: item.stageId } : {}),
+    ...(item.endsDate ? { endsDate: item.endsDate } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }
       : {}),
@@ -154,7 +156,12 @@ function itemToNode(item: ScheduleItem): FixtureNode {
 }
 
 type UndoEntry =
-  | { type: "move"; itemId: string; from: { projectId: string; date: string } }
+  | {
+      type: "move";
+      itemId: string;
+      // 007.2: 跨天条整体拖拽也改 endsDate,undo 需要把旧跨度一并还原。
+      from: { projectId: string; date: string; endsDate?: string | null };
+    }
   | { type: "create"; itemId: string }
   | { type: "delete"; node: FixtureNode }
   | { type: "edit"; itemId: string; oldTitle: string }
@@ -168,6 +175,7 @@ type UndoEntry =
         status: FixtureNode["status"];
         stageId?: string;
         date: string;
+        endsDate?: string;
         startsAt?: string;
         endsAt?: string;
         estimatedMinutes?: number;
@@ -266,6 +274,8 @@ export function PrototypeWorkspace() {
   const [nodes, setNodes] = useState<FixtureNode[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [weekPreview, setWeekPreview] = useState<WeekDropPreview | null>(null);
+  // 007.2: 时间线边缘拖拽的实时跨度预览(松手才提交)。
+  const [timelineResize, setTimelineResize] = useState<TimelineResizePreview | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -376,6 +386,8 @@ export function PrototypeWorkspace() {
     targetDate: string,
     recordUndo: boolean,
     insertIndex?: number,
+    // 007.2: undefined = 不动 endsDate;null = 清除(缩回单日);string = 新跨度。
+    targetEndsDate?: string | null,
   ): MoveItemResult {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
@@ -384,6 +396,9 @@ export function PrototypeWorkspace() {
     // cell. The adapter persists; failure reverts.
     const before = nodesRef.current;
     const moved = { ...node, projectId: targetProjectId, date: targetDate };
+    if (targetEndsDate !== undefined) {
+      moved.endsDate = targetEndsDate ?? undefined;
+    }
     setNodes((prev) => {
       const without = prev.filter((n) => n.id !== itemId);
       if (insertIndex === undefined) return [...without, moved];
@@ -404,14 +419,28 @@ export function PrototypeWorkspace() {
       return next;
     });
     void adapter
-      .moveItem({ itemId, targetProjectId, targetDate })
+      .moveItem({
+        itemId,
+        targetProjectId,
+        targetDate,
+        ...(targetEndsDate !== undefined ? { targetEndsDate } : {}),
+      })
       .then((result) => {
         if (!result.ok) {
           revertOptimisticNodes(before);
         }
       });
     if (recordUndo) {
-      pushUndo({ type: "move", itemId, from: { projectId: node.projectId, date: node.date } });
+      pushUndo({
+        type: "move",
+        itemId,
+        from: {
+          projectId: node.projectId,
+          date: node.date,
+          // 只有这次移动真的改了跨度,undo 才需要还原 endsDate。
+          ...(targetEndsDate !== undefined ? { endsDate: node.endsDate ?? null } : {}),
+        },
+      });
     }
     return { ok: true };
   }
@@ -423,7 +452,17 @@ export function PrototypeWorkspace() {
     switch (entry.type) {
       case "move": {
         const node = nodesRef.current.find((n) => n.id === entry.itemId);
-        if (node) applyMove(entry.itemId, entry.from.projectId, entry.from.date, false);
+        // endsDate 只在原 move 改过跨度时出现在快照里;缺省 = 保持现状。
+        if (node) {
+          applyMove(
+            entry.itemId,
+            entry.from.projectId,
+            entry.from.date,
+            false,
+            undefined,
+            entry.from.endsDate,
+          );
+        }
         showNotice(strings.notices.undoMove);
         return;
       }
@@ -448,6 +487,7 @@ export function PrototypeWorkspace() {
                   status: b.status,
                   stageId: b.stageId,
                   date: b.date,
+                  endsDate: b.endsDate,
                   startsAt: b.startsAt,
                   endsAt: b.endsAt,
                   estimatedMinutes: b.estimatedMinutes,
@@ -461,6 +501,7 @@ export function PrototypeWorkspace() {
           status: b.status,
           stageId: b.stageId ?? null,
           plainDate: b.date === "" ? null : b.date,
+          endsDate: b.endsDate ?? null,
           startsAt: b.startsAt ?? null,
           endsAt: b.endsAt ?? null,
           estimatedMinutes: b.estimatedMinutes ?? null,
@@ -713,7 +754,7 @@ export function PrototypeWorkspace() {
     // highlight lands on a chip other than the one being dragged.
     const itemId = id.startsWith("block:")
       ? id.slice("block:".length)
-      : id.startsWith("resize:")
+      : id.startsWith("resize:") || id.startsWith("tresize:")
         ? null
         : id;
     if (itemId && nodesRef.current.some((n) => n.id === itemId)) {
@@ -763,7 +804,50 @@ export function PrototypeWorkspace() {
     return { date: target.date, startMin, durationMin: 60 };
   }
 
+  /**
+   * 007.2 时间线边缘拖拽:由手柄 id(`tresize:{side}:{nodeId}`)+ 指针所在的
+   * 日格算出提交后的 {date, endsDate}。日粒度;拖回单日即清除 endsDate;
+   * 与现状相同返回 null(预览不闪、drop 不提交)。
+   */
+  function timelineResizeResult(
+    activeIdStr: string,
+    targetDay: string,
+  ): TimelineResizePreview | null {
+    const [, side, nodeId] = activeIdStr.split(":");
+    const node = nodesRef.current.find((n) => n.id === nodeId);
+    if (!node || !node.date) return null;
+    if (side === "right") {
+      const next =
+        targetDay <= node.date
+          ? { nodeId: node.id, date: node.date }
+          : { nodeId: node.id, date: node.date, endsDate: targetDay };
+      return next.endsDate === node.endsDate ? null : next;
+    }
+    // 左手柄:终点不动,拖起点;拖到/越过终点即缩回终点当天。
+    const end = node.endsDate ?? node.date;
+    const next =
+      targetDay >= end
+        ? { nodeId: node.id, date: end }
+        : { nodeId: node.id, date: targetDay, endsDate: end };
+    return next.date === node.date && next.endsDate === node.endsDate ? null : next;
+  }
+
   function handleDragMove(event: DragMoveEvent) {
+    // 007.2 时间线边缘拖拽:预览 = 同一个 timelineResizeResult,drop 只是
+    // 把它提交,所见即所得。
+    const activeIdStr = String(event.active.id);
+    if (activeIdStr.startsWith("tresize:")) {
+      const targetDay = resolveTimelineTarget(weekPointerFrom(event));
+      const next = targetDay ? timelineResizeResult(activeIdStr, targetDay) : null;
+      setTimelineResize((prev) =>
+        prev?.nodeId === next?.nodeId &&
+        prev?.date === next?.date &&
+        prev?.endsDate === next?.endsDate
+          ? prev
+          : next,
+      );
+      return;
+    }
     // Week-grid ghost: the target column resolves from the pointer position
     // (shared with the drop), never from dnd-kit's `over` — onDragMove fires
     // with a one-render-stale `over` (004.UAT R4 item 3).
@@ -829,9 +913,25 @@ export function PrototypeWorkspace() {
     const { active, over } = event;
     setActiveId(null);
     setWeekPreview(null);
+    setTimelineResize(null);
     const insert = dropTarget;
     setDropTarget(null);
     const activeIdStr = String(active.id);
+
+    // 007.2 时间线边缘 resize(日粒度,可撤销 node-edit):目标日由指针命中
+    // `.timeline-day-col` 解析(与预览同一个 resolveTimelineTarget,绝不用
+    // 可能滞后的 `over`);结果与现状相同则不提交。
+    if (activeIdStr.startsWith("tresize:")) {
+      const targetDay = resolveTimelineTarget(weekPointerFrom(event));
+      if (!targetDay) return;
+      const result = timelineResizeResult(activeIdStr, targetDay);
+      if (!result) return;
+      void commitNodeEdit(result.nodeId, {
+        plainDate: result.date,
+        endsDate: result.endsDate ?? null,
+      });
+      return;
+    }
 
     // Week-agenda bottom-edge resize: only the vertical delta matters.
     if (activeIdStr.startsWith("resize:")) {
@@ -897,7 +997,19 @@ export function PrototypeWorkspace() {
     if (timelineDate) {
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
       if (!node || !node.date || node.date === timelineDate) return;
-      const result = applyMove(activeIdStr, node.projectId, timelineDate, true);
+      // 007.2: 跨天条整体拖拽保长——endsDate 随 date 平移相同天数。
+      const targetEndsDate =
+        node.endsDate && node.endsDate > node.date
+          ? shiftIsoDay(node.endsDate, diffIsoDays(node.date, timelineDate))
+          : undefined;
+      const result = applyMove(
+        activeIdStr,
+        node.projectId,
+        timelineDate,
+        true,
+        undefined,
+        targetEndsDate,
+      );
       if (result.ok) setSelectedNodeId(activeIdStr);
       return;
     }
@@ -1013,6 +1125,7 @@ export function PrototypeWorkspace() {
     setActiveId(null);
     setDropTarget(null);
     setWeekPreview(null);
+    setTimelineResize(null);
   }
 
   function handleNodeKeyDown(node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) {
@@ -1295,6 +1408,7 @@ export function PrototypeWorkspace() {
       status: node.status,
       stageId: node.stageId,
       date: node.date,
+      endsDate: node.endsDate,
       startsAt: node.startsAt,
       endsAt: node.endsAt,
       estimatedMinutes: node.estimatedMinutes,
@@ -1309,6 +1423,7 @@ export function PrototypeWorkspace() {
         if (patch.status !== undefined) next.status = patch.status as FixtureNode["status"];
         if (patch.stageId !== undefined) next.stageId = patch.stageId ?? undefined;
         if (patch.plainDate !== undefined) next.date = patch.plainDate ?? "";
+        if (patch.endsDate !== undefined) next.endsDate = patch.endsDate ?? undefined;
         if (patch.startsAt !== undefined) next.startsAt = patch.startsAt ?? undefined;
         if (patch.endsAt !== undefined) next.endsAt = patch.endsAt ?? undefined;
         if (patch.estimatedMinutes !== undefined) {
@@ -1651,6 +1766,7 @@ export function PrototypeWorkspace() {
                 nodes={nodes}
                 stages={stages}
                 selectedNodeId={selectedNodeId}
+                resizePreview={timelineResize}
                 onSelectNode={selectNode}
               />
             ) : (

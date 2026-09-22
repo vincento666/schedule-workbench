@@ -66,6 +66,10 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
         body: JSON.stringify({
           projectId: input.targetProjectId,
           plainDate: input.targetDate,
+          // 007.2: 跨天条整体拖拽时随 date 一并平移 endsDate。
+          ...(input.targetEndsDate !== undefined
+            ? { endsDate: input.targetEndsDate }
+            : {}),
         }),
       });
       return res.ok ? { ok: true } : { ok: false, reason: "not_found" };
@@ -85,6 +89,7 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
         projectId?: string;
         stageId?: string | null;
         plainDate?: string | null;
+        endsDate?: string | null;
         startsAt?: string | null;
         endsAt?: string | null;
         estimatedMinutes?: number | null;
