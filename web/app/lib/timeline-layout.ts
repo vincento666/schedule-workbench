@@ -47,6 +47,17 @@ export function coversDate(node: FixtureNode, iso: string): boolean {
   return Boolean(node.date) && node.date <= iso && iso <= (node.endsDate ?? node.date);
 }
 
+/**
+ * 007.4 过期判定(滚动对话框):以段的结束日为准 —— (endsDate ?? date) < today
+ * 才过期;结束日仍是今天或未来的跨天段不算过期。单日行为不变。
+ */
+export function isOverdueBefore(
+  span: { date: string; endsDate?: string | undefined },
+  today: string,
+): boolean {
+  return (span.endsDate ?? span.date) < today;
+}
+
 /** Monday (ISO) of the week containing `iso` (YYYY-MM-DD). UTC day math. */
 export function mondayOfWeek(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);

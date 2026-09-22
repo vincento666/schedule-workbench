@@ -4,6 +4,7 @@ import type { NodeEditPatch } from "../components/inspector";
 import type { RolloverAction, RolloverRow } from "../components/rollover-dialog";
 import type { WorkspaceState } from "../actions";
 import type { FixtureNode } from "../fixtures";
+import { diffIsoDays, isOverdueBefore, shiftIsoDay } from "../lib/timeline-layout";
 
 /** Next ISO day (plain dates — the day math stays UTC, like generateDays). */
 function nextDayIso(iso: string): string {
@@ -14,8 +15,9 @@ function nextDayIso(iso: string): string {
 
 /**
  * 005.5 rollover dialog state/handlers, extracted from workspace.tsx (006.4a
- * — pure code motion; state, detection rule, derivation, and disposition
- * handlers are unchanged).
+ * — pure code motion). 007.4: overdue detection is span-aware (the end date
+ * decides, not the start), and the date dispositions shift a span's endsDate
+ * together with date so the length is preserved.
  */
 export function useRollover({
   today,
@@ -33,6 +35,8 @@ export function useRollover({
     patch: {
       projectId?: string;
       date: string | null;
+      /** 007.4: string 平移跨度终点;null 清除(收回必须同 patch,否则 400)。 */
+      endsDate?: string | null;
       startsAt?: string | null;
       endsAt?: string | null;
     },
@@ -57,8 +61,12 @@ export function useRollover({
         .filter(
           (item) =>
             item.plainDate !== undefined &&
-            item.plainDate < snapshot.today &&
-            item.status !== "done",
+            item.status !== "done" &&
+            // 007.4: 跨天段以结束日判定过期 —— 结束日仍是今天/未来的段不进对话框。
+            isOverdueBefore(
+              { date: item.plainDate, endsDate: item.endsDate },
+              snapshot.today,
+            ),
         )
         .map((item) => item.id),
     );
@@ -96,21 +104,39 @@ export function useRollover({
    * write already reverted the optimistic local change, and the row stays so
    * the disposition can be retried (005.7: all four branches consistent).
    */
+  /**
+   * 007.4: 跨天项的改期整段平移保长(与矩阵/月历/键盘移动同一规则)——date 与
+   * endsDate 平移相同天数,否则 endsDate < plainDate 会被 API 400。
+   */
+  function spanShiftPatch(itemId: string, targetDate: string): { endsDate?: string } {
+    const node = nodes.find((n) => n.id === itemId);
+    if (!node?.date || !node.endsDate) return {};
+    return { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) };
+  }
+
   async function handleRolloverAction(itemId: string, action: RolloverAction) {
     if (!today) return;
     let ok: boolean;
     switch (action) {
       case "today":
-        ok = await scheduleNode(itemId, { date: today });
+        ok = await scheduleNode(itemId, { date: today, ...spanShiftPatch(itemId, today) });
         break;
-      case "tomorrow":
-        ok = await scheduleNode(itemId, { date: nextDayIso(today) });
+      case "tomorrow": {
+        const target = nextDayIso(today);
+        ok = await scheduleNode(itemId, { date: target, ...spanShiftPatch(itemId, target) });
         break;
+      }
       case "done":
         ok = await commitNodeEdit(itemId, { status: "done" });
         break;
       case "inbox":
-        ok = await scheduleNode(itemId, { date: null, startsAt: null, endsAt: null });
+        // 007.4: endsDate requires plainDate — 收回跨天项必须同 patch 清除终点。
+        ok = await scheduleNode(itemId, {
+          date: null,
+          endsDate: null,
+          startsAt: null,
+          endsAt: null,
+        });
         break;
     }
     if (!ok) return;

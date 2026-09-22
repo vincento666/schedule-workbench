@@ -371,6 +371,10 @@ export function MonthCalendar({
                         : null
                     }
                     popover
+                    // 007.4: 弹窗打开时起始日格的 chip 仍在挂载——跨天段的弹窗
+                    // chip 必须与格内 chip 一样注册 {id}@{date} 且禁用,否则
+                    // dnd-kit 出现重复 id。
+                    cellDate={dayPopover.date}
                     onSelectNode={onSelectNode}
                   />
                 ))}

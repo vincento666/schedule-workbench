@@ -15,6 +15,7 @@ async function apiCreateNode(
     title: string;
     kind: string;
     plainDate?: string;
+    endsDate?: string;
     status?: string;
     projectId?: string;
     startsAt?: string;
@@ -36,6 +37,7 @@ interface StateItem {
   title: string;
   status: string;
   plainDate?: string;
+  endsDate?: string;
   startsAt?: string;
   endsAt?: string;
 }
@@ -417,4 +419,104 @@ test("005.UAT R1-3 rollover rows show a status glyph and a date · kind · proje
   await expect(meta).toContainText("7月21日");
   await expect(meta).toContainText("时间块");
   await expect(meta).toContainText("Alpha");
+});
+
+/**
+ * The disposition seam is optimistic: register BEFORE the click and await
+ * before any canonical /api/state read (the 006.4a waitForItemPut lesson).
+ */
+function waitForItemPut(page: Page, itemId: string) {
+  return page.waitForResponse(
+    (res) =>
+      res.request().method() === "PUT" &&
+      res.url().includes(`/api/items/${itemId}`) &&
+      res.ok(),
+  );
+}
+
+test("007.4 rollover: a span is overdue only when its end (endsDate ?? date) is before today", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Ended yesterday → overdue.
+  await apiCreateNode(page, {
+    title: "跨天已结束",
+    kind: "task",
+    plainDate: TWO_DAYS_AGO,
+    endsDate: YESTERDAY,
+  });
+  // Started yesterday but still covers today → NOT overdue.
+  await apiCreateNode(page, {
+    title: "跨天含今日",
+    kind: "task",
+    plainDate: YESTERDAY,
+    endsDate: TODAY,
+  });
+  // End in the future → NOT overdue.
+  await apiCreateNode(page, {
+    title: "跨天到未来",
+    kind: "task",
+    plainDate: YESTERDAY,
+    endsDate: TOMORROW,
+  });
+  await page.goto("/prototype");
+
+  const dlg = dialog(page);
+  await expect(dlg).toBeVisible();
+  await expect(row(page, "跨天已结束")).toBeVisible();
+  await expect(dlg.getByText("跨天含今日")).toHaveCount(0);
+  await expect(dlg.getByText("跨天到未来")).toHaveCount(0);
+});
+
+test("007.4 rollover: 改期今天 on a span shifts date and endsDate together, preserving length (undoable)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // Two-day span 07-20 → 07-21.
+  const id = await apiCreateNode(page, {
+    title: "跨度改期",
+    kind: "task",
+    plainDate: TWO_DAYS_AGO,
+    endsDate: YESTERDAY,
+  });
+  await page.goto("/prototype");
+
+  const put = waitForItemPut(page, id);
+  await row(page, "跨度改期").getByRole("button", { name: "改期今天" }).click();
+  await put;
+  await expect(dialog(page)).toHaveCount(0);
+  // Both dates shift by +2: the span length is preserved canonically.
+  const moved = await stateItem(page, "跨度改期");
+  expect(moved?.plainDate).toBe(TODAY);
+  expect(moved?.endsDate).toBe(TOMORROW);
+
+  // Undoable through the existing node-schedule seam: both dates restored.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "跨度改期"))?.plainDate)
+    .toBe(TWO_DAYS_AGO);
+  expect((await stateItem(page, "跨度改期"))?.endsDate).toBe(YESTERDAY);
+});
+
+test("007.4 rollover: 收回收件箱 on a span bundles endsDate: null (no 400), clears both dates", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  const id = await apiCreateNode(page, {
+    title: "跨度收回",
+    kind: "task",
+    plainDate: TWO_DAYS_AGO,
+    endsDate: YESTERDAY,
+  });
+  await page.goto("/prototype");
+
+  // res.ok() pin: without the bundled endsDate: null the API 400s (endsDate
+  // requires plainDate) and this wait times out.
+  const put = waitForItemPut(page, id);
+  await row(page, "跨度收回").getByRole("button", { name: "收回收件箱" }).click();
+  await put;
+  await expect(dialog(page)).toHaveCount(0);
+  const cleared = await stateItem(page, "跨度收回");
+  expect(cleared?.plainDate).toBeUndefined();
+  expect(cleared?.endsDate).toBeUndefined();
 });

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // 007.3 surfaces for multi-day items: inspector 结束日期, month/week covered-day
 // repetition, table date-range display. The e2e server pins today to
@@ -302,6 +302,48 @@ test("007.3 month: a spanning item's chip renders in every covered day's cell", 
   await expect(outside.getByTestId("schedule-node").filter({ hasText: "月度跨度" })).toHaveCount(
     0,
   );
+});
+
+test("007.4 month: a span's +N popover chip on a continuation day gets the unique disabled registration", async ({
+  page,
+}) => {
+  // Real-clock dates + client-rendered month grid: the midnight guard applies.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  // Fixed days inside the real current month (immune to month-boundary
+  // layouts), plus three fillers so the continuation day overflows into +N.
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  await apiCreateNode(page, {
+    title: "弹窗跨度",
+    kind: "task",
+    plainDate: `${ym}-10`,
+    endsDate: `${ym}-12`,
+  });
+  for (const i of [1, 2, 3]) {
+    await apiCreateNode(page, { title: `占位${i}`, kind: "task", plainDate: `${ym}-11` });
+  }
+  await page.goto("/prototype");
+  const region = await openMonthCalendar(page);
+
+  const cell = region.locator(`[role="gridcell"][data-date="${ym}-11"]`);
+  await cell.getByRole("button", { name: /\+\d+ 更多/ }).click();
+  const popover = page.getByRole("dialog");
+  const popoverChip = popover
+    .getByTestId("schedule-node")
+    .filter({ hasText: "弹窗跨度" });
+  await expect(popoverChip).toBeVisible();
+  // 007.4 (Checker follow-up): the popover chip on a continuation day must
+  // register `{id}@{date}` disabled — never bare node.id, which would
+  // duplicate the start-day cell chip's draggable id while the popover is
+  // open. dnd-kit renders the registration as aria-disabled on the chip.
+  await expect(popoverChip).toHaveAttribute("aria-disabled", "true");
+  // The start-day cell chip stays the one draggable registration.
+  const startChip = region
+    .locator(`[role="gridcell"][data-date="${ym}-10"]`)
+    .getByTestId("schedule-node")
+    .filter({ hasText: "弹窗跨度" });
+  await expect(startChip).toHaveAttribute("aria-disabled", "false");
 });
 
 test("007.3 week: spanning items render in the all-day strip on each covered day; the time grid stays time_block-only", async ({

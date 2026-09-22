@@ -5,6 +5,7 @@ import {
   barFraction,
   coversDate,
   diffIsoDays,
+  isOverdueBefore,
   isSpanning,
   mondayOfWeek,
   rowLabel,
@@ -326,4 +327,32 @@ test("coversDate: single-day items cover only their date; undated items cover no
   expect(coversDate(sameDay, "2026-07-23")).toBe(false);
   // Inbox items never land in a day cell.
   expect(coversDate(node({ id: "i", date: "" }), "2026-07-22")).toBe(false);
+});
+
+// ── 007.4 rollover overdue rule ──────────────────────────────────────────
+
+test("isOverdueBefore: single-day items are overdue only when their date is before today", () => {
+  const today = "2026-07-22";
+  expect(isOverdueBefore(node({ id: "y", date: "2026-07-21" }), today)).toBe(true);
+  expect(isOverdueBefore(node({ id: "t", date: "2026-07-22" }), today)).toBe(false);
+  expect(isOverdueBefore(node({ id: "f", date: "2026-07-23" }), today)).toBe(false);
+});
+
+test("isOverdueBefore: a span is overdue by its end (endsDate ?? date), not its start", () => {
+  const today = "2026-07-22";
+  // Span ended yesterday → overdue even though it started earlier.
+  expect(
+    isOverdueBefore(node({ id: "s", date: "2026-07-20", endsDate: "2026-07-21" }), today),
+  ).toBe(true);
+  // A span whose end is still today or future is NOT overdue.
+  expect(
+    isOverdueBefore(node({ id: "s", date: "2026-07-20", endsDate: "2026-07-22" }), today),
+  ).toBe(false);
+  expect(
+    isOverdueBefore(node({ id: "s", date: "2026-07-20", endsDate: "2026-07-30" }), today),
+  ).toBe(false);
+  // endsDate == date is a legal single-day value and behaves like one.
+  expect(
+    isOverdueBefore(node({ id: "s", date: "2026-07-21", endsDate: "2026-07-21" }), today),
+  ).toBe(true);
 });
