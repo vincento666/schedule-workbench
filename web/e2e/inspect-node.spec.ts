@@ -13,7 +13,7 @@ test("inspector: clicking a node shows its details in the inspector", async ({ p
   await expect(inspector.getByLabel("标题")).toHaveValue("Design review");
   await expect(inspector).toContainText("Alpha");
   // 005.UAT R2: the date field is a popover trigger showing the zh-CN date.
-  await expect(inspector.getByRole("button", { name: "日期" })).toHaveText(/7月22日/);
+  await expect(inspector.getByRole("button", { name: "日期", exact: true })).toHaveText(/7月22日/);
   await expect(inspector.getByLabel("状态")).toHaveValue("planned");
 
   // Selection switches to another node on click.

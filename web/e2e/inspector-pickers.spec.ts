@@ -210,7 +210,7 @@ test("005.R2 date popover: APG keyboard navigation, selection, and focus return"
   await page.goto("/prototype");
   const inspector = await selectNode(page, "Design review");
 
-  const trigger = inspector.getByRole("button", { name: "日期" });
+  const trigger = inspector.getByRole("button", { name: "日期", exact: true });
   await expect(trigger).toHaveText(/7月22日/);
   await trigger.click();
 
@@ -274,7 +274,7 @@ test("005.R2 date popover: 清除日期 clears the date and the time range", asy
   await page.goto("/prototype");
   const inspector = await selectNode(page, "清除块");
 
-  await inspector.getByRole("button", { name: "日期" }).click();
+  await inspector.getByRole("button", { name: "日期", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "选择日期" });
   await dialog.getByRole("button", { name: "清除日期" }).click();
   await expect(dialog).toHaveCount(0);

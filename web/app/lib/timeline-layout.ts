@@ -39,6 +39,14 @@ export function isSpanning(node: FixtureNode): boolean {
   return Boolean(node.date && node.endsDate && node.endsDate > node.date);
 }
 
+/**
+ * 007.3 覆盖日判定(月/周视图的逐日重复渲染):单日在当日、跨天在段内每一天
+ * 均为 true;无日期(收件箱)事项不覆盖任何天。
+ */
+export function coversDate(node: FixtureNode, iso: string): boolean {
+  return Boolean(node.date) && node.date <= iso && iso <= (node.endsDate ?? node.date);
+}
+
 /** Monday (ISO) of the week containing `iso` (YYYY-MM-DD). UTC day math. */
 export function mondayOfWeek(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);

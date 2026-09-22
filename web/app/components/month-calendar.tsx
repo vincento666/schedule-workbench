@@ -5,6 +5,7 @@ import { useState } from "react";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { groupMonthCellRows, groupMonthSlots, sortMonthNodes } from "../lib/month-slots";
 import { strings } from "../lib/strings";
+import { coversDate } from "../lib/timeline-layout";
 import { Popover, type AnchorRect } from "./popover";
 
 const VISIBLE_CHIPS_PER_CELL = 3;
@@ -53,15 +54,28 @@ function MonthChip({
   node,
   stage,
   popover,
+  cellDate,
   onSelectNode,
 }: {
   node: FixtureNode;
   stage: MonthStageView | null;
   /** Popover variant: timed chips show start (top) and end (bottom) times. */
   popover?: boolean;
+  /**
+   * 007.3: the cell this chip renders in. A spanning item repeats in every
+   * covered day; only the start day's chip is draggable (id stays the node id
+   * so existing drag paths are untouched), continuation chips render with a
+   * unique disabled drag registration — moving a span stays on the start-day
+   * chip, timeline bar, and inspector.
+   */
+  cellDate?: string;
   onSelectNode: (nodeId: string) => void;
 }) {
-  const { attributes, listeners, setNodeRef } = useDraggable({ id: node.id });
+  const isContinuation = cellDate !== undefined && node.date !== cellDate;
+  const { attributes, listeners, setNodeRef } = useDraggable({
+    id: isContinuation ? `${node.id}@${cellDate}` : node.id,
+    disabled: isContinuation,
+  });
   const className = [
     "node",
     "month-node",
@@ -187,6 +201,7 @@ function MonthDayCell({
             key={row[0]!.id}
             node={row[0]!}
             stage={stageOf(row[0]!)}
+            cellDate={cell.date}
             onSelectNode={onSelectNode}
           />
         ) : (
@@ -196,6 +211,7 @@ function MonthDayCell({
                 key={node.id}
                 node={node}
                 stage={stageOf(node)}
+                cellDate={cell.date}
                 onSelectNode={onSelectNode}
               />
             ))}
@@ -316,7 +332,8 @@ export function MonthCalendar({
                 cell={cell}
                 isToday={cell.date === today}
                 monthNumber={cursor.month + 1}
-                nodes={sortMonthNodes(nodes.filter((n) => n.date === cell.date))}
+                // 007.3: 跨天项在每个覆盖日的格子里重复渲染(分组/+N 规则不变)。
+                nodes={sortMonthNodes(nodes.filter((n) => coversDate(n, cell.date)))}
                 stages={stages}
                 capacityWarning={
                   overCapacity.has(cell.date)
@@ -341,7 +358,7 @@ export function MonthCalendar({
         >
           <div className="month-day-popover">
             {groupMonthSlots(
-              sortMonthNodes(nodes.filter((n) => n.date === dayPopover.date)),
+              sortMonthNodes(nodes.filter((n) => coversDate(n, dayPopover.date))),
             ).map((group) => (
               <div key={group[0]!.id} className="month-slot-row">
                 {group.map((node) => (

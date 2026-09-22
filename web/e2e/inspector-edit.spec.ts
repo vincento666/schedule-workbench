@@ -157,7 +157,7 @@ test("004.7 inspector: date edit moves the node; clearing the date sends it to t
   await page.getByTestId("schedule-node").filter({ hasText: "Design review" }).click();
   const inspector = page.getByRole("complementary", { name: "检查器" });
 
-  const dateTrigger = inspector.getByRole("button", { name: "日期" });
+  const dateTrigger = inspector.getByRole("button", { name: "日期", exact: true });
   await expect(dateTrigger).toHaveText(/7月22日/);
 
   // Change the date via the month-grid popover: the chip moves to the new cell.
@@ -316,10 +316,10 @@ test("004.10 inspector: clearing a timed block's date also clears its time range
 
   await page.getByTestId("schedule-node").filter({ hasText: "晚间块" }).click();
   const inspector = page.getByRole("complementary", { name: "检查器" });
-  await expect(inspector.getByRole("button", { name: "日期" })).toHaveText(/7月22日/);
+  await expect(inspector.getByRole("button", { name: "日期", exact: true })).toHaveText(/7月22日/);
 
   // 无日期即无时间: clearing the date clears startsAt/endsAt in the same patch.
-  await inspector.getByRole("button", { name: "日期" }).click();
+  await inspector.getByRole("button", { name: "日期", exact: true }).click();
   await page
     .getByRole("dialog", { name: "选择日期" })
     .getByRole("button", { name: "清除日期" })

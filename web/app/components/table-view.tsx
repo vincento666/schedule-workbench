@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Stage } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { formatMinutesAdaptive } from "../lib/format-minutes";
-import { formatDayZh, strings } from "../lib/strings";
+import { formatDateRangeZh, strings } from "../lib/strings";
 import { isOverEstimate } from "../lib/timer-math";
 import {
   EMPTY_TABLE_FILTERS,
@@ -216,7 +216,8 @@ export function TableView({
                     </td>
                     <td className="table-cell-project">{project?.title ?? dash}</td>
                     <td className="table-cell-date">
-                      {node.date ? formatDayZh(node.date) : dash}
+                      {/* 007.3: 跨天段渲染 M/D–M/D;单日不变。排序键仍是开始日期。 */}
+                      {node.date ? formatDateRangeZh(node.date, node.endsDate) : dash}
                     </td>
                     <td className="table-cell-time">
                       {node.startsAt && node.endsAt

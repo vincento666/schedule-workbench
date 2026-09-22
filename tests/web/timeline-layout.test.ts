@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { FixtureNode } from "../../web/app/fixtures.js";
 import {
   barFraction,
+  coversDate,
   diffIsoDays,
   isSpanning,
   mondayOfWeek,
@@ -302,4 +303,27 @@ test("rowLabel: a spanning item labels by its start (timed → HH:mm, date-level
   expect(rowLabel(node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }))).toBe(
     "7/22",
   );
+});
+
+test("coversDate: 007.3 month/week repetition — a day inside the span is covered", () => {
+  const span = node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" });
+  // First, middle, and last covered day.
+  expect(coversDate(span, "2026-07-22")).toBe(true);
+  expect(coversDate(span, "2026-07-23")).toBe(true);
+  expect(coversDate(span, "2026-07-24")).toBe(true);
+  // Adjacent uncovered days.
+  expect(coversDate(span, "2026-07-21")).toBe(false);
+  expect(coversDate(span, "2026-07-25")).toBe(false);
+});
+
+test("coversDate: single-day items cover only their date; undated items cover nothing", () => {
+  const single = node({ id: "d", date: "2026-07-22" });
+  expect(coversDate(single, "2026-07-22")).toBe(true);
+  expect(coversDate(single, "2026-07-23")).toBe(false);
+  // endsDate == date is a legal single-day value and stays single-day.
+  const sameDay = node({ id: "e", date: "2026-07-22", endsDate: "2026-07-22" });
+  expect(coversDate(sameDay, "2026-07-22")).toBe(true);
+  expect(coversDate(sameDay, "2026-07-23")).toBe(false);
+  // Inbox items never land in a day cell.
+  expect(coversDate(node({ id: "i", date: "" }), "2026-07-22")).toBe(false);
 });

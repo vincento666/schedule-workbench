@@ -84,6 +84,9 @@ export const strings = {
       `实际 ${actual} 分钟 / 预估 ${estimated} 分钟`,
     estimateLabel: "预估分钟",
     estimateInvalid: "预估分钟必须是非负整数",
+    // 007.3: optional span end; invalid ranges revert with role=alert.
+    endsDateLabel: "结束日期",
+    endsDateInvalid: "结束日期不能早于开始日期",
     fillFromBlock: "按块时长填入",
     titleRequired: "标题不能为空",
     kindNames: {
@@ -157,6 +160,8 @@ export const strings = {
   // aria-labels reuse weekAgenda.startTime/endTime.
   datePicker: {
     dialogLabel: "选择日期",
+    // 007.3: the inspector 结束日期 field reuses DateField with its own dialog name.
+    endsDialogLabel: "选择结束日期",
     placeholder: "选择日期",
     prevMonth: "上个月",
     nextMonth: "下个月",
@@ -288,4 +293,19 @@ export function formatDayZh(iso: string): string {
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** zh-CN short M/D for an ISO day (e.g. 2026-07-22 → 7/22). */
+export function formatDayShortZh(iso: string): string {
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "numeric",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** 007.3 表格日期列:跨天段渲染 M/D–M/D;单日(含 endsDate == date)保持长格式。 */
+export function formatDateRangeZh(date: string, endsDate?: string): string {
+  if (!endsDate || endsDate <= date) return formatDayZh(date);
+  return `${formatDayShortZh(date)}–${formatDayShortZh(endsDate)}`;
 }

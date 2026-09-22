@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ActiveTimer } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
+import { coversDate } from "../lib/timeline-layout";
 import { liveLineText } from "../lib/timer-math";
 import type { AnchorRect } from "./popover";
 import { layoutBlocks, timeToMinutes, type BlockLayout } from "./week-agenda-layout";
@@ -162,14 +163,23 @@ function WeekBlock({
 function AllDayChip({
   node,
   stage,
+  cellDate,
   onSelectNode,
 }: {
   node: FixtureNode;
   stage: WeekStageView | null;
+  /**
+   * 007.3: 跨天项在每个覆盖日的全天条重复渲染;只有起点日的片可拖(id 保持
+   * 节点 id,拖拽语义不变),续日片用唯一的禁用注册 —— 移动跨度走起点日片、
+   * 时间线条或检查器。
+   */
+  cellDate: string;
   onSelectNode: (nodeId: string) => void;
 }) {
+  const isContinuation = node.date !== cellDate;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: node.id,
+    id: isContinuation ? `${node.id}@${cellDate}` : node.id,
+    disabled: isContinuation,
   });
   return (
     <div
@@ -551,7 +561,9 @@ export function WeekAgenda({
             onCreateDateItem={onCreateDateItem}
           >
             {nodes
-              .filter((n) => n.date === dayDates[i] && isDateLevel(n))
+              // 007.3: 跨天项(task/milestone,无论是否带时刻)在每个覆盖日
+              // 的全天条重复渲染;时间网格仍是 time_block 专属。
+              .filter((n) => coversDate(n, dayDates[i]!) && isDateLevel(n))
               // Arrival order (004.UAT R4): sort by updatedAt ascending — a
               // chip dragged into this cell has the newest timestamp and lands
               // last, while chips already here stay ahead. Known side effect:
@@ -563,6 +575,7 @@ export function WeekAgenda({
                   key={node.id}
                   node={node}
                   stage={stageOf(node)}
+                  cellDate={dayDates[i]!}
                   onSelectNode={onSelectNode}
                 />
               ))}

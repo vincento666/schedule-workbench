@@ -374,3 +374,21 @@ test("006.4b a11y: failure-notice toast has no critical/serious violations", asy
   expect(await scan(page, "failure-notice")).toEqual([]);
   await page.unroute("**/api/items/*");
 });
+
+test("007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page.getByTestId("schedule-node").filter({ hasText: "Build matrix" }).click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  const trigger = inspector.getByRole("button", { name: "结束日期" });
+  await expect(trigger).toBeVisible();
+  expect(await scan(page, "inspector-ends-date", '[data-testid="inspector"]')).toEqual([]);
+
+  await trigger.click();
+  await expect(page.getByRole("dialog", { name: "选择结束日期" })).toBeVisible();
+  expect(
+    await scan(page, "inspector-ends-date-popover", '[data-testid="inspector"]'),
+  ).toEqual([]);
+});

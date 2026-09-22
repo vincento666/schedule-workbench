@@ -17,12 +17,15 @@ import { formatDayZh, strings } from "../lib/strings";
 export function DateField({
   value,
   label,
+  dialogLabel,
   onCommit,
 }: {
   /** ISO plain date (YYYY-MM-DD); "" when unscheduled. */
   value: string;
   /** Accessible name of the trigger button. */
   label: string;
+  /** 007.3: the 结束日期 reuse gives the popover its own accessible name. */
+  dialogLabel?: string;
   /** "" clears the date (the inspector also clears the time range). */
   onCommit: (iso: string) => void;
 }) {
@@ -164,7 +167,7 @@ export function DateField({
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label={strings.datePicker.dialogLabel}
+          aria-label={dialogLabel ?? strings.datePicker.dialogLabel}
           className="date-picker"
           onKeyDown={onDialogKeyDown}
         >

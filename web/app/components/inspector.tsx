@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ActiveTimer, TimerMode } from "@schedule-workbench/core";
 import type { FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
+import { diffIsoDays, shiftIsoDay } from "../lib/timeline-layout";
 import { blockEnded, inspectorProgress, isOverEstimate, timeToMinutes } from "../lib/timer-math";
 import { DateField } from "./date-field";
 import { TimeRangeTrack } from "./time-range-track";
@@ -51,6 +52,7 @@ export function Inspector({
   const project = node ? projects.find((p) => p.id === node.projectId) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [endsDateError, setEndsDateError] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState<TimerMode>("countdown");
   // 005 UAT R1-2: an already-ended block cannot run countdown/pomodoro —
   // the 开始 button disables with a hint; countup (no planned end) stays.
@@ -94,6 +96,11 @@ export function Inspector({
       void onCommit(node.id, { kind, startsAt: null, endsAt: null });
       return;
     }
+    // 007.3: time_block 不允许 endsDate —— 同一 patch 里清除,否则 API 400。
+    if (kind === "time_block" && node.endsDate) {
+      void onCommit(node.id, { kind, endsDate: null });
+      return;
+    }
     void onCommit(node.id, { kind });
   }
 
@@ -116,10 +123,40 @@ export function Inspector({
     // Empty date = unscheduled; the node moves to the inbox. No date means no
     // time range either (004.6 drag-unschedule triple-clear semantics); the
     // node-edit undo snapshot restores both symmetrically.
-    void onCommit(
-      node.id,
-      value ? { plainDate: value } : { plainDate: null, startsAt: null, endsAt: null },
-    );
+    // 007.3: endsDate requires plainDate, so unscheduling clears the span end
+    // in the same patch (otherwise the API 400s).
+    if (!value) {
+      void onCommit(node.id, { plainDate: null, endsDate: null, startsAt: null, endsAt: null });
+      return;
+    }
+    // A span survives a date edit: keep endsDate while it still covers the new
+    // date; past the end, shift it to preserve the span's length (the same
+    // whole-span rule as the 007.2 timeline bar drag).
+    if (node.endsDate && value > node.endsDate) {
+      void onCommit(node.id, {
+        plainDate: value,
+        endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, value)),
+      });
+      return;
+    }
+    void onCommit(node.id, { plainDate: value });
+  }
+
+  // 007.3 结束日期:unset = 单日;≥ 开始日期 = 跨天;清除回到单日。非法
+  // (早于开始日期)不提交 —— role=alert 提示,触发器由 props 渲染自然回退
+  // (settings-popover 校验模式)。
+  function commitEndsDate(iso: string) {
+    if (!node) return;
+    if (iso === (node.endsDate ?? "")) {
+      setEndsDateError(null);
+      return;
+    }
+    if (iso && iso < node.date) {
+      setEndsDateError(strings.inspector.endsDateInvalid);
+      return;
+    }
+    setEndsDateError(null);
+    void onCommit(node.id, { endsDate: iso || null });
   }
 
   // 006.3 estimate field: Enter/blur commit, invalid → role=alert + revert,
@@ -262,6 +299,26 @@ export function Inspector({
               onCommit={commitDate}
             />
           </div>
+          {/* 007.3: 结束日期(DateField 复用)——仅 task/milestone 且有日期时显示;
+              time_block 与收件箱项没有跨天段。 */}
+          {node.kind !== "time_block" && node.date ? (
+            <>
+              <div className="inspector-field">
+                <span>{strings.inspector.endsDateLabel}</span>
+                <DateField
+                  label={strings.inspector.endsDateLabel}
+                  dialogLabel={strings.datePicker.endsDialogLabel}
+                  value={node.endsDate ?? ""}
+                  onCommit={commitEndsDate}
+                />
+              </div>
+              {endsDateError ? (
+                <p role="alert" className="popover-error">
+                  {endsDateError}
+                </p>
+              ) : null}
+            </>
+          ) : null}
           {/* 006.3: 预估分钟 input (undoable edit) + 按块时长填入 for timed
               blocks only (timeToMinutes handles the 24:00 day boundary). */}
           <label className="inspector-field">

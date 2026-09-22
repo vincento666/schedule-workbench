@@ -193,13 +193,14 @@ type UndoEntry =
   | { type: "project-delete"; project: Project; nodes: FixtureNode[] }
   | { type: "project-rename"; projectId: string; oldTitle: string }
   // Week-agenda move/resize and inbox schedule/unschedule: full snapshot for
-  // the inverse (projectId + date + time range).
+  // the inverse (projectId + date + time range; 007.3: span end too).
   | {
       type: "node-schedule";
       itemId: string;
       before: {
         projectId: string;
         date: string;
+        endsDate?: string;
         startsAt?: string;
         endsAt?: string;
       };
@@ -391,13 +392,20 @@ export function PrototypeWorkspace() {
   ): MoveItemResult {
     const node = nodesRef.current.find((n) => n.id === itemId);
     if (!node) return { ok: false, reason: "not_found" };
+    // 007.3: 未显式指定 endsDate 且节点跨天时,整段平移保长(与 007.2 时间线
+    // 整条拖拽同规则)——矩阵/月历/键盘移动走同一条缝,不会留下 endsDate <
+    // date 的 400。
+    const effectiveEndsDate =
+      targetEndsDate === undefined && node.endsDate && node.date
+        ? shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate))
+        : targetEndsDate;
     // Optimistic local update. Without an index the node appends (arrival
     // order); with an index it splices at that position within the target
     // cell. The adapter persists; failure reverts.
     const before = nodesRef.current;
     const moved = { ...node, projectId: targetProjectId, date: targetDate };
-    if (targetEndsDate !== undefined) {
-      moved.endsDate = targetEndsDate ?? undefined;
+    if (effectiveEndsDate !== undefined) {
+      moved.endsDate = effectiveEndsDate ?? undefined;
     }
     setNodes((prev) => {
       const without = prev.filter((n) => n.id !== itemId);
@@ -423,7 +431,7 @@ export function PrototypeWorkspace() {
         itemId,
         targetProjectId,
         targetDate,
-        ...(targetEndsDate !== undefined ? { targetEndsDate } : {}),
+        ...(effectiveEndsDate !== undefined ? { targetEndsDate: effectiveEndsDate } : {}),
       })
       .then((result) => {
         if (!result.ok) {
@@ -438,7 +446,7 @@ export function PrototypeWorkspace() {
           projectId: node.projectId,
           date: node.date,
           // 只有这次移动真的改了跨度,undo 才需要还原 endsDate。
-          ...(targetEndsDate !== undefined ? { endsDate: node.endsDate ?? null } : {}),
+          ...(effectiveEndsDate !== undefined ? { endsDate: node.endsDate ?? null } : {}),
         },
       });
     }
@@ -624,6 +632,7 @@ export function PrototypeWorkspace() {
                   ...n,
                   projectId: before.projectId,
                   date: before.date,
+                  endsDate: before.endsDate,
                   startsAt: before.startsAt,
                   endsAt: before.endsAt,
                 }
@@ -633,6 +642,8 @@ export function PrototypeWorkspace() {
         await adapter.updateNode(entry.itemId, {
           projectId: before.projectId,
           plainDate: before.date === "" ? null : before.date,
+          // 007.3: endsDate 只在跨天项上有值;单日项发送 null 是无害的幂等清除。
+          ...(before.endsDate !== undefined ? { endsDate: before.endsDate } : {}),
           startsAt: before.startsAt ?? null,
           endsAt: before.endsAt ?? null,
         });
@@ -960,7 +971,9 @@ export function PrototypeWorkspace() {
         : activeIdStr;
       const node = nodesRef.current.find((n) => n.id === itemId);
       if (!node || !node.date) return;
-      void scheduleNode(itemId, { date: null, startsAt: null, endsAt: null }).then(() =>
+      // 007.3: endsDate requires plainDate — unscheduling a span clears the
+      // span end in the same patch, or the API 400s.
+      void scheduleNode(itemId, { date: null, endsDate: null, startsAt: null, endsAt: null }).then(() =>
         showNotice(strings.inbox.unscheduled),
       );
       return;
@@ -1032,6 +1045,11 @@ export function PrototypeWorkspace() {
         date: targetDate,
         // Inbox chips carry no times; a dated chip keeps its time range.
         ...(node.date ? {} : { startsAt: null, endsAt: null }),
+        // 007.3: 跨天片整段平移保长(与 007.2 时间线整条拖拽同规则)。只有
+        // 起点日的片可拖,所以 date 即段起点,直接平移 endsDate。
+        ...(node.date && node.endsDate
+          ? { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) }
+          : {}),
       }).then(() => {
         if (!node.date) showNotice(strings.inbox.scheduled);
       });
@@ -1074,6 +1092,10 @@ export function PrototypeWorkspace() {
           date: targetDate,
           // Inbox chips carry no times; a dated chip keeps its time range.
           ...(fromInbox ? { startsAt: null, endsAt: null } : {}),
+          // 007.3: 跨天片落到时间网格仍进全天条,整段平移保长。
+          ...(node.date && node.endsDate
+            ? { endsDate: shiftIsoDay(node.endsDate, diffIsoDays(node.date, targetDate)) }
+            : {}),
         }).then(() => {
           if (fromInbox) showNotice(strings.inbox.scheduled);
         });
@@ -1344,6 +1366,8 @@ export function PrototypeWorkspace() {
     patch: {
       projectId?: string;
       date: string | null;
+      // 007.3: string 平移跨度;null 清除(取消排期必须同 patch 清除,否则 400)。
+      endsDate?: string | null;
       startsAt?: string | null;
       endsAt?: string | null;
     },
@@ -1353,11 +1377,14 @@ export function PrototypeWorkspace() {
     const before = {
       projectId: node.projectId,
       date: node.date,
+      endsDate: node.endsDate,
       startsAt: node.startsAt,
       endsAt: node.endsAt,
     };
     const previous = nodesRef.current;
     const nextDate = patch.date === null ? "" : patch.date;
+    const nextEndsDate =
+      patch.endsDate === null ? undefined : (patch.endsDate ?? node.endsDate);
     const nextStartsAt =
       patch.startsAt === null ? undefined : (patch.startsAt ?? node.startsAt);
     const nextEndsAt = patch.endsAt === null ? undefined : (patch.endsAt ?? node.endsAt);
@@ -1368,6 +1395,7 @@ export function PrototypeWorkspace() {
               ...n,
               projectId: patch.projectId ?? n.projectId,
               date: nextDate,
+              endsDate: nextEndsDate,
               startsAt: nextStartsAt,
               endsAt: nextEndsAt,
               // Mirror the server write: the item just changed, so it is the
@@ -1381,6 +1409,7 @@ export function PrototypeWorkspace() {
     const ok = await adapter.updateNode(itemId, {
       ...(patch.projectId ? { projectId: patch.projectId } : {}),
       plainDate: patch.date,
+      ...(patch.endsDate !== undefined ? { endsDate: patch.endsDate } : {}),
       ...(patch.startsAt !== undefined || patch.endsAt !== undefined
         ? {
             startsAt: patch.startsAt ?? null,
