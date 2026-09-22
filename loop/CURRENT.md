@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/007-multiday-gantt/spec.md
 contract_anchor: Accepted Scope
-current_unit: 007.1
-state: EXECUTING
+current_unit: 007.review-repair
+state: WAITING_HUMAN_UAT
 verifier: loop/VERIFIERS.md
 verifier_anchor: 007-multiday-gantt
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -31,9 +31,10 @@ drag-create, no dependencies/milestone diamonds/critical path/baselines, no capa
 timer-core semantics changes beyond the pinned rollover rule, no matrix spanning display,
 no table range editing, no mobile/AI/sync/deploy/push.
 evidence_location: specs/007-multiday-gantt/tasks.md
-next: 007.1 schema + core + routes (endsDate optional field, kind/range validation, PUT
-carry-forward + regression pin) via Builder TDD; then independent Checker; evidence to
-tasks.md.
+next: Human UAT of Slice 007 per specs/007-multiday-gantt/uat.md legs against the
+dev server on port 3210 (`.local-data/default-workspace`). Findings enter bounded correction
+rounds (Builder TDD + independent Checker, evidence in tasks.md); PASS flips uat.md status and
+moves to Goal Gate + Compound Gate.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.
