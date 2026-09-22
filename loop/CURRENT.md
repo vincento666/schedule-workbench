@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/006-table-timeline-estimates/spec.md
 contract_anchor: Accepted Scope
-current_unit: 006.review-repair
-state: WAITING_HUMAN_UAT
+current_unit: complete
+state: GOAL_SATISFIED
 verifier: loop/VERIFIERS.md
 verifier_anchor: 006-table-timeline-estimates
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -32,10 +32,12 @@ global search, no estimate auto-derivation or pomo-count estimates, no timeline
 create/resize, no week keyboard drag, no all-day reorder, no timer-core/rollover/capacity
 semantics changes, no mobile/AI/sync/deploy/push.
 evidence_location: specs/006-table-timeline-estimates/tasks.md
-next: Human UAT of Slice 006 per specs/006-table-timeline-estimates/uat.md legs against the
-dev server on port 3210 (`.local-data/default-workspace`). Findings enter bounded correction
-rounds (Builder TDD + independent Checker, evidence in tasks.md); PASS flips uat.md status and
-moves to Goal Gate + Compound Gate.
+next: Product Re-entry — human accepted 006 close-out 2026-09-22 and selected the next slice:
+true multi-day Gantt (endsDate on items, cross-column timeline bars, drag/undo interplay). Returns
+to Open Loop for a new contract (grill-me + acceptance) before any code. Deferred candidates:
+undo-delete minutes restore, timeline weekStart threading, matrix .node-selected
+nested-interactive, .month-cell-out contrast, chip classNames consolidation, undo()/handleDragEnd
+extraction, month lead/trail aria-label month bug, global Ctrl+K search (006 frozen).
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.

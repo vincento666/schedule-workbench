@@ -62,6 +62,50 @@ exact overtime seconds — use a ±1s regex around the fake-clock target; fast-f
 page.clock runFor, never real waits. Evidence: 005.7-repair items 4+6, web/e2e/focus-timer.spec.ts.
 ```
 
+```text
+API routes that rebuild an entity field-by-field on PUT silently drop any field the route does
+not know — actualMinutes was stripped on every edit for a whole slice. Carry unedited fields
+forward explicitly, and pin it: edit an unrelated field, then assert the untouched field
+survives in canonical state. Evidence: 006.3 deviation + 006.review-repair R1,
+web/app/api/items/[id]/route.ts.
+```
+
+```text
+Optimistic-UI e2e: any canonical-state assertion (reload, /api/state) must first await the
+mutation's response (waitForResponse / a waitForItemPut-style helper), or the test races the
+in-flight PUT and flakes under load. Evidence: 006.review-repair R3 Checker BLOCKER; helper at
+web/e2e/estimates.spec.ts with 9 gated call sites.
+```
+
+```text
+Module-level `new Date()` in e2e specs is a cross-midnight flake source — derive "today"
+inside each test (todayLocal()) and apply skipIfNearLocalMidnight to window-sensitive specs.
+page.clock runFor still costs real wall-clock time; size timeouts from measured runtimes with
+generous multipliers. Evidence: 006.4a B4/B5 (module-level TODAY bug in capacity.spec.ts;
+guards in web/e2e/fixtures.ts).
+```
+
+```text
+Kill processes only by port-verified PID (`lsof -nP -i :PORT`), never by name or guess — a
+Builder once killed the live 3210 UAT server mistaking it for a stale 3211 harness orphan.
+Evidence: 006.4b process incident; discipline codified in loop/VERIFIERS.md.
+```
+
+```text
+Overlapping lane layouts (staggered/clamped widths) can fully hide a block behind a sibling —
+Playwright toBeVisible cannot see occlusion. Pin perceptual visibility with
+document.elementFromPoint hit-testing at the block's center, and prefer disjoint lanes unless
+the product explicitly wants overlay stacking. Evidence: 006.UAT R1→R2 (clamp collapsed lanes
+to a 2px sliver), web/e2e/week-agenda.spec.ts disappearance pin.
+```
+
+```text
+Playwright getByRole name matching is substring-based by default — renaming a label so it
+becomes a superstring of another ("时间" ⊂ "实际时间") turns existing locators into strict-mode
+violations. Use exact: true when labels share substrings. Evidence: 006.UAT R3 zh-CN sweep fix,
+web/e2e/table-view.spec.ts.
+```
+
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,
