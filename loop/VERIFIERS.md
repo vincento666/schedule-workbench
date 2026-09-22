@@ -1,6 +1,30 @@
 # Verifiers
 
-## 006-table-timeline-estimates
+## 007-multiday-gantt
+
+Active gates for the accepted 007 contract
+(`specs/007-multiday-gantt/spec.md`). Every unit closes only with the applicable
+subset green; the slice gate requires all of them.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | web production build | `SCHEDULE_WORKBENCH_NEXT_DIST_DIR=.next-gate pnpm --filter web run build` |
+
+The e2e gate is self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e` distDir);
+it must never touch a live dev server on 3210 or `.local-data/default-workspace`. The build
+gate MUST use the `.next-gate` distDir whenever the UAT dev server may be live on 3210;
+restore `web/next-env.d.ts` and `web/tsconfig.json` and remove `.next-gate` afterward.
+Check `lsof -i :3211` before/after e2e for orphaned harness servers. Kill processes only by
+port-verified PID (006.4b incident). The axe runner pin lands with the unit that adds chrome.
+
+Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
+
+## 006-table-timeline-estimates (closed)
 
 Active gates for the accepted 006 contract
 (`specs/006-table-timeline-estimates/spec.md`). Every unit closes only with the applicable
