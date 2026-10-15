@@ -25,7 +25,15 @@ build distDir. Sharing web/.next with next build corrupts the dev cache and serv
 ("fixes not visible" incident); sharing the data root lets specs write user workspaces (3 tz-flip
 incidents). Prove zero writes via a before/after manifest. Enforced by web/playwright.config.ts +
 next.config.ts; keep the invariant when changing the harness.
-```
+
+Those three axes do NOT bound where a spec may write. `web/e2e/screenshots.spec.ts` captures into
+`../specs/002-interaction-prototype/screenshots/` — a tracked, locked UAT baseline outside the
+sandbox — so a full gate run dirties the tree and silently replaces a locked slice's UAT evidence
+with a later slice's UI. After any full gate run, `git status` is part of the gate, not a courtesy:
+restore unintended writes with `git checkout --` before reading evidence. A gate that leaves tracked
+files modified has failed even when every test passes. Evidence: 007 close-out 2026-10-15 (both
+002 baseline PNGs overwritten; `web/next-env.d.ts` left pointing at `.next-e2e`).
+```</newString>
 
 ```text
 dnd-kit 6.3.1: onDragMove receives a one-render-stale `over` (over-state syncs in a later effect).
