@@ -17,10 +17,11 @@ import { beforeAll, expect, test } from "vitest";
 // invocation actually collects. Asserting on config internals would break on any
 // refactor that keeps the behavior; asserting on the collected set does not.
 //
-// Workspace fixture-data writes (the 9 specs that `writeFile` the sandboxed
-// `.local-data/e2e-workspace` tree) are a different axis and are already guarded —
-// `web/e2e/a11y.spec.ts` throws when `SCHEDULE_WORKBENCH_ROOT` is unset. This test
-// covers the unguarded one: artifact writes that escape the repository sandbox.
+// Workspace fixture-data writes (the 9 `writeFile` call sites across 7 specs,
+// all resolving through `SCHEDULE_WORKBENCH_ROOT` to the sandboxed
+// `.local-data/e2e-workspace` tree) are a different axis and are already guarded
+// — `web/e2e/a11y.spec.ts` throws when `SCHEDULE_WORKBENCH_ROOT` is unset. This
+// test covers the unguarded one: artifact writes that escape the repository.
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const webDir = path.join(repoRoot, "web");

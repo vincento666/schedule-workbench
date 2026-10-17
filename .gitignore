@@ -8,6 +8,10 @@ dist/
 # web build + test artifacts
 .next/
 .next-e2e/
+# 008.1: the `.next-gate` build gate (VERIFIERS 008) uses its own distDir while a
+# UAT dev server may be live on 3210. It is gitignored for the same reason as
+# .next-e2e: a gate must not be able to dirty the tree it is verifying.
+.next-gate/
 test-results/
 playwright-report/
 *.tsbuildinfo

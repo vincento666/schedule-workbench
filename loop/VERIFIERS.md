@@ -13,7 +13,7 @@ subset green; the slice gate requires all of them.
 | ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
 | ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
 | ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
-| ACTIVE | web production build | `SCHEDULE_WORKBENCH_NEXT_DIST_DIR=.next-gate pnpm --filter web run build` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
 | ACTIVE | gate write-isolation (008.1) | `test -z "$(git status --porcelain)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 
@@ -21,6 +21,13 @@ The two 008.1 checks run **after** the E2E gate, not instead of it. `git status 
 empty and `web/next-env.d.ts` must still import from `./.next/dev`; a gate run that leaves tracked
 files modified has failed even when every test passes. These encode the Active Lesson recorded at
 the 007 Compound Gate, replacing the manual "restore afterwards" discipline with a mechanism.
+
+**Do not run `SCHEDULE_WORKBENCH_NEXT_DIST_DIR=.next-gate pnpm --filter web run build` directly.**
+That is the command this gate replaced. A raw `next build` under a non-default distDir rewrites two
+tracked files — `web/next-env.d.ts` starts importing from that distDir and `web/tsconfig.json` grows
+include globs for it — so it leaves the working tree dirty. `pnpm --filter web run build:gate` routes
+through `web/scripts/distdir-guard.mjs`, which sets the distDir itself, snapshots both files, and
+restores them on every exit path. The e2e gate's `webServer` uses the same guard in `serve` mode.
 
 The capture entry point is deliberately **not** a gate. `capture:screenshots` refreshes the
 tracked 002 baseline and therefore requires explicit human intent; never add it to a gate, a hook,

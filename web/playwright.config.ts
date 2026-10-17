@@ -46,7 +46,7 @@ export default defineConfig({
     // 008.1: the wrapper is needed because that build rewrites next-env.d.ts to
     // import from `.next-e2e`, which used to leave the working tree dirty after
     // every gate run. It snapshots those two files and restores them on exit.
-    command: "node scripts/e2e-webserver.mjs",
+    command: "node scripts/distdir-guard.mjs serve",
     url: "http://localhost:3211/prototype",
     timeout: 120000,
     reuseExistingServer: !process.env.CI,

@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
-import { buildThenRestore, RESTORED_FILES, restore, snapshot } from "../../web/scripts/e2e-webserver.mjs";
+import {
+  buildThenRestore,
+  RESTORED_FILES,
+  restore,
+  runGate,
+  snapshot,
+} from "../../web/scripts/distdir-guard.mjs";
 
 // 008.1 distDir restore.
 //
@@ -123,5 +129,50 @@ test("buildThenRestore restores and rethrows when the build throws", () => {
     }),
   ).toThrow("build exploded");
 
+  expect(readFileSync(path.join(root, "next-env.d.ts"), "utf8")).toBe(NEXT_ENV_BEFORE);
+});
+
+// Checker finding (008.1, Medium): the eight tests above exercise only the
+// exported helpers, so `main()`'s orchestration was unpinned — moving the
+// restore back to server-exit leaves every one of them green, which is exactly
+// how GREEN 1 passed its unit tests and still failed the gate.
+//
+// These pin the ORDER, not the restore itself: at the moment the server is asked
+// to serve, the tree must already be clean.
+
+test("runGate restores the files before it serves", () => {
+  let contentAtServeTime: string | null = null;
+
+  const status = runGate({
+    webDir: root,
+    build: () => {
+      writeFileSync(path.join(root, "next-env.d.ts"), NEXT_ENV_AFTER_BUILD);
+      return 0;
+    },
+    serve: () => {
+      contentAtServeTime = readFileSync(path.join(root, "next-env.d.ts"), "utf8");
+    },
+  });
+
+  expect(status).toBe(0);
+  expect(contentAtServeTime).toBe(NEXT_ENV_BEFORE);
+});
+
+test("runGate does not serve when the build fails", () => {
+  let served = false;
+
+  const status = runGate({
+    webDir: root,
+    build: () => {
+      writeFileSync(path.join(root, "next-env.d.ts"), NEXT_ENV_AFTER_BUILD);
+      return 1;
+    },
+    serve: () => {
+      served = true;
+    },
+  });
+
+  expect(status).toBe(1);
+  expect(served).toBe(false);
   expect(readFileSync(path.join(root, "next-env.d.ts"), "utf8")).toBe(NEXT_ENV_BEFORE);
 });

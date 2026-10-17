@@ -24,6 +24,19 @@ without an orchestrator note.
 
 ### 008.1 Gate write-isolation (Candidates A + next-env automation)
 
+> **Orchestrator scope note (2026-10-17, after acceptance).** 008.1 as accepted covered only the
+> e2e gate. During the unit's own acceptance run the same defect surfaced on the *other* build gate:
+> the `.next-gate` production build also rewrites `web/next-env.d.ts` and `web/tsconfig.json`, and
+> nothing protected it — VERIFIERS.md still relied on the manual "restore afterwards" step. Since
+> acceptance item 7 requires a final empty `git status --porcelain`, and a bare
+> `next build` under a non-default distDir makes that untrue, the guard was widened to cover both
+> gates (`web/scripts/distdir-guard.mjs`, modes `serve` and `build-gate`), `.next-gate` was added
+> to `.gitignore`, and VERIFIERS.md now points the production build gate at `pnpm --filter web run
+> build:gate`. Checker independently flagged the ungated `.next-gate` as a Low finding and judged
+> it outside the accepted scope; the Orchestrator judged it in scope because it is the same defect
+> class this unit exists to eliminate and it blocks a stated acceptance item. Recorded here rather
+> than absorbed silently.
+
 - **Move screenshot capture out of the default suite.** `web/e2e/screenshots.spec.ts` writes to
   `../specs/002-interaction-prototype/screenshots/` — a tracked, locked 002 UAT baseline, outside
   the sandbox on all three enforced isolation axes (port 3211, `.local-data/e2e-workspace`,
