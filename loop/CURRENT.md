@@ -1,37 +1,46 @@
 # Current Loop
 
 project: schedule-workbench
-mode: Open Loop
-shape: Turn
+mode: Closed Loop
+shape: Goal
 readiness_level: L1
-contract: specs/007-multiday-gantt/spec.md
+contract: specs/008-consistency-and-integrity/spec.md
 contract_anchor: Accepted Scope
-current_unit: none
-state: PRODUCT_REENTRY_REVIEW
+current_unit: 008.1
+state: CONTRACT_ACCEPTED_AWAITING_RED
 verifier: loop/VERIFIERS.md
-verifier_anchor: 007-multiday-gantt
+verifier_anchor: 008-consistency-and-integrity
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
-success_predicate: Slice 5 (007) CLOSED 2026-10-15 — Goal Gate SATISFIED on the slice gate
-  (root vitest 183/183, typecheck x3 exit 0, playwright 266/266, .next-gate production build).
-  No open success predicate for 008; it is set when a contract is accepted.
+success_predicate: no product surface added. (1) A full e2e gate run leaves
+  `git status --porcelain` empty and `web/next-env.d.ts` still imports `./.next/dev`; screenshot
+  capture is reachable only through an explicit `capture:screenshots` entry point and never from
+  a gate, hook, or CI. (2) The two `KNOWN_ISSUES` a11y entries are removed with each own scope
+  proven clean. (3) Month-boundary spanning and matrix render-edge cases have e2e pins, each
+  mutation-proven red. (4) With `weekStart: "sunday"` month, week, AND timeline all start on
+  Sunday; 007 span-geometry pins stay green on both `monday` and `sunday`. (5) zh-CN for any new
+  chrome. (6) Slice 0–5 regression green; root vitest + 3 typechecks + full playwright +
+  `.next-gate` build pass, with a final empty `git status --porcelain`.
 max_attempts: 3 per failing behavior
-ttl_or_deadline: n/a — no accepted contract
-budget_policy: none until an 008 contract is accepted
-on_exhaustion: n/a
+ttl_or_deadline: current development turn
+budget_policy: Slice 6 (008) only
+on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 3b764c2
+base: 3892ce8
 merge_target: main
-frozen_scope: no product writes until a human selects an 008 candidate and a contract passes the
-  Contract Gate. Previously frozen 007 items (multi-day time_block, timeline drag-create,
-  dependencies/milestone diamonds/critical path/baselines, matrix spanning display, table range
-  editing, mobile/AI/sync/deploy/push) remain frozen unless a new contract unfreezes them.
-evidence_location: specs/007-multiday-gantt/tasks.md
-next: Produce the Slice 008 Product Re-entry Review from the accepted roadmap, 007 delivery
-  evidence, the deferred-candidate list, and the two carried-forward open points in
-  `specs/007-multiday-gantt/uat.md`. A human selects a candidate before requirement alignment,
-  grill-me, or any canonical spec/code write. OpenSpec capability-truth layer stays inert
-  (`openspec/` created with `--tools none`, no specs yet) and lands at the 008 Contract Gate.
+frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
+  virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
+  no rollover panel span-range change (held pending a product call); no `weekStart` settings UI;
+  no schema change to `weekStart`/`defaultTimeZone`; no 008.2 pure refactoring unless genuinely
+  entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
+  slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
+evidence_location: specs/008-consistency-and-integrity/tasks.md
+next: Unit order is pinned 008.1 → 008.3 → 008.4 → 008.2 (008.2 last because it is the only unit
+  touching product layout). Builder preflights and invokes the `tdd` skill per
+  `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN. Independent
+  Checker proves acceptance; Reviewer audits the diff, evidence, and claim. Any unit that cannot
+  produce a quoted RED, or any gate that would require weakening an existing assertion, returns
+  to Open Loop instead of proceeding.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.

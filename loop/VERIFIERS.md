@@ -1,5 +1,38 @@
 # Verifiers
 
+## 008-consistency-and-integrity
+
+Active gates for the accepted 008 contract
+(`specs/008-consistency-and-integrity/spec.md`). Every unit closes only with the applicable
+subset green; the slice gate requires all of them.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | web production build | `SCHEDULE_WORKBENCH_NEXT_DIST_DIR=.next-gate pnpm --filter web run build` |
+| ACTIVE | gate write-isolation (008.1) | `test -z "$(git status --porcelain)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+
+The two 008.1 checks run **after** the E2E gate, not instead of it. `git status --porcelain` must be
+empty and `web/next-env.d.ts` must still import from `./.next/dev`; a gate run that leaves tracked
+files modified has failed even when every test passes. These encode the Active Lesson recorded at
+the 007 Compound Gate, replacing the manual "restore afterwards" discipline with a mechanism.
+
+The capture entry point is deliberately **not** a gate. `capture:screenshots` refreshes the
+tracked 002 baseline and therefore requires explicit human intent; never add it to a gate, a hook,
+or CI. If it is missing from the default Playwright count, that is correct behavior, not a
+regression.
+
+The e2e gate remains self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); check
+`lsof -i :3211` before and after for orphaned harness servers, and kill only by port-verified PID.
+The build gate MUST use `.next-gate` whenever the UAT dev server may be live on 3210.
+
+Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
+
 ## 007-multiday-gantt
 
 Active gates for the accepted 007 contract
