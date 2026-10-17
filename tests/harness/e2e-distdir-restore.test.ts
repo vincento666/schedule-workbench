@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -175,4 +176,58 @@ test("runGate does not serve when the build fails", () => {
   expect(status).toBe(1);
   expect(served).toBe(false);
   expect(readFileSync(path.join(root, "next-env.d.ts"), "utf8")).toBe(NEXT_ENV_BEFORE);
+});
+
+// Checker finding (008.1 round 2, F1 + F3): the helper tests all call the exported
+// functions directly, so nothing pinned the CLI itself. Two real defects slipped
+// through that way — `main()` in serve mode discarded runGate's status and exited
+// 0 on a failed build, and `main()` could bypass `runGate` entirely with every
+// test still green.
+//
+// These drive the real entry point as a subprocess with a stubbed `pnpm` on PATH,
+// so they cover the wiring rather than the helpers.
+
+const guardPath = path.resolve(
+  path.dirname(new URL(import.meta.url).pathname),
+  "..",
+  "..",
+  "web",
+  "scripts",
+  "distdir-guard.mjs",
+);
+
+function runGuardCli(args: string[], exitCode: number) {
+  // A stub `pnpm` that fails the build immediately, shadowing the real one.
+  const binDir = mkdtempSync(path.join(tmpdir(), "distdir-guard-bin-"));
+  const shim = path.join(binDir, "pnpm");
+  writeFileSync(shim, `#!/bin/sh\n# stub: simulate a failing build\nexit ${exitCode}\n`);
+  chmodSync(shim, 0o755);
+  try {
+    return execFileSync("node", [guardPath, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ""}` },
+    });
+  } catch (error) {
+    const err = error as { status: number; stdout: string };
+    return { status: err.status, stdout: err.stdout };
+  } finally {
+    rmSync(binDir, { recursive: true, force: true });
+  }
+}
+
+test("the guard CLI rejects an unknown mode", () => {
+  const result = runGuardCli(["not-a-mode"], 0) as { status: number };
+  expect(result.status).toBe(2);
+});
+
+test("serve mode exits non-zero when the build fails", () => {
+  // F1: an earlier revision dropped runGate's status and exited 0 here.
+  const result = runGuardCli(["serve"], 1) as { status: number };
+  expect(result.status).toBe(1);
+});
+
+test("build-gate mode exits non-zero when the build fails", () => {
+  const result = runGuardCli(["build-gate"], 1) as { status: number };
+  expect(result.status).toBe(1);
 });

@@ -43,9 +43,12 @@ export default defineConfig({
     // The build MUST use its own distDir: sharing `.next` with a running dev
     // server corrupts its cache and makes it serve stale chunks (004.UAT R4
     // incident). SCHEDULE_WORKBENCH_NEXT_DIST_DIR is honored by next.config.ts.
-    // 008.1: the wrapper is needed because that build rewrites next-env.d.ts to
-    // import from `.next-e2e`, which used to leave the working tree dirty after
-    // every gate run. It snapshots those two files and restores them on exit.
+    // 008.1: the guard is needed because that build rewrites two tracked files —
+    // next-env.d.ts starts importing from `.next-e2e` and tsconfig.json grows
+    // include globs — which used to leave the working tree dirty after every gate
+    // run. It restores them as soon as the build finishes, BEFORE this server
+    // starts; an earlier revision restored on exit and silently never ran,
+    // because Playwright tears the webServer down without delivering SIGINT.
     command: "node scripts/distdir-guard.mjs serve",
     url: "http://localhost:3211/prototype",
     timeout: 120000,

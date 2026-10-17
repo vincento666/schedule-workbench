@@ -138,8 +138,22 @@ without an orchestrator note.
 1. **Gate write-isolation:** a full e2e run leaves `git status --porcelain` empty; the capture
    spec is not selected by the default config and is reachable only through the explicit capture
    entry point; the default Playwright count reflects the capture's removal.
-2. **Gate restore:** after any e2e run — normal exit, interrupted, or failed — `web/next-env.d.ts`
-   still imports from `./.next/dev/types/routes.d.ts` and `web/tsconfig.json` is unchanged.
+2. **Gate restore:** after any e2e run and after the production build gate,
+   `web/next-env.d.ts` still imports from `./.next/dev/types/routes.d.ts` and
+   `web/tsconfig.json` is unchanged — for normal exit, a non-zero build, and an
+   interrupt that arrives after the server has started.
+   - **Amended after acceptance (2026-10-17, Checker round 2 F5).** This clause originally
+     promised the same for *any* interruption, including one during the build itself. Checker
+     measured it: a `SIGKILL` inside the build window (caught at ~2.2s with a 0.2s poll) leaves
+     both files dirty, because no in-process snapshot/restore can survive `SIGKILL` — the
+     process is gone before any handler runs. The original wording over-promised something no
+     design can deliver. The guarantee is now scoped to what is real: the tree is clean from the
+     moment the server begins serving, so an interrupt during the Playwright run is covered; only
+     a hard kill *during the build* can dirty the tree, and its recovery is `git checkout --`.
+   - **Also measured (F4):** a build under the *default* `.next` distDir rewrites `next-env.d.ts`
+     too. `DIST_DIRS` being module-internal keeps the two designated gates safe, but it does not
+     make a bare `pnpm --filter web run build` safe. This is pre-existing and outside 008.1's
+     remit; VERIFIERS.md warns against the bare command.
 3. **View consistency:** with `weekStart: "sunday"` in the workspace, month, week, **and**
    timeline all start the week on Sunday; with `"monday"` all three start Monday. The 007
    span-geometry pins stay green on both.

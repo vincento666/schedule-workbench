@@ -113,7 +113,7 @@ function main(mode) {
   const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
   if (mode === "serve") {
-    runGate({
+    const status = runGate({
       webDir,
       build: () => buildIn(webDir, DIST_DIRS.serve),
       serve: () => {
@@ -127,6 +127,12 @@ function main(mode) {
         server.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
       },
     });
+    // runGate returns the build status; 0 means the server is now running and this
+    // process must stay alive. Propagate a failed build so the caller sees it —
+    // an earlier revision dropped this and exited 0 on a failed build.
+    if (status !== 0) {
+      process.exit(status);
+    }
     return;
   }
 
