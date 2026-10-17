@@ -19,6 +19,14 @@ process.env.SCHEDULE_WORKBENCH_ROOT = e2eRoot;
 
 export default defineConfig({
   testDir: "./e2e",
+  // 008.1: the screenshot capture writes into the tracked, locked
+  // specs/002-interaction-prototype/screenshots/ baseline — outside this
+  // harness's three isolation axes. The default gate must never write inside the
+  // repository; refreshing a closed slice's UAT evidence is a deliberate act,
+  // run through playwright.capture.config.ts / `pnpm capture:screenshots`.
+  // Consequence: the default collected count is one lower than the raw spec
+  // count. That is correct behavior, not a regression.
+  testIgnore: ["**/screenshots.spec.ts"],
   fullyParallel: false,
   retries: 0,
   workers: 1,
@@ -35,7 +43,10 @@ export default defineConfig({
     // The build MUST use its own distDir: sharing `.next` with a running dev
     // server corrupts its cache and makes it serve stale chunks (004.UAT R4
     // incident). SCHEDULE_WORKBENCH_NEXT_DIST_DIR is honored by next.config.ts.
-    command: "pnpm run build && pnpm exec next start -p 3211",
+    // 008.1: the wrapper is needed because that build rewrites next-env.d.ts to
+    // import from `.next-e2e`, which used to leave the working tree dirty after
+    // every gate run. It snapshots those two files and restores them on exit.
+    command: "node scripts/e2e-webserver.mjs",
     url: "http://localhost:3211/prototype",
     timeout: 120000,
     reuseExistingServer: !process.env.CI,

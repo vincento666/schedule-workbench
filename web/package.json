@@ -11,7 +11,8 @@
     "start": "next start -p 3210",
     "test:e2e": "playwright test",
     "pretypecheck": "pnpm --filter @schedule-workbench/core run build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "capture:screenshots": "playwright test --config=playwright.capture.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
