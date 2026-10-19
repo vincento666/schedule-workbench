@@ -126,6 +126,26 @@ without an orchestrator note.
 > reliably expose — trading a real violation for a name-announcement regression on 002 chrome. That
 > is a **product call**, and it is what this entry is actually waiting for.
 >
+> **That approach was then implemented and measured on 2026-10-19** — the user authorized an
+> experiment rather than a guess. `role={undefined}` placed after `{...attributes}`, with the
+> `KNOWN_ISSUES` entry removed. Measured result:
+>
+> - The `nested-interactive` violation disappears and the full a11y suite passes **16/16 with no new
+>   violations** — neither `aria-prohibited-attr` nor `aria-allowed-attr` fires.
+> - **The accessible name is lost.** Before: `role="button"` + `aria-label="Design review, 里程碑,
+>   计划中"` + `aria-roledescription="draggable"`, announced as a named button. After:
+>   `role` absent, same `aria-label` and same `aria-roledescription`, but the ARIA snapshot reports
+>   only `- text: Design review`.
+>
+> So the trade is real and slightly worse than "an unexposed label": the element degrades to a
+> generic text node showing only its raw text, the `aria-label` carrying kind and status is **not**
+> used as the accessible name, and `aria-roledescription` is left orphaned with no role to modify.
+>
+> **Reverted** — no product change is landed on a judgment the user has not made. Weighing what is
+> now known: the axe violation is a lint-level finding, while losing the chip's accessible name plus
+> the draggable announcement is a direct user-facing regression. The conservative state (entry
+> retained) is what the repo currently holds.
+>
 > Also recorded by Checker: the vacuity claim was overstated in isolation —
 > `delete-node.spec.ts:105` asserts `outlineStyle === "solid"` and would fail loudly on the same
 > wrapper, so the incomplete migration produces a noise failure, not a silent one.
