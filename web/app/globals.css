@@ -1124,7 +1124,17 @@ body {
   opacity: 1;
 }
 
-.month-cell-out {
+/* 008.3 (color-contrast): this used to be a blanket `opacity: 0.45` on the cell,
+   which multiplied the day number's `var(--text-muted)` contrast below 4.5:1
+   (axe `color-contrast`, scope `month`). An in-month day number uses that same
+   token at full opacity and passes, so the fix is to stop dimming the number.
+
+   Scope the remaining dimming to the chips only. A broader
+   `.month-cell-out > *:not(.month-day-number)` also dimmed the structural `+`
+   affordance and broke `month-calendar.spec.ts`'s hover-reveal assertion, which
+   reads the element's OWN computed opacity. In-month cells and the today ring are
+   untouched. */
+.month-cell-out .month-node {
   opacity: 0.45;
 }
 

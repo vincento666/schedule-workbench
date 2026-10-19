@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/008-consistency-and-integrity/spec.md
 contract_anchor: Accepted Scope
-current_unit: 008.1
-state: CONTRACT_ACCEPTED_AWAITING_RED
+current_unit: 008.3
+state: UNIT_COMPLETE_NEXT_IN_PROGRESS
 verifier: loop/VERIFIERS.md
 verifier_anchor: 008-consistency-and-integrity
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 3892ce8
+base: 646c036
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
@@ -35,12 +35,21 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
   slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/008-consistency-and-integrity/tasks.md
-next: Unit order is pinned 008.1 → 008.3 → 008.4 → 008.2 (008.2 last because it is the only unit
-  touching product layout). Builder preflights and invokes the `tdd` skill per
-  `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN. Independent
-  Checker proves acceptance; Reviewer audits the diff, evidence, and claim. Any unit that cannot
-  produce a quoted RED, or any gate that would require weakening an existing assertion, returns
-  to Open Loop instead of proceeding.
+next: **008.1 is CLOSED** (`646c036`, two independent Checker rounds ALL GREEN). Continue the pinned
+  unit order with **008.3** — close the two deferred accessibility findings in
+  `web/e2e/a11y.spec.ts:13-24` (`color-contrast` / scope `month`, `nested-interactive` / scope
+  `failure-notice`). RED is deleting each KNOWN_ISSUES entry: the axe scan must then fail with that
+  exact rule id and scope. An entry may be removed ONLY when its own scope scans clean; narrowing a
+  scope to silence the scan does not count as GREEN. Then 008.4 (month-boundary / matrix
+  render-edge pins, mutation-proven RED), then 008.2 last (the only unit touching product layout).
+  Builder preflights and invokes the `tdd` skill per `loop/spec-flow.md`, quotes an observable RED,
+  then implements minimum GREEN. Independent Checker proves acceptance; Reviewer audits the claim.
+  Any unit that cannot produce a quoted RED, or any gate that would require weakening an existing
+  assertion, returns to Open Loop instead of proceeding.
+
+Two standing constraints learned in 008.1 that carry into every later unit: a gate that leaves
+tracked files modified has failed even when every test passes; and unit tests asserting "if called,
+it works" are not a substitute for a gate-level assertion that it is called at all.
 
 `CURRENT.md` is an operational pointer. Put behavior, architecture, acceptance, and task detail in
 the accepted contract, not here.

@@ -85,15 +85,40 @@ without an orchestrator note.
 
 - Remove `web/e2e/a11y.spec.ts:19-23` `color-contrast` / scope `month` — `.month-cell-out` at
   opacity 0.45 mutes out-of-month day numbers below 4.5:1. The fix must not shift in-month cells
-  or change the "today" ring.
+  or change the "today" ring. **DONE.**
 - Remove `web/e2e/a11y.spec.ts:14-18` `nested-interactive` / scope `failure-notice` — the selected
   matrix chip nests a pointer-only delete button inside the draggable `role="button"` node (002
-  chrome).
+  chrome). **SHRUNK, see the note below — this entry stays.**
 - **RED/TDD:** RED is deleting each `KNOWN_ISSUES` entry — the axe scan must then fail with that
   exact rule id and scope. GREEN is the fix. An entry may be removed **only** when its own scope
   scans clean; a fix that silences the scan by narrowing the scope does not count.
 - **No scope growth:** do not restructure unrelated chip markup, and do not touch other
   `KNOWN_ISSUES` scopes.
+
+> **Orchestrator shrink note (2026-10-17).** The `nested-interactive` pin proves unsound as
+> written and is **shrunk, not delivered**. RED was observed cleanly — emptying `KNOWN_ISSUES`
+> fails `a11y.spec.ts` with `nested-interactive (serious): 1 nodes` on `.node-selected`
+> (`role="button"`). The Builder then implemented the semantically correct fix: hoist the delete
+> `<button>` out of the chip's button role. It works for axe, and it **broke two suites** — and
+> more importantly it broke them *unsafely*.
+>
+> `schedule-node` is the chip's own test surface, not a neutral handle. 17 assertions across the
+> suite read `toHaveClass(/node-…)` from it, and `delete-node.spec.ts:95` reads
+> `getComputedStyle(node).outlineStyle` from it to prove that hover alone does not outline the
+> chip. Moving `data-testid` onto a wrapper makes those probes read a shell that carries neither
+> the state classes nor the outline: `toHaveClass` fails loudly (survivable), but the
+> "hover must not highlight" probe would have passed **vacuously** on a permanently outline-less
+> element. `matrix-layout.spec.ts:159` also measures chip width against
+> `.matrix-cell .node { align-self: stretch }`, which stops applying once the flex item is the
+> wrapper.
+>
+> Landing that would mean migrating the chip's identity and visual state together and
+> re-pointing 17 assertions on purpose — which the same contract forbids ("do not restructure
+> unrelated chip markup"). This item has been deferred at 002, 006 and now 008 precisely because
+> the cost is not localized. So it stays in `KNOWN_ISSUES` with the reason recorded at the entry,
+> and a future fix must move testid + state classes + visual state together. The
+> `color-contrast` half of this unit landed and its entry was removed with the month scope
+> verified clean.
 
 ### 008.4 Month-boundary and matrix render-edge e2e pins (Candidate F)
 

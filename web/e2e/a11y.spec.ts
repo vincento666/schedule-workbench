@@ -11,16 +11,21 @@ import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 // known-issues filter below is an explicit enumeration (rule id + scope) —
 // never a blanket disable.
 const KNOWN_ISSUES: { id: string; scope: string }[] = [
-  // 006-review R4: the failure-notice scan runs with a matrix chip selected
-  // (the title edit that fails), and the selected chip nests a pointer-only
-  // delete button inside the draggable role=button node (002 chrome — the
-  // restructure is a deferred close-out candidate, not part of this batch).
+  // 008.3: the `color-contrast` / `month` entry was REMOVED — `.month-cell-out` no
+  // longer dims the day number, so the month scope now scans clean.
+  //
+  // `nested-interactive` / `failure-notice` REMAINS. Closing it requires hoisting
+  // the delete <button> out of the chip's `role="button"`, but `schedule-node` is
+  // the chip's own test surface: 17 assertions across the suite read
+  // `toHaveClass(/node-…)` from it and several read
+  // `getComputedStyle(node).outlineStyle` from it. Moving the testid to a
+  // wrapper would leave those probes reading a shell that carries neither the
+  // classes nor the outline, so several would pass VACUOUSLY rather than fail.
+  // 008.3 attempted the hoist, observed exactly that, and shrank this item with
+  // an orchestrator note instead of landing a half-migrated test surface.
+  // A future fix must move the chip's identity (testid + state classes) and its
+  // visual state together, then re-point those 17 assertions deliberately.
   { id: "nested-interactive", scope: "failure-notice" },
-  // 006-review R4: the month grid's out-of-month cells render at
-  // .month-cell-out opacity 0.45, muting the day number below 4.5:1. The
-  // opacity fix is an explicitly deferred close-out candidate — remove this
-  // entry when it lands.
-  { id: "color-contrast", scope: "month" },
 ];
 
 // Same fail-fast root resolution as estimates.spec.ts: the harness always
