@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 646c036
+base: 714ac24
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);

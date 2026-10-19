@@ -95,30 +95,48 @@ without an orchestrator note.
 - **No scope growth:** do not restructure unrelated chip markup, and do not touch other
   `KNOWN_ISSUES` scopes.
 
-> **Orchestrator shrink note (2026-10-17).** The `nested-interactive` pin proves unsound as
-> written and is **shrunk, not delivered**. RED was observed cleanly — emptying `KNOWN_ISSUES`
-> fails `a11y.spec.ts` with `nested-interactive (serious): 1 nodes` on `.node-selected`
-> (`role="button"`). The Builder then implemented the semantically correct fix: hoist the delete
-> `<button>` out of the chip's button role. It works for axe, and it **broke two suites** — and
-> more importantly it broke them *unsafely*.
+> **Orchestrator shrink note (2026-10-17, reason corrected 2026-10-19 after Checker round 1).**
+> The `nested-interactive` pin is **shrunk, not delivered**, and acceptance item 4 therefore
+> remains **unmet** — the Goal predicate cannot be closed by this unit.
 >
-> `schedule-node` is the chip's own test surface, not a neutral handle. 17 assertions across the
-> suite read `toHaveClass(/node-…)` from it, and `delete-node.spec.ts:95` reads
-> `getComputedStyle(node).outlineStyle` from it to prove that hover alone does not outline the
-> chip. Moving `data-testid` onto a wrapper makes those probes read a shell that carries neither
-> the state classes nor the outline: `toHaveClass` fails loudly (survivable), but the
-> "hover must not highlight" probe would have passed **vacuously** on a permanently outline-less
-> element. `matrix-layout.spec.ts:159` also measures chip width against
-> `.matrix-cell .node { align-self: stretch }`, which stops applying once the flex item is the
-> wrapper.
+> RED was observed cleanly: emptying `KNOWN_ISSUES` fails `a11y.spec.ts` with
+> `nested-interactive (serious): 1 nodes` on `.node-selected` (`role="button"`). The Builder then
+> implemented the hoist — moving the delete `<button>` out of the chip's button role. It satisfies
+> axe and it **broke two suites**: `matrix-layout.spec.ts:156` measures chip width against
+> `.matrix-cell .node { align-self: stretch }` (`globals.css:235`), which stops applying once the
+> flex item is a wrapper; and with `data-testid` moved to a wrapper, the 17
+> `toHaveClass(/node-…)` assertions plus `delete-node.spec.ts:95`'s `outlineStyle` probe read an
+> outline-less shell.
 >
-> Landing that would mean migrating the chip's identity and visual state together and
-> re-pointing 17 assertions on purpose — which the same contract forbids ("do not restructure
-> unrelated chip markup"). This item has been deferred at 002, 006 and now 008 precisely because
-> the cost is not localized. So it stays in `KNOWN_ISSUES` with the reason recorded at the entry,
-> and a future fix must move testid + state classes + visual state together. The
-> `color-contrast` half of this unit landed and its entry was removed with the month scope
-> verified clean.
+> **Corrected cost model.** The original note claimed landing this "requires migrating chip
+> identity + visual state together and re-pointing 17 assertions deliberately." That described only
+> the hoist strategy that was tried, and it overstated the cost. Checker round 1 (F1, Medium)
+> established that:
+>
+> - The chip's `role="button"` is **not authored anywhere** — it arrives from dnd-kit's
+>   `{...attributes}` spread at `schedule-matrix.tsx:585`.
+> - axe's `nestedInteractiveMatches` (axe-core 4.12.1) fires **only on an explicit widget role**
+>   (`childrenPresentational`), never on `tabindex`.
+> - No test queries the chip by its button role; the chip is `tabIndex={-1}` and the gridcell owns
+>   the roving tab stop and key handling (`schedule-matrix.tsx:415-437`).
+>
+> So overriding that one inherited prop removes the violation with **no DOM restructuring**, and
+> all three cost claims above evaporate. **The real blocker is semantic, not structural:** without
+> `role="button"` the chip's `aria-label` sits on a role-less `div`, which ARIA 1.2 does not
+> reliably expose — trading a real violation for a name-announcement regression on 002 chrome. That
+> is a **product call**, and it is what this entry is actually waiting for.
+>
+> Also recorded by Checker: the vacuity claim was overstated in isolation —
+> `delete-node.spec.ts:105` asserts `outlineStyle === "solid"` and would fail loudly on the same
+> wrapper, so the incomplete migration produces a noise failure, not a silent one.
+>
+> **Residual contrast (Checker F2).** `.month-cell-out .month-node { opacity: 0.45 }` still
+> composites out-of-month **chip** text to 2.76:1 (light) / 4.11:1 (dark), below 4.5:1. No axe scope
+> seeds an out-of-month chip, so nothing catches it. It is pre-existing and outside the pinned scope
+> (the entry was about day numbers), so it does not invalidate the removal — but **"DONE" here means
+> the day-number violation is closed, NOT that the month view is contrast-clean.** Checker also
+> measured a pre-existing borderline (F3): the light-theme today-cell day number computes 4.4991:1,
+> below 4.5, and never flags because axe-core cannot parse `color-mix()` backgrounds.
 
 ### 008.4 Month-boundary and matrix render-edge e2e pins (Candidate F)
 

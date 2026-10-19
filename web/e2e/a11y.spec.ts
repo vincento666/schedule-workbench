@@ -14,17 +14,28 @@ const KNOWN_ISSUES: { id: string; scope: string }[] = [
   // 008.3: the `color-contrast` / `month` entry was REMOVED — `.month-cell-out` no
   // longer dims the day number, so the month scope now scans clean.
   //
-  // `nested-interactive` / `failure-notice` REMAINS. Closing it requires hoisting
-  // the delete <button> out of the chip's `role="button"`, but `schedule-node` is
-  // the chip's own test surface: 17 assertions across the suite read
-  // `toHaveClass(/node-…)` from it and several read
-  // `getComputedStyle(node).outlineStyle` from it. Moving the testid to a
-  // wrapper would leave those probes reading a shell that carries neither the
-  // classes nor the outline, so several would pass VACUOUSLY rather than fail.
-  // 008.3 attempted the hoist, observed exactly that, and shrank this item with
-  // an orchestrator note instead of landing a half-migrated test surface.
-  // A future fix must move the chip's identity (testid + state classes) and its
-  // visual state together, then re-point those 17 assertions deliberately.
+  // `nested-interactive` / `failure-notice` REMAINS. See 008.3 in
+  // specs/008-consistency-and-integrity/spec.md for the full record.
+  //
+  // CORRECTED cost model (008.3 Checker round 1, F1). An earlier version of this
+  // comment claimed closing it requires hoisting the delete <button> out of the
+  // chip and migrating the chip's identity + visual state across 17 assertions.
+  // That described only the hoist strategy that was tried and rejected, and it
+  // misstated the cost landscape.
+  //
+  // The chip's `role="button"` is NOT authored anywhere — it arrives from
+  // dnd-kit's `{...attributes}` spread. And axe's `nestedInteractiveMatches`
+  // (axe-core 4.12.1) only fires on an explicit widget role, never on tabindex.
+  // So overriding that one inherited prop removes the violation with no DOM
+  // restructuring at all. Verified: no test queries the chip by its button role,
+  // and the chip is tabIndex={-1} with the gridcell owning the roving tab stop
+  // and key handling.
+  //
+  // The real blocker is semantic, not structural: without `role="button"` the
+  // chip's `aria-label` sits on a role-less div, which ARIA 1.2 does not reliably
+  // expose — trading a real violation for a name-announcement regression. That is
+  // a product call on 002 chrome, and it is what this entry is actually waiting
+  // for. Unproven: no GREEN has been run for that approach.
   { id: "nested-interactive", scope: "failure-notice" },
 ];
 
