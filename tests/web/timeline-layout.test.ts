@@ -54,6 +54,27 @@ test("weekDates: Monday–Sunday columns for the week containing the anchor", ()
   expect(weekDates("2026-07-20")[0]).toBe("2026-07-20");
 });
 
+// 008.2: the workspace's `weekStart` is a first-class field, and the timeline
+// was the last view that ignored it. The week a column set belongs to is
+// decided by the workspace, not by the view.
+test("weekDates: a sunday week starts on Sunday and ends on Saturday", () => {
+  // 2026-07-22 is a Wednesday. The sunday-start week around it is
+  // 2026-07-19 (Sun) … 2026-07-25 (Sat).
+  expect(weekDates("2026-07-22", "sunday")).toEqual([
+    "2026-07-19",
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-22",
+    "2026-07-23",
+    "2026-07-24",
+    "2026-07-25",
+  ]);
+  // An anchor that is already a Sunday starts its own week.
+  expect(weekDates("2026-07-19", "sunday")[0]).toBe("2026-07-19");
+  // The monday default is unchanged — existing callers keep their columns.
+  expect(weekDates("2026-07-22")[0]).toBe("2026-07-20");
+});
+
 test("timelineRows: only dated items inside the week, sorted by date then startsAt", () => {
   const week = weekDates("2026-07-22"); // 2026-07-20 … 2026-07-26
   const rows = [
@@ -279,6 +300,125 @@ test("spanGeometry: non-spans and non-intersecting spans return null", () => {
   ).toBeNull();
   expect(
     spanGeometry(node({ id: "x", date: "2026-07-28", endsDate: "2026-07-30" }), week),
+  ).toBeNull();
+});
+
+// ── 008.2 sunday counterparts of the 007.2 span-geometry pins ─────────────
+//
+// The 007.2 pins above are expressed on the monday week (2026-07-20 …
+// 2026-07-26). The same rules must hold on the sunday week (2026-07-19 …
+// 2026-07-25): the geometry is measured in day coordinates over the visible
+// week, so the same span lands on different column indices — and the visible
+// window, the clips and the squared continuation ends must follow.
+
+const SUNDAY_WEEK = ["2026-07-19", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25"];
+
+test("spanGeometry on a sunday week: an untimed Wed–Fri span covers three day columns", () => {
+  const week = weekDates("2026-07-22", "sunday");
+  expect(week).toEqual(SUNDAY_WEEK);
+  // 2026-07-22 is a Wednesday — the THIRD column of the sunday week, not the
+  // second. The span covers Wed, Thu, Fri → [3, 6).
+  expect(
+    spanGeometry(
+      node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }),
+      week,
+    ),
+  ).toEqual({
+    startDay: 3,
+    endDay: 6,
+    continuesBefore: false,
+    continuesAfter: false,
+  });
+});
+
+test("spanGeometry on a sunday week: a timed span clips the first day from startsAt and the last to endsAt", () => {
+  const week = weekDates("2026-07-22", "sunday");
+  const geo = spanGeometry(
+    node({
+      id: "s",
+      date: "2026-07-22",
+      endsDate: "2026-07-24",
+      startsAt: "12:00",
+      endsAt: "18:00",
+    }),
+    week,
+  );
+  expect(geo).not.toBeNull();
+  expect(geo!.startDay).toBeCloseTo(3.5, 5); // 周三从正午起
+  expect(geo!.endDay).toBeCloseTo(5.75, 5); // 周五到 18:00
+  expect(geo!.continuesBefore).toBe(false);
+  expect(geo!.continuesAfter).toBe(false);
+});
+
+test("spanGeometry on a sunday week: spans partially outside the week clamp to the visible window", () => {
+  const week = weekDates("2026-07-22", "sunday");
+  // Starts the Saturday before the sunday week, ends Wednesday: visible
+  // Sun 00:00 → Wed 24:00.
+  const before = spanGeometry(
+    node({ id: "b", date: "2026-07-18", endsDate: "2026-07-22" }),
+    week,
+  );
+  expect(before).toEqual({
+    startDay: 0,
+    endDay: 4,
+    continuesBefore: true,
+    continuesAfter: false,
+  });
+  // A timed start clips nothing when the true first day is not visible.
+  const beforeTimed = spanGeometry(
+    node({
+      id: "b",
+      date: "2026-07-18",
+      endsDate: "2026-07-22",
+      startsAt: "12:00",
+      endsAt: "18:00",
+    }),
+    week,
+  );
+  expect(beforeTimed!.startDay).toBe(0);
+  expect(beforeTimed!.endDay).toBeCloseTo(3.75, 5); // 周三仍按 endsAt 截断
+
+  // Friday → next Monday: visible Fri 00:00 → Sat 24:00 (the sunday week's
+  // last day is Saturday).
+  const after = spanGeometry(
+    node({ id: "a", date: "2026-07-24", endsDate: "2026-07-27" }),
+    week,
+  );
+  expect(after).toEqual({
+    startDay: 5,
+    endDay: 7,
+    continuesBefore: false,
+    continuesAfter: true,
+  });
+
+  // Covering more than the whole week: the full track, both ends squared.
+  const whole = spanGeometry(
+    node({ id: "w", date: "2026-07-17", endsDate: "2026-07-26" }),
+    week,
+  );
+  expect(whole).toEqual({
+    startDay: 0,
+    endDay: 7,
+    continuesBefore: true,
+    continuesAfter: true,
+  });
+});
+
+test("spanGeometry on a sunday week: non-spans and non-intersecting spans return null", () => {
+  const week = weekDates("2026-07-22", "sunday");
+  expect(spanGeometry(node({ id: "d", date: "2026-07-22" }), week)).toBeNull();
+  // endsDate == date is single-day (not a span).
+  expect(
+    spanGeometry(node({ id: "d", date: "2026-07-22", endsDate: "2026-07-22" }), week),
+  ).toBeNull();
+  // Before the sunday week: the Saturday before is the last day of the
+  // previous week, so a span ending there does not intersect.
+  expect(
+    spanGeometry(node({ id: "x", date: "2026-07-15", endsDate: "2026-07-17" }), week),
+  ).toBeNull();
+  // After the sunday week: the next Sunday opens the next week.
+  expect(
+    spanGeometry(node({ id: "x", date: "2026-07-26", endsDate: "2026-07-28" }), week),
   ).toBeNull();
 });
 

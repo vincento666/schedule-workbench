@@ -14,6 +14,7 @@ import {
   trackOffsetCss,
   trackWidthCss,
   type SpanGeometry,
+  type WeekStart,
   weekDates,
 } from "../lib/timeline-layout";
 
@@ -208,8 +209,9 @@ function dayTitleZh(iso: string): string {
 
 /**
  * 006.2 timeline view: a week Gantt. Rows = the visible week's dated items
- * (all kinds, sorted date → startsAt; inbox items excluded); columns =
- * Monday–Sunday. Read + click-select + whole-bar drag to another day (the
+ * (all kinds, sorted date → startsAt; inbox items excluded); columns = the
+ * seven days of the visible week, starting on the workspace's week start
+ * (008.2 — the month grid and the week agenda decide the same thing). Read + click-select + whole-bar drag to another day (the
  * drop itself is resolved by the workspace via pointer hit-testing of
  * `.timeline-day-col` — never dnd-kit's stale `over`, 004.UAT R4 item 3).
  * 007.2: a spanning item (endsDate > date) renders ONE continuous bar across
@@ -220,18 +222,23 @@ function dayTitleZh(iso: string): string {
 export function TimelineView({
   nodes,
   stages,
+  weekStart,
   selectedNodeId,
   resizePreview,
   onSelectNode,
 }: {
   nodes: FixtureNode[];
   stages: TimelineStageView[];
+  /** 008.2: the workspace's week start — the timeline's columns must agree
+   *  with the month grid and the week agenda about which day the week
+   *  starts. */
+  weekStart: WeekStart;
   selectedNodeId: string | null;
   resizePreview?: TimelineResizePreview | null;
   onSelectNode: (nodeId: string) => void;
 }) {
   const [anchor, setAnchor] = useState(() => localISODate(new Date()));
-  const dates = weekDates(anchor);
+  const dates = weekDates(anchor, weekStart);
   const rows = timelineRows(nodes, dates);
   const today = localISODate(new Date());
 

@@ -82,10 +82,33 @@ export function mondayOfWeek(iso: string): string {
   return shiftIsoDay(iso, -(day === 0 ? 6 : day - 1));
 }
 
-/** The seven ISO dates Monday–Sunday of the week containing the anchor. */
-export function weekDates(anchorIso: string): string[] {
-  const monday = mondayOfWeek(anchorIso);
-  return Array.from({ length: 7 }, (_, i) => shiftIsoDay(monday, i));
+/**
+ * 008.2: the workspace's week start. `weekStart` is a first-class field of
+ * the workspace (`packages/core/src/domain/workspace.ts`), and every view
+ * that shows a week must agree on which day the week starts.
+ */
+export type WeekStart = "monday" | "sunday";
+
+/**
+ * The first day of the week containing `iso`, honouring the workspace's week
+ * start. Monday start → that week's Monday; Sunday start → that week's
+ * Sunday (a Sunday is therefore the FIRST day of its own week, not the last).
+ */
+export function startOfWeek(iso: string, weekStart: WeekStart = "monday"): string {
+  if (weekStart === "monday") return mondayOfWeek(iso);
+  const d = new Date(`${iso}T00:00:00Z`);
+  const day = d.getUTCDay(); // 0 Sun … 6 Sat
+  return shiftIsoDay(iso, -day);
+}
+
+/**
+ * The seven ISO dates of the week containing the anchor, starting on the
+ * workspace's week-start day. The columns are the same seven days either
+ * way — only their order and their first day change.
+ */
+export function weekDates(anchorIso: string, weekStart: WeekStart = "monday"): string[] {
+  const first = startOfWeek(anchorIso, weekStart);
+  return Array.from({ length: 7 }, (_, i) => shiftIsoDay(first, i));
 }
 
 /**
@@ -147,7 +170,7 @@ export function barFraction(node: FixtureNode): BarFraction {
   };
 }
 
-/** 007.2: 跨天条的可见几何,单位为小数日坐标(0 = 周一格左缘,7 = 周日格右缘)。 */
+/** 007.2: 跨天条的可见几何,单位为小数日坐标(0 = 可见周首格左缘,7 = 末格右缘)。 */
 export interface SpanGeometry {
   /** 可见部分左缘(首日按 startsAt 比例截断;延伸到本周之前则为 0)。 */
   startDay: number;
@@ -160,10 +183,13 @@ export interface SpanGeometry {
 
 /**
  * 007.2 span geometry (Q5): the visible portion of a spanning item in
- * fractional day coordinates over the Mon–Sun week. Timed spans clip the
+ * fractional day coordinates over the visible week. Timed spans clip the
  * first day from startsAt and the last day to endsAt; middle days are full;
  * untimed spans cover full cells. Returns null for non-spans and spans with
  * no visible intersection.
+ *
+ * 008.2: the week is whatever `week` is — monday- or sunday-start. Only the
+ * visible window moves; the rules do not.
  */
 export function spanGeometry(node: FixtureNode, week: string[]): SpanGeometry | null {
   if (!isSpanning(node)) return null;

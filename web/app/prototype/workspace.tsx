@@ -1797,6 +1797,7 @@ export function PrototypeWorkspace() {
               <TimelineView
                 nodes={nodes}
                 stages={stages}
+                weekStart={state.workspace.weekStart ?? "monday"}
                 selectedNodeId={selectedNodeId}
                 resizePreview={timelineResize}
                 onSelectNode={selectNode}
