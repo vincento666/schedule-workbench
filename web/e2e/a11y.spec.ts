@@ -35,7 +35,11 @@ const KNOWN_ISSUES: { id: string; scope: string }[] = [
   // chip's `aria-label` sits on a role-less div, which ARIA 1.2 does not reliably
   // expose — trading a real violation for a name-announcement regression. That is
   // a product call on 002 chrome, and it is what this entry is actually waiting
-  // for. Unproven: no GREEN has been run for that approach.
+  // for. That approach was NOT left unproven: it was implemented and measured
+  // on 2026-10-19 (the violation disappears, a11y 16/16 with no new violation)
+  // and then REVERTED, because the chip lost its accessible name and its
+  // drag announcement. The measurement and the revert are recorded in
+  // specs/008-consistency-and-integrity/tasks.md.
   { id: "nested-interactive", scope: "failure-notice" },
 ];
 

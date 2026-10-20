@@ -3,8 +3,9 @@
 ## Purpose
 
 The timeline view's current delivered behavior, consolidated across slices 006 (table, timeline &
-estimates) and 007 (multi-day items & true Gantt). This is the **current truth** store for the
-capability; slice specs under `specs/` remain the acceptance contracts and delivery evidence.
+estimates), 007 (multi-day items & true Gantt) and 008.2 (the timeline honors the workspace's
+`weekStart`). This is the **current truth** store for the capability; slice specs under `specs/`
+remain the acceptance contracts and delivery evidence.
 
 Entry point: `web/app/components/timeline-view.tsx`, geometry in
 `web/app/lib/timeline-layout.ts`.
@@ -60,7 +61,10 @@ its covered columns within the row track, instead of one bar per day cell.
 
 #### Scenario: Untimed span fills every covered column
 - **WHEN** a task spans 2026-10-15 to 2026-10-18 with no times
-- **THEN** one bar covers all four columns continuously
+- **THEN** one bar covers every covered column of the visible week continuously
+- **AND** with `weekStart: "monday"` that is the four columns 10-15 … 10-18
+- **AND** with `weekStart: "sunday"` the visible week is 10-11 … 10-17, so the bar covers
+  10-15 … 10-17 and continues past the week end
 
 #### Scenario: Timed span is clipped on its first and last day only
 - **WHEN** a task spans 2026-10-14 to 2026-10-16 with `startsAt` 14:00 and `endsAt` 10:00

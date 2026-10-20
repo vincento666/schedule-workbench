@@ -7,7 +7,7 @@ readiness_level: L1
 contract: specs/008-consistency-and-integrity/spec.md
 contract_anchor: Accepted Scope
 current_unit: 008.2
-state: UNIT_COMPLETE_NEXT_IN_PROGRESS
+state: WAITING_HUMAN
 verifier: loop/VERIFIERS.md
 verifier_anchor: 008-consistency-and-integrity
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 059526b
+base: c7343d3
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
@@ -35,7 +35,17 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
   slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/008-consistency-and-integrity/tasks.md
-next: **008.1 and 008.3 are CLOSED/GREEN** (`646c036`, `aad5039`). **008.4 is CLOSED** (`059526b`).
+goal_gate: WAITING_HUMAN (2026-10-20) — all four units built, Checker-verified and committed; the
+  Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS with all nine record defects corrected. The Goal
+  predicate cannot close because acceptance item 2's `nested-interactive` entry is deliberately open.
+  Two decisions are outstanding: (a) keep the `nested-interactive` entry open and close 008 as a
+  half-delivered accessibility unit, or authorize the measured accessible-name trade-off; (b) accept
+  the matrix's Monday-anchored four-week range under a `sunday` workspace, or schedule it. Evidence:
+  specs/008-consistency-and-integrity/tasks.md.
+next: **008.1 is CLOSED/GREEN** (`646c036`). **008.3 is GREEN as a HALF-UNIT** (`aad5039`) — the
+  `nested-interactive` entry is deliberately left OPEN, so acceptance item 4 is UNMET and the Goal
+  predicate cannot close on it; `web/e2e/a11y.spec.ts` still carries that entry. **008.4 is CLOSED**
+  (`059526b`).
   **008.2 is Checker-verified GREEN WITH FINDINGS** — the timeline's columns now follow the workspace's
   `weekStart`, so the month grid, the week agenda and the timeline agree on which day the week starts; no
   settings UI and no schema change. All four of the Checker's Low findings are fixed (the geometry pins

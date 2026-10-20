@@ -31,8 +31,11 @@ Those three axes do NOT bound where a spec may write. `web/e2e/screenshots.spec.
 sandbox — so a full gate run dirties the tree and silently replaces a locked slice's UAT evidence
 with a later slice's UI. After any full gate run, `git status` is part of the gate, not a courtesy:
 restore unintended writes with `git checkout --` before reading evidence. A gate that leaves tracked
-files modified has failed even when every test passes. Evidence: 007 close-out 2026-10-15 (both
-002 baseline PNGs overwritten; `web/next-env.d.ts` left pointing at `.next-e2e`).
+files modified has failed even when every test passes. A reviewer's or checker's own probe files
+inside the repo are part of that manifest — delete them before recording a verdict, and re-run the
+gate clean afterwards. Evidence: 007 close-out 2026-10-15 (both 002 baseline PNGs overwritten;
+`web/next-env.d.ts` left pointing at `.next-e2e`); 008.4 round 2 (two `web/e2e/zz-checker-*.spec.ts`
+probes left in the tree by an interrupted Checker).
 ```</newString>
 
 ```text
@@ -112,6 +115,26 @@ Playwright getByRole name matching is substring-based by default — renaming a 
 becomes a superstring of another ("时间" ⊂ "实际时间") turns existing locators into strict-mode
 violations. Use exact: true when labels share substrings. Evidence: 006.UAT R3 zh-CN sweep fix,
 web/e2e/table-view.spec.ts.
+```
+
+```text
+A pin must still hold when the calendar moves. Derive its dates from the surface under test — read
+them out of the rendered grid — or freeze the clock inside the test (`page.clock.setFixedTime`) and
+prove the time-dependence. A date computed as "the day after the last day of this month" only names
+a cell in months whose grid overflows, so a pin that passes today turns the whole gate red in
+January. Evidence: 008.4 Checker F1 (the January 2027 grid is 5 weeks ending 2027-01-31, with no
+trailing out-of-month cell); the first draft failed under a frozen 2027 clock with
+Expected 1 / Received 0, and the rewritten pin passed under five frozen dates.
+```
+
+```text
+Before believing a pin is proven, check what it would do under the OTHER layout it claims to cover.
+An assertion located only by a date — a bar's left edge "on Wednesday" — passes under both week
+starts, because both weeks contain that date; assert the discriminating dimension (column count,
+index) instead. And a mutation whose red is a compile error is not evidence: read the failure and
+confirm it is an assertion failure. Evidence: 008.2 Checker F1 (the 3-cell coverage assertion
+passed under a monday week; fixed by asserting the column count — Expected 3 / Received 2), 008.4
+Mutation B's first attempt failed on "Failed to type check", not on the assertion.
 ```
 
 ## Candidate Inbox
