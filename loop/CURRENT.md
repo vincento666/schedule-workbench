@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: aad5039
+base: 059526b
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
@@ -35,10 +35,10 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
   slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/008-consistency-and-integrity/tasks.md
-next: **008.1 and 008.3 are CLOSED/GREEN** (`646c036`, `aad5039`). **008.4 is Checker-verified GREEN WITH
+next: **008.1 and 008.3 are CLOSED/GREEN** (`646c036`, `aad5039`). **008.4 is CLOSED** (`059526b`, **008.4 is Checker-verified GREEN WITH
   FINDINGS** — the two month-boundary / matrix render-edge pins exist, are mutation-proven red, and are
   time-independent (independent frozen-clock sweep over 7 dates, including the four months the first draft
-  was provably red in); its four remaining findings were Low and are recorded in the ledger. One unit
+  was provably red in); its four remaining findings were Low, all fixed or recorded in the ledger. One unit
   remains: **008.2**, the only unit that touches product layout — with `weekStart: "sunday"`, month, week
   AND timeline must all start on Sunday, and the 007 span-geometry pins must stay green on BOTH `monday`
   and `sunday`. No `weekStart` settings UI, no schema change. Builder preflights and invokes the `tdd`
