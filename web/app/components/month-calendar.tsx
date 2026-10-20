@@ -6,6 +6,7 @@ import { statusGlyph, type FixtureNode } from "../fixtures";
 import { groupMonthCellRows, groupMonthSlots, sortMonthNodes } from "../lib/month-slots";
 import { strings } from "../lib/strings";
 import { coversDate } from "../lib/timeline-layout";
+import type { WeekStart } from "../lib/week-start";
 import { Popover, type AnchorRect } from "./popover";
 
 const VISIBLE_CHIPS_PER_CELL = 3;
@@ -32,7 +33,7 @@ interface MonthCell {
 function buildCells(
   year: number,
   month: number,
-  weekStart: "monday" | "sunday",
+  weekStart: WeekStart,
 ): MonthCell[] {
   const lead =
     (new Date(year, month, 1).getDay() - (weekStart === "monday" ? 1 : 0) + 7) % 7;
@@ -254,7 +255,7 @@ export function MonthCalendar({
 }: {
   nodes: FixtureNode[];
   stages: MonthStageView[];
-  weekStart: "monday" | "sunday";
+  weekStart: WeekStart;
   /** Effective daily capacity in minutes (fallback already applied). */
   capacityMinutes: number;
   /** 005.6: date → scheduled minutes, only for days strictly over capacity. */

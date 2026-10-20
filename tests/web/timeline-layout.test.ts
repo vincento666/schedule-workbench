@@ -7,13 +7,15 @@ import {
   diffIsoDays,
   isOverdueBefore,
   isSpanning,
-  mondayOfWeek,
   rowLabel,
   shiftedSpanEnd,
   spanGeometry,
   timelineRows,
-  weekDates,
 } from "../../web/app/lib/timeline-layout.js";
+// 009.1: the week rule moved to `week-start.ts` together with the pins that
+// cover it (they now live in tests/web/week-start.test.ts, unchanged). The
+// span-geometry pins below still need the week's seven days.
+import { weekDates } from "../../web/app/lib/week-start.js";
 
 function node(overrides: Partial<FixtureNode> & { id: string }): FixtureNode {
   return {
@@ -27,53 +29,6 @@ function node(overrides: Partial<FixtureNode> & { id: string }): FixtureNode {
 }
 
 const ids = (rows: FixtureNode[]) => rows.map((row) => row.id);
-
-test("mondayOfWeek: any day of the week resolves to that week's Monday", () => {
-  // 2026-07-20 is a Monday; 2026-07-26 the Sunday of the same week.
-  expect(mondayOfWeek("2026-07-20")).toBe("2026-07-20");
-  expect(mondayOfWeek("2026-07-22")).toBe("2026-07-20");
-  expect(mondayOfWeek("2026-07-26")).toBe("2026-07-20");
-  // Sunday belongs to the week that STARTED the previous Monday.
-  expect(mondayOfWeek("2026-07-19")).toBe("2026-07-13");
-  // Month and year boundaries stay correct.
-  expect(mondayOfWeek("2026-08-01")).toBe("2026-07-27");
-  expect(mondayOfWeek("2026-01-01")).toBe("2025-12-29");
-});
-
-test("weekDates: Monday–Sunday columns for the week containing the anchor", () => {
-  expect(weekDates("2026-07-22")).toEqual([
-    "2026-07-20",
-    "2026-07-21",
-    "2026-07-22",
-    "2026-07-23",
-    "2026-07-24",
-    "2026-07-25",
-    "2026-07-26",
-  ]);
-  // An anchor that is already Monday returns the same week.
-  expect(weekDates("2026-07-20")[0]).toBe("2026-07-20");
-});
-
-// 008.2: the workspace's `weekStart` is a first-class field, and the timeline
-// was the last view that ignored it. The week a column set belongs to is
-// decided by the workspace, not by the view.
-test("weekDates: a sunday week starts on Sunday and ends on Saturday", () => {
-  // 2026-07-22 is a Wednesday. The sunday-start week around it is
-  // 2026-07-19 (Sun) … 2026-07-25 (Sat).
-  expect(weekDates("2026-07-22", "sunday")).toEqual([
-    "2026-07-19",
-    "2026-07-20",
-    "2026-07-21",
-    "2026-07-22",
-    "2026-07-23",
-    "2026-07-24",
-    "2026-07-25",
-  ]);
-  // An anchor that is already a Sunday starts its own week.
-  expect(weekDates("2026-07-19", "sunday")[0]).toBe("2026-07-19");
-  // The monday default is unchanged — existing callers keep their columns.
-  expect(weekDates("2026-07-22")[0]).toBe("2026-07-20");
-});
 
 test("timelineRows: only dated items inside the week, sorted by date then startsAt", () => {
   const week = weekDates("2026-07-22"); // 2026-07-20 … 2026-07-26

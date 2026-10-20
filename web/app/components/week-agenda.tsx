@@ -6,6 +6,7 @@ import type { ActiveTimer } from "@schedule-workbench/core";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
 import { coversDate } from "../lib/timeline-layout";
+import type { WeekStart } from "../lib/week-start";
 import { liveLineText } from "../lib/timer-math";
 import type { AnchorRect } from "./popover";
 import { layoutBlocks, timeToMinutes, type BlockLayout } from "./week-agenda-layout";
@@ -42,7 +43,7 @@ function localISODate(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
-function mondayOfWeek(d: Date, weekStart: "monday" | "sunday"): Date {
+function mondayOfWeek(d: Date, weekStart: WeekStart): Date {
   const day = d.getDay();
   const startOffset = weekStart === "monday" ? 1 : 0;
   const diff = day - startOffset + (day < startOffset ? 7 : 0);
@@ -349,7 +350,7 @@ export function WeekAgenda({
 }: {
   nodes: FixtureNode[];
   stages: WeekStageView[];
-  weekStart: "monday" | "sunday";
+  weekStart: WeekStart;
   /** Ghost landing slot for an in-flight block/chip drag (004.UAT R3). */
   dropPreview: WeekDropPreview | null;
   /** Active focus session (005.4): its block shows a live remaining/elapsed line. */

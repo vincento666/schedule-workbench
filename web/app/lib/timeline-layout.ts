@@ -8,6 +8,11 @@ import type { FixtureNode } from "../fixtures.js";
  * only UI state so this logic stays unit-testable
  * (tests/web/timeline-layout.test.ts).
  *
+ * 009.1: the WEEK rule (which day a week starts, and the matrix's 28-day
+ * window) moved to `week-start.ts`, so the `"monday" | "sunday"` type has one
+ * source instead of four and the API route can compute the matrix range
+ * without duplicating the day math.
+ *
  * This module is imported by the root vitest suite (NodeNext resolution) and
  * by the Next app (bundler resolution): like table-view.ts/capacity.ts it must
  * stay free of runtime relative imports (type-only is fine).
@@ -73,42 +78,6 @@ export function isOverdueBefore(
   today: string,
 ): boolean {
   return (span.endsDate ?? span.date) < today;
-}
-
-/** Monday (ISO) of the week containing `iso` (YYYY-MM-DD). UTC day math. */
-export function mondayOfWeek(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  const day = d.getUTCDay(); // 0 Sun … 6 Sat
-  return shiftIsoDay(iso, -(day === 0 ? 6 : day - 1));
-}
-
-/**
- * 008.2: the workspace's week start. `weekStart` is a first-class field of
- * the workspace (`packages/core/src/domain/workspace.ts`), and every view
- * that shows a week must agree on which day the week starts.
- */
-export type WeekStart = "monday" | "sunday";
-
-/**
- * The first day of the week containing `iso`, honouring the workspace's week
- * start. Monday start → that week's Monday; Sunday start → that week's
- * Sunday (a Sunday is therefore the FIRST day of its own week, not the last).
- */
-export function startOfWeek(iso: string, weekStart: WeekStart = "monday"): string {
-  if (weekStart === "monday") return mondayOfWeek(iso);
-  const d = new Date(`${iso}T00:00:00Z`);
-  const day = d.getUTCDay(); // 0 Sun … 6 Sat
-  return shiftIsoDay(iso, -day);
-}
-
-/**
- * The seven ISO dates of the week containing the anchor, starting on the
- * workspace's week-start day. The columns are the same seven days either
- * way — only their order and their first day change.
- */
-export function weekDates(anchorIso: string, weekStart: WeekStart = "monday"): string[] {
-  const first = startOfWeek(anchorIso, weekStart);
-  return Array.from({ length: 7 }, (_, i) => shiftIsoDay(first, i));
 }
 
 /**

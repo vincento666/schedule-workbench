@@ -4,10 +4,12 @@
 
 import type { ActiveTimer, Project, ProjectColorToken, ScheduleItem, Stage, StageColorToken, TimerMode } from "@schedule-workbench/core";
 
+import type { WeekStart } from "./lib/week-start";
+
 export interface WorkspaceState {
   workspace: {
     name: string;
-    weekStart?: "monday" | "sunday";
+    weekStart?: WeekStart;
     /** Raw optional: unset means the client applies the 480 fallback. */
     dailyCapacityMinutes?: number;
   };

@@ -8,27 +8,26 @@ opens on by default. This is the **current truth** store for the capability; sli
 
 Entry point: `web/app/components/schedule-matrix.tsx`, the data range it renders comes from
 `web/app/api/state/route.ts` (`rangeStart` / `rangeEnd`).
-
 ## Requirements
-
 ### Requirement: The board spans four weeks
 
-The matrix SHALL render one column per day for a 28-day window, whose first day is the Monday of
-the week containing today.
+The matrix SHALL render one column per day for a 28-day window, whose first day is the week-start
+day of the week containing today.
 
 #### Scenario: The window starts on Monday
-- **WHEN** the board renders
-- **THEN** its 28 columns start on the Monday of the current week
+- **WHEN** the workspace's `weekStart` is `monday`
+- **THEN** the board's 28 columns start on the Monday of the current week
 - **AND** they run Monday through Sunday, four times
+
+#### Scenario: The window starts on Sunday
+- **WHEN** the workspace's `weekStart` is `sunday`
+- **THEN** the board's 28 columns start on the Sunday of the current week
+- **AND** they run Sunday through Saturday, four times
 
 #### Scenario: The window is 28 days long
 - **WHEN** the board renders
 - **THEN** it shows exactly 28 day columns, ending 27 days after the first one
-
-#### Scenario: The window does not follow the workspace week start (open gap)
-- **WHEN** the workspace's `weekStart` is `sunday`
-- **THEN** the board's columns still start on Monday, unlike the month grid, the week agenda and
-  the timeline, which all start on Sunday (the open gap tracked by slice 009 unit 009.1)
+- **AND** the window's length does not depend on the week start
 
 ### Requirement: Rows are projects, cells are days
 
@@ -79,3 +78,4 @@ pointer or the keyboard, and selecting an item for the inspector.
 - **WHEN** a drag preview is shown or a drop is committed
 - **THEN** the target day column is resolved by hit-testing the pointer against the day columns,
   never from a stale drag-overlay state
+

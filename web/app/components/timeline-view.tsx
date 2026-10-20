@@ -14,9 +14,8 @@ import {
   trackOffsetCss,
   trackWidthCss,
   type SpanGeometry,
-  type WeekStart,
-  weekDates,
 } from "../lib/timeline-layout";
+import { weekDates, type WeekStart } from "../lib/week-start";
 
 export interface TimelineStageView {
   id: string;

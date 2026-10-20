@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
+import { seedFixtures, setWorkspaceWeekStart, skipIfNearLocalMidnight } from "./fixtures";
+// 009.1: one source for the week-start type.
+import type { WeekStart } from "../app/lib/week-start";
 
 // 008.2: the workspace's `weekStart` is a first-class field
 // (`packages/core/src/domain/workspace.ts`) and every view that shows a week
@@ -26,7 +28,7 @@ function localISODate(d: Date): string {
 }
 
 /** The seven local days of the current week, starting on the given week start. */
-function weekDates(weekStart: "monday" | "sunday"): string[] {
+function weekDates(weekStart: WeekStart): string[] {
   const d = new Date();
   const day = d.getDay(); // 0 Sun … 6 Sat
   const offset = weekStart === "monday" ? (day === 0 ? -6 : 1 - day) : -day;
@@ -47,24 +49,6 @@ function headerLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   const names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   return `${names[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
-}
-
-/**
- * Set the workspace's week start through the public import seam. Export the
- * workspace, flip the field, import it back — the same path a user has when
- * they bring a workspace file in from elsewhere.
- */
-async function setWeekStart(page: Page, weekStart: "monday" | "sunday"): Promise<void> {
-  const exported = (await (await page.request.get("/api/export")).json()) as {
-    workspace: { weekStart?: string };
-    projects: unknown[];
-    items: unknown[];
-  };
-  exported.workspace.weekStart = weekStart;
-  const response = await page.request.post("/api/import", { data: exported });
-  if (!response.ok()) {
-    throw new Error(`import failed: ${await response.text()}`);
-  }
 }
 
 async function apiCreateNode(
@@ -142,7 +126,7 @@ test("008.2 sunday workspace: the month grid, the week agenda and the timeline a
 }) => {
   skipIfNearLocalMidnight();
   await seedFixtures(page);
-  await setWeekStart(page, "sunday");
+  await setWorkspaceWeekStart(page, "sunday");
   await page.goto("/prototype");
 
   const sunday = weekDates("sunday");
@@ -179,7 +163,7 @@ test("008.2 monday workspace: the timeline still starts on Monday (the default p
 }) => {
   skipIfNearLocalMidnight();
   await seedFixtures(page);
-  await setWeekStart(page, "monday");
+  await setWorkspaceWeekStart(page, "monday");
   await page.goto("/prototype");
 
   const monday = weekDates("monday");
@@ -194,7 +178,7 @@ test("008.2 sunday workspace: the 007.2 span geometry holds on the sunday week (
 }) => {
   skipIfNearLocalMidnight();
   await seedFixtures(page);
-  await setWeekStart(page, "sunday");
+  await setWorkspaceWeekStart(page, "sunday");
   await page.goto("/prototype");
 
   const sunday = weekDates("sunday");

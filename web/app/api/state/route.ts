@@ -10,25 +10,7 @@ import {
   writeJsonAtomic,
 } from "@schedule-workbench/core";
 import { getReferenceDate, getWorkspaceRoot } from "@/app/lib/workspace-root";
-
-function getMonday(d: Date): Date {
-  const date = new Date(d);
-  date.setUTCHours(0, 0, 0, 0);
-  const day = date.getUTCDay(); // 0 Sun, 1 Mon
-  const diff = date.getUTCDate() - day + (day === 0 ? -6 : 1);
-  date.setUTCDate(diff);
-  return date;
-}
-
-function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setUTCDate(result.getUTCDate() + days);
-  return result;
-}
-
-function toISODate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+import { matrixRange } from "@/app/lib/week-start";
 
 export async function GET() {
   const root = getWorkspaceRoot();
@@ -59,9 +41,10 @@ export async function GET() {
   // rule the browser-local month/week views follow. The grid range is then
   // derived from that local day (plain dates, so the weekday math stays UTC).
   const today = todayInTimeZone(ref, workspace.defaultTimeZone);
-  const monday = getMonday(new Date(`${today}T00:00:00Z`));
-  const rangeStart = toISODate(monday);
-  const rangeEnd = toISODate(addDays(monday, 27));
+  // 009.1: the matrix's window starts on the workspace's week-start day, so
+  // it agrees with the month grid, the week agenda and the timeline. The
+  // window's LENGTH (28 days) never changes — only its first day.
+  const { rangeStart, rangeEnd } = matrixRange(today, workspace.weekStart ?? "monday");
 
   const { canonical: items } = await listItems(root, false);
   const projects = await listProjects(root);

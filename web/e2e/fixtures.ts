@@ -1,9 +1,36 @@
 import { test, type Page } from "@playwright/test";
 
+// 009.1: one source for the week-start type. `week-start.ts` has no
+// dependencies, so importing the type from it here is safe.
+import type { WeekStart } from "../app/lib/week-start";
+
 export async function seedFixtures(page: Page): Promise<void> {
   const response = await page.request.post("/api/seed-fixtures");
   if (!response.ok()) {
     throw new Error(`seed-fixtures failed: ${await response.text()}`);
+  }
+}
+
+/**
+ * 009.1: set the workspace's week start through the public import seam —
+ * export the workspace, flip the field, import it back. There is deliberately
+ * no settings UI, so this is the only way a workspace can carry a week start
+ * other than the seeded default. Shared by the 008.2 view-consistency spec
+ * and the 009.1 matrix spec.
+ */
+export async function setWorkspaceWeekStart(
+  page: Page,
+  weekStart: WeekStart,
+): Promise<void> {
+  const exported = (await (await page.request.get("/api/export")).json()) as {
+    workspace: { weekStart?: string };
+    projects: unknown[];
+    items: unknown[];
+  };
+  exported.workspace.weekStart = weekStart;
+  const response = await page.request.post("/api/import", { data: exported });
+  if (!response.ok()) {
+    throw new Error(`import failed: ${await response.text()}`);
   }
 }
 
