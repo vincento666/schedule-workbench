@@ -1,9 +1,10 @@
 # Slice 009 Product Re-entry Review (DRAFT — not a canonical contract)
 
 date: 2026-10-20
-status: direction NOT yet selected — the human scheduled one candidate (the matrix `weekStart`
-range) and is expected to pick a direction before any canonical spec or code write. Draft only:
-no canonical spec, issue, PR, merge or product change until the Contract Gate passes.
+status: direction selected — **Direction 1 (consistency completion and debt, no new product
+surface)**, user 2026-10-20. The contract draft is at
+`specs/009-view-consistency-completion/spec.md` (status: proposed — awaiting human acceptance).
+Draft only: no canonical issue, PR, merge or product change until the Contract Gate passes.
 
 ## Closed Milestone Evidence
 

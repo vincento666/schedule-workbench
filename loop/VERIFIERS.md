@@ -1,5 +1,42 @@
 # Verifiers
 
+## 009-view-consistency-completion
+
+Active gates for the accepted 009 contract
+(`specs/009-view-consistency-completion/spec.md`). Every unit closes only with the applicable
+subset green; the slice gate requires all of them.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
+| ACTIVE | gate write-isolation (008.1) | `test -z "$(git status --porcelain)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+
+The two 008.1 checks run **after** the E2E gate, not instead of it. 009 changes files a build
+touches, so the isolation checks are not optional here: a gate run that leaves tracked files
+modified has failed even when every test passes.
+
+009.1 additionally changes the matrix's data range, so the **matrix pins are the unit's own gate**:
+the existing `monday` matrix pins must stay green and the `sunday` counterparts must be present and
+proven red by a recorded mutation. A `sunday` counterpart anchored only on a date is not accepted —
+it passes under both week starts (the 008.2 lesson).
+
+009.2 changes one label inside the rollover panel, which the 007 UAT evidence covers. The rollover
+pins must stay green, and the new range assertion must be proven red by a recorded mutation. If a
+human wants a visual pass on the label, record it in `specs/009-view-consistency-completion/uat.md`
+with the same provenance note the 007 file carries.
+
+The e2e gate remains self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT
+dev server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST
+use `.next-gate` whenever that dev server may be live.
+
+Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
+
 ## 008-consistency-and-integrity
 
 Active gates for the accepted 008 contract

@@ -1,0 +1,81 @@
+# matrix-view capability specification
+
+## Purpose
+
+The matrix view's current delivered behavior — the board of projects × days that the workspace
+opens on by default. This is the **current truth** store for the capability; slice specs under
+`specs/` remain the acceptance contracts and delivery evidence.
+
+Entry point: `web/app/components/schedule-matrix.tsx`, the data range it renders comes from
+`web/app/api/state/route.ts` (`rangeStart` / `rangeEnd`).
+
+## Requirements
+
+### Requirement: The board spans four weeks
+
+The matrix SHALL render one column per day for a 28-day window, whose first day is the Monday of
+the week containing today.
+
+#### Scenario: The window starts on Monday
+- **WHEN** the board renders
+- **THEN** its 28 columns start on the Monday of the current week
+- **AND** they run Monday through Sunday, four times
+
+#### Scenario: The window is 28 days long
+- **WHEN** the board renders
+- **THEN** it shows exactly 28 day columns, ending 27 days after the first one
+
+#### Scenario: The window does not follow the workspace week start (open gap)
+- **WHEN** the workspace's `weekStart` is `sunday`
+- **THEN** the board's columns still start on Monday, unlike the month grid, the week agenda and
+  the timeline, which all start on Sunday (the open gap tracked by slice 009 unit 009.1)
+
+### Requirement: Rows are projects, cells are days
+
+The matrix SHALL render one row per project and one cell per day, and a cell SHALL show the items
+whose own start date is that day.
+
+#### Scenario: A cell shows the items that start on that day
+- **WHEN** an item's `plainDate` is the cell's date
+- **THEN** the cell shows that item
+- **AND** a spanning item is shown only in its start day's cell, never repeated in the cells it
+  covers
+
+#### Scenario: Undated items are not shown
+- **WHEN** the inbox holds undated items
+- **THEN** the board shows no cell content for them
+
+#### Scenario: A project with no items still has its row
+- **WHEN** a project has no dated item
+- **THEN** its row is still rendered, with an empty cell on the first day
+
+### Requirement: Day context is visible
+
+The matrix SHALL mark today's column and the weekend columns.
+
+#### Scenario: Today is marked
+- **WHEN** a column's date is today
+- **THEN** that column carries the today marker
+
+#### Scenario: Saturday and Sunday are the weekend
+- **WHEN** a column's date is a Saturday or a Sunday
+- **THEN** that column carries the weekend styling
+- **AND** this is decided by the day of the week, so it holds under either workspace week start
+
+### Requirement: Items are created, moved and selected in the board
+
+The matrix SHALL support creating an item in an empty cell, moving items between days with the
+pointer or the keyboard, and selecting an item for the inspector.
+
+#### Scenario: An empty cell creates an item
+- **WHEN** a user invokes the create affordance in a cell
+- **THEN** an item is created on that cell's date, in that project's row
+
+#### Scenario: A keyboard grab moves an item
+- **WHEN** an item is grabbed with the keyboard and moved with the arrow keys
+- **THEN** the item moves to the focused cell, and the move is undoable
+
+#### Scenario: Dropping onto an occupied cell is resolved by pointer hit-testing
+- **WHEN** a drag preview is shown or a drop is committed
+- **THEN** the target day column is resolved by hit-testing the pointer against the day columns,
+  never from a stale drag-overlay state
