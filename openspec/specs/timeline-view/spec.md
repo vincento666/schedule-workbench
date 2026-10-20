@@ -8,18 +8,19 @@ capability; slice specs under `specs/` remain the acceptance contracts and deliv
 
 Entry point: `web/app/components/timeline-view.tsx`, geometry in
 `web/app/lib/timeline-layout.ts`.
-
 ## Requirements
-
 ### Requirement: Week column layout
 
 The timeline SHALL render exactly seven day columns for the visible week, with one row per dated
-item whose span intersects that week.
+item whose span intersects that week. The columns SHALL start on the workspace's `weekStart` day, so
+the timeline agrees with the month grid and the week agenda about which day the week starts.
 
-#### Scenario: Columns are Monday to Sunday
+#### Scenario: Columns follow the workspace week start
 - **WHEN** the timeline view is shown for any week
-- **THEN** it presents seven columns ordered Monday through Sunday, ignoring the workspace
-  `weekStart` setting (see the open gap tracked by slice 008 unit 008.2)
+- **THEN** it presents seven columns ordered from the workspace's `weekStart` day
+- **AND** for `weekStart: "monday"` the order is Monday through Sunday
+- **AND** for `weekStart: "sunday"` the order is Sunday through Saturday
+- **AND** a Sunday is the first day of its own week under `weekStart: "sunday"`
 
 #### Scenario: Rows intersect the visible week
 - **WHEN** an item's span is `date` … `endsDate ?? date`
@@ -120,3 +121,4 @@ The timeline SHALL NOT offer drag-to-create and SHALL NOT render undated items.
 #### Scenario: Undated items are not shown
 - **WHEN** the inbox holds undated items
 - **THEN** the timeline shows no row for them
+
