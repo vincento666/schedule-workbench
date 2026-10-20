@@ -39,14 +39,26 @@
   who **confirmed the predicate's reading on 2026-10-20**. Item 4 is therefore MET — not a waiver,
   and not "provisional". If that reading is ever revisited, the alternative is a second waived item
   (slice 008's item 2 pattern) and the record must change with it.
-- **Slice 010's direction is UNSETTLED.** Two candidates are live: (a) *make `weekStart` reachable*
-  — this session's 010 re-entry review picked it on 2026-10-20, and all three write paths hardcode
-  `weekStart: "monday"` (`web/app/api/state/route.ts:26`, `web/app/api/seed-fixtures/route.ts:77`,
-  `src/cli/main.ts:50`), so the Sunday week start that 008.2 and 009 made correct is unreachable by
-  a user; (b) *the team-project-workbench PRD* drafted by a parallel session at
-  `docs/prd/2026-10-20-team-project-workbench-prd.md`, a **pending proposal awaiting acceptance**
-  that never mentions `weekStart`. Until the human picks, no 010 contract, spec, OpenSpec change,
-  code or schema change.
+- **Slice 010's direction is SETTLED (2026-10-20): make `weekStart` reachable.** The human saw two
+  candidate directions side by side — this session's 010 re-entry review's *Direction 2* and a
+  parallel session's larger *team-project-workbench PRD* — and picked Direction 2. The PRD
+  (`docs/prd/2026-10-20-team-project-workbench-prd.md`) stays a **parallel, unaccepted proposal** and
+  is explicitly out of 010's scope. The contract draft is at
+  `specs/010-week-start-reachability/spec.md` (status: **proposed**), with two units: **010.1** the
+  write path (core `setWeekStart` + `PATCH /api/workspace` accepting `weekStart` + the adapter method
+  + `commitWeekStart`) and **010.2** a 周起始 field in the settings popover that already exists
+  (`SettingsPopover`, 005.6) + the e2e pins, the axe scan and the new `workspace-settings` truth
+  layer. Two facts that shaped the contract: all three write paths hardcode `weekStart: "monday"`
+  (`web/app/api/state/route.ts:26`, `web/app/api/seed-fixtures/route.ts:77`, `src/cli/main.ts:50`),
+  so the Sunday week start that 008.2 and 009 made correct is unreachable; and the settings popover
+  renders only when its anchor is set, so it is **closed** in the captured view and the locked 002
+  baseline does **not** move (a pin asserts the settings dialog is absent on load).
+- **Until the human accepts the 010 contract: no verifier section, no OpenSpec change, no code, no
+  schema change.** On acceptance: Contract Gate → the 010 section in `loop/VERIFIERS.md`, the
+  evidence ledger `specs/010-week-start-reachability/tasks.md`, and the OpenSpec capability spec
+  `openspec/specs/workspace-settings/spec.md`; then Builder → Checker → Reviewer per unit. The PRD
+  §12 items (cross-view search/filter, virtualization, mobile agenda, DST/timezone) need PRD
+  re-confirmation first — the PRD is a historical source and no longer exists on this machine.
 - Not verified by anyone: the historical RED→GREEN order of either unit (no intermediate commit —
   the same gap both units' Checkers recorded, and the failure strings are authentic but the sequence
   is not derivable from the tree); human UAT of the rollover label (the contract's item 8 makes it a
@@ -73,14 +85,13 @@
   Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
   evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
   `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`.
-- Next: the human picks **slice 010's direction** — (a) make `weekStart` reachable (the 010
-  re-entry review's pick; draft at `.omx/drafts/2026-10-20-slice-010-product-reentry.md`) or (b) the
-  team-project-workbench PRD (`docs/prd/2026-10-20-team-project-workbench-prd.md`, a pending
-  proposal awaiting acceptance). Either way the next step after the pick is Open Loop → requirements
-  alignment → a `specs/010-*/spec.md` contract drafted as *proposed* → human acceptance → Contract
-  Gate. **Until the pick: no 010 contract, no OpenSpec change, no code, no schema change.** The PRD
-  §12 items (cross-view search/filter, virtualization, mobile agenda, DST/timezone) need PRD
-  re-confirmation first — the PRD is a historical source and no longer exists on this machine.
+- Next: the human accepts (or amends) the **slice 010 contract draft** —
+  `specs/010-week-start-reachability/spec.md` (status: proposed). The direction is already settled
+  (2026-10-20: make `weekStart` reachable). On acceptance the next action is the Contract Gate and
+  then Builder → Checker → Reviewer per unit. **Until then: no 010 contract, no OpenSpec change, no
+  code, no schema change.** The PRD §12 items (cross-view search/filter, virtualization, mobile
+  agenda, DST/timezone) need PRD re-confirmation first — the PRD is a historical source and no longer
+  exists on this machine.
 - Process hazard on record (2026-10-20): **two sessions acted as Orchestrator on this worktree at
   once.** A parallel session ("调研项目管理产品并输出增量PRD") wrote `docs/prd/*` and rewrote
   `loop/CURRENT.md` + `loop/spec-flow.md`; a `git checkout`-style revert of those two files also

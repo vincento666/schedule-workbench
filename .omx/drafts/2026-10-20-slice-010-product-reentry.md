@@ -1,13 +1,13 @@
 # Slice 010 Product Re-entry Review (DRAFT — not a canonical contract)
 
 date: 2026-10-20
-status: direction selected **in this review** — **Direction 2 (make `weekStart` reachable)**, user
-2026-10-20, together with the confirmation that slice 009's acceptance item 4 stands MET under the
-predicate's reading. **UNSETTLED:** a parallel thread drafted a larger competing direction the same
-evening (see "Open conflict" below) — slice 010's governing direction still needs the human's call.
-Draft only: no canonical issue, PR, merge or product change until the Contract Gate passes.
+status: direction selected — **Direction 2 (make `weekStart` reachable)**, user 2026-10-20, together
+with the confirmation that slice 009's acceptance item 4 stands MET under the predicate's reading.
+The contract draft is at `specs/010-week-start-reachability/spec.md` (status: proposed — awaiting
+human acceptance). Draft only: no canonical issue, PR, merge or product change until the Contract
+Gate passes.
 
-## Open conflict — two candidate directions for slice 010
+## Open conflict — two candidate directions for slice 010 (RESOLVED)
 
 This review's human answer was "Direction 2 (make `weekStart` reachable)" at 23:12. Separately, a
 **parallel thread on this same worktree** had already, at 23:03–23:04, drafted a much larger
@@ -27,16 +27,27 @@ acceptance and a `specs/010-*/spec.md` Contract Gate). The two directions do not
 the PRD never mentions `weekStart`, a settings surface, or a week-start write path, and its T1 is
 "team-dimension model + stage template".
 
-Two things follow, and they are the human's to settle:
+**Resolved at 23:41 on 2026-10-20:** the human, shown both proposals side by side, picked
+**Direction 2 (make `weekStart` reachable)** for slice 010. The team-project-workbench PRD stays a
+**parallel, unaccepted proposal** and is explicitly out of 010's scope — 010 must not touch
+`docs/prd/`.
 
-1. **Which direction is slice 010.** If the team-workbench PRD is accepted, 010 is its T1 and this
-   review's Direction 2 becomes a later slice (or folds into T1's workspace-settings work). If
-   Direction 2 stands, the PRD draft is superseded or deferred.
-2. **Two Orchestrators on one worktree.** `loop/README.md` allows only one Orchestrator per worktree
+Two process facts stay on the record:
+
+1. **Two Orchestrators on one worktree.** `loop/README.md` allows only one Orchestrator per worktree
    to write `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning artifacts. This review's commits
    deliberately did NOT stage the parallel thread's `loop/CURRENT.md` fields, `loop/spec-flow.md` or
    `docs/prd/*` — they are left in the working tree, untouched and uncommitted, for that thread to
-   commit.
+   commit. A `git checkout`-style revert of `loop/CURRENT.md` and `loop/spec-flow.md` also discarded
+   this session's uncommitted `CURRENT.md` edit AND the parallel session's own PRD-storage
+   convention, so that convention needs restoring by that thread.
+2. **010's contract corrects two facts this review got wrong.** The re-entry draft's Candidate A
+   assumed there was no settings surface and that a new control (and a 002 baseline re-capture) would
+   be needed. The implementation already has one: `SettingsPopover` (005.6) carries the 每日容量
+   field, is opened by the 设置 button, and renders only when its anchor is set — so it is **closed**
+   in the captured view and the locked 002 baseline does **not** move. 010's contract therefore adds
+   one field to an existing popover instead of building a toolbar control, and pins "the settings
+   dialog is absent on load" to keep the baseline valid.
 
 ## Closed Milestone Evidence
 

@@ -4,12 +4,12 @@ project: schedule-workbench
 mode: Open Loop
 shape: Goal
 readiness_level: L1
-contract: none — slice 010 has no accepted contract yet; TWO candidate directions are live
-contract_anchor: (none — no behavior contract exists for slice 010 yet)
+contract: specs/010-week-start-reachability/spec.md (PROPOSED — awaiting human acceptance)
+contract_anchor: (none yet — the contract is drafted, not accepted)
 current_unit: none (009 closed; 010 not started)
-state: DIRECTION_UNSETTLED
+state: CONTRACT_DRAFT_PENDING_ACCEPTANCE
 verifier: loop/VERIFIERS.md
-verifier_anchor: 009-view-consistency-completion (last closed slice; 010 has no verifier yet)
+verifier_anchor: 009-view-consistency-completion (last closed slice; 010's verifier section is added at the Contract Gate)
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
 success_predicate: no product surface added. (1) With `weekStart: "sunday"` the matrix's 28-day
   range starts on Sunday and runs Sunday→Saturday four times; with `"monday"` it starts on Monday
@@ -30,10 +30,13 @@ review_context: standard
 branch: main
 base: 8e4c7d1
 merge_target: main
-frozen_scope: **current (Open Loop, no 010 contract): no product-surface change, no schema change,
-  no code change of any kind until the human picks slice 010's direction and a `specs/010-*/spec.md`
-  contract is accepted.** Historical — slice 009 (closed 2026-10-20) scope: per accepted scope; no
-  new product surface; no cross-view search/filter, no
+frozen_scope: **current (Open Loop, 010 contract drafted but NOT accepted): no product-surface change,
+  no schema change, no code change of any kind until the human accepts
+  `specs/010-week-start-reachability/spec.md`.** That contract's own scope, once accepted: one core
+  setter + one route field + one adapter method + one field in the existing settings popover; no
+  schema change, no new dependency, no new view, no general settings panel, no change to the 002
+  baseline PNGs, and nothing from the team-project-workbench PRD (`docs/prd/`). Historical — slice 009
+  (closed 2026-10-20) scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
   no `weekStart` settings UI and no write path for `weekStart`; no schema change to
   `weekStart`/`defaultTimeZone`; no change to the matrix's 28-day window length; no rewrite of the
@@ -59,31 +62,26 @@ goal_gate: slice 009 — **SATISFIED 2026-10-20; slice CLOSED.** Both units (009
   Slice 008's outcome, for provenance only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the
   `nested-interactive` a11y entry STAYS OPEN by human decision, so that predicate item is WAIVED,
   not met.
-next: **Slice 009 is CLOSED (Goal Gate SATISFIED, 2026-10-20, no waiver). Slice 010's direction is
-  UNSETTLED — TWO candidate directions are live, and the human picks one before any 010 contract,
-  spec or code write.**
-  (a) **Direction 2 — make `weekStart` reachable** (selected in this session's 010 re-entry review
-  on 2026-10-20; draft at `.omx/drafts/2026-10-20-slice-010-product-reentry.md`). All THREE write
-  paths hardcode `weekStart: "monday"` (`web/app/api/state/route.ts:26`,
-  `web/app/api/seed-fixtures/route.ts:77`, `src/cli/main.ts:50`), so the Sunday week start that
-  008.2 and 009 made correct cannot be produced by a user at all. The field is already first-class
-  in the schema and every view already honors it — what is missing is a write path and a settings
-  surface. This is a NEW product surface, so it needs its own acceptance (a11y, zh-CN strings,
-  and the 002 baseline's reaction to new chrome).
-  (b) **A larger direction — the team-project-workbench PRD**, drafted by a parallel session on
-  2026-10-20 at `docs/prd/2026-10-20-team-project-workbench-prd.md` (supporting research:
-  `docs/prd/2026-10-20-competitive-research.md`). It is a **pending proposal, not a contract** —
-  dual-form product (my schedule + team projects) on one data base, a board view, agent-friendly
-  CLI/skill first, a four-slice plan T1–T4. It never mentions `weekStart` or a settings surface,
-  so it does not overlap (a) in content — the two are alternatives, not stages of one thing.
-  **Until the human picks: no `specs/010-*/spec.md`, no OpenSpec change, no code, no schema
-  change.** The PRD §12 items (cross-view search/filter, virtualization, mobile agenda,
-  DST/timezone) still need PRD re-confirmation first — the PRD is a historical source and no longer
-  exists on this machine.
-  Carried-forward open points that a new slice may pick up: the `nested-interactive` a11y finding
-  (suspended by human decision — a product call, not an engineering one), the FilePanel inspector
-  rail's possible click interception (never reproduced at 1280×800), and the three truth-layer
-  scenarios 009.2's Checker recorded as correct-but-unpinned.
+next: **The next action is a human acceptance of the slice 010 contract draft**
+  (`specs/010-week-start-reachability/spec.md`, status: proposed). The human picked the direction on
+  2026-10-20 — **Direction 2: make `weekStart` reachable** — after the 010 re-entry review
+  (`.omx/drafts/2026-10-20-slice-010-product-reentry.md`) surfaced it and a parallel thread had
+  drafted a competing, larger proposal. **The team-project-workbench PRD
+  (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is a parallel, UNACCEPTED proposal and is
+  explicitly out of 010's scope; 010 must not touch `docs/prd/`.**
+  The contract has two units: **010.1** the write path (core `setWeekStart` + `PATCH /api/workspace`
+  accepting `weekStart` + the adapter method + `commitWeekStart`, mirroring
+  `setDailyCapacityMinutes` / `updateDailyCapacity` / `commitDailyCapacity`) and **010.2** a
+  周起始 field in the settings popover that ALREADY EXISTS (`SettingsPopover`, 005.6 — it carries
+  每日容量 today), plus the e2e pins, the axe scan, and the new `workspace-settings` truth layer.
+  Two facts worth keeping in view: the settings popover renders only when its anchor is set, so it is
+  **closed** in the captured view and the locked 002 baseline does **not** move (a pin asserts the
+  settings dialog is absent on load); and the setting is a workspace setting, so a change is **not**
+  undoable.
+  **Until the human accepts the contract: no verifier section, no OpenSpec change, no code, no schema
+  change.** On acceptance the next action becomes the Contract Gate (the 010 section in
+  `loop/VERIFIERS.md`, the evidence ledger, and the OpenSpec capability spec
+  `openspec/specs/workspace-settings/spec.md`), then Builder → Checker → Reviewer per unit.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
