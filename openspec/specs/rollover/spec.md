@@ -8,9 +8,7 @@ capability; slice specs under `specs/` remain the acceptance contracts and deliv
 
 Entry point: `web/app/components/rollover-dialog.tsx`, the row list is built by
 `web/app/prototype/use-rollover.ts`.
-
 ## Requirements
-
 ### Requirement: The dialog lists the overdue items
 
 The rollover dialog SHALL list every dated, unfinished item that is overdue, once, and SHALL offer
@@ -31,13 +29,18 @@ a disposition for each.
 
 ### Requirement: Each row shows the item's context
 
-A rollover row SHALL show the item's title, its status glyph, its date, its kind and its project.
+A rollover row SHALL show the item's title, its status glyph, its date or date range, its kind and
+its project.
 
-#### Scenario: The row's date is the item's start date
-- **WHEN** a row is shown for an item
+#### Scenario: A single-day row shows one date
+- **WHEN** a row is shown for an item with no end date
 - **THEN** the date shown is the item's `plainDate`
-- **AND** for a spanning item this is the start date alone, not the span's range (the open gap
-  tracked by slice 009 unit 009.2, where the panel and the span-aware overdue rule disagree)
+
+#### Scenario: A spanning row shows the range
+- **WHEN** a row is shown for an item whose `endsDate` is after its `plainDate`
+- **THEN** the date shown is the item's range, in the same `M/D–M/D` form the table view's date
+  column uses
+- **AND** the start date alone is not shown
 
 ### Requirement: Each row offers a disposition
 
@@ -79,3 +82,4 @@ close on a click outside it.
 #### Scenario: An outside click does not dismiss the dialog
 - **WHEN** the user clicks outside the dialog
 - **THEN** the dialog stays open
+

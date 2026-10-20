@@ -86,6 +86,7 @@ export function useRollover({
               id: node.id,
               title: node.title,
               date: node.date,
+              endsDate: node.endsDate,
               kind: node.kind,
               status: node.status,
               projectTitle:

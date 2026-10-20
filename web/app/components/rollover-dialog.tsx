@@ -2,13 +2,20 @@
 
 import { useEffect, useRef } from "react";
 import { statusGlyph, type FixtureNode } from "../fixtures";
-import { formatDayZh, strings } from "../lib/strings";
+import { formatDateRangeZh, strings } from "../lib/strings";
 
 export interface RolloverRow {
   id: string;
   title: string;
   /** ISO plain date (overdue: strictly before today). */
   date: string;
+  /**
+   * 009.2: the item's end date, when it has one. The overdue rule is
+   * span-aware (`isOverdueBefore` judges by `endsDate ?? date`), so a row that
+   * showed only the start date could read as if the item ended before it
+   * began. The range is rendered with the same helper the table view uses.
+   */
+  endsDate?: string;
   projectTitle: string;
   /** 005 UAT R1-3: kind chip and status glyph in the row's meta/title lines. */
   kind: FixtureNode["kind"];
@@ -80,7 +87,8 @@ export function RolloverDialog({
                   {row.title}
                 </span>
                 <span className="rollover-row-meta">
-                  {formatDayZh(row.date)} · {strings.inspector.kindNames[row.kind]} ·{" "}
+                  {formatDateRangeZh(row.date, row.endsDate)} ·{" "}
+                  {strings.inspector.kindNames[row.kind]} ·{" "}
                   {row.projectTitle}
                 </span>
               </div>
