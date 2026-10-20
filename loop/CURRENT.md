@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/008-consistency-and-integrity/spec.md
 contract_anchor: Accepted Scope
-current_unit: 008.2
-state: WAITING_HUMAN
+current_unit: none (008 closed)
+state: SLICE_CLOSED
 verifier: loop/VERIFIERS.md
 verifier_anchor: 008-consistency-and-integrity
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: c7343d3
+base: b877d18
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
@@ -35,17 +35,24 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
   slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/008-consistency-and-integrity/tasks.md
-goal_gate: WAITING_HUMAN (2026-10-20) — all four units built, Checker-verified and committed; the
-  Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS with all nine record defects corrected. The Goal
-  predicate cannot close because acceptance item 2's `nested-interactive` entry is deliberately open.
-  Two decisions are outstanding: (a) keep the `nested-interactive` entry open and close 008 as a
-  half-delivered accessibility unit, or authorize the measured accessible-name trade-off; (b) accept
-  the matrix's Monday-anchored four-week range under a `sunday` workspace, or schedule it. Evidence:
-  specs/008-consistency-and-integrity/tasks.md.
-next: **008.1 is CLOSED/GREEN** (`646c036`). **008.3 is GREEN as a HALF-UNIT** (`aad5039`) — the
-  `nested-interactive` entry is deliberately left OPEN, so acceptance item 4 is UNMET and the Goal
-  predicate cannot close on it; `web/e2e/a11y.spec.ts` still carries that entry. **008.4 is CLOSED**
-  (`059526b`).
+goal_gate: SATISFIED with ONE ITEM WAIVED BY THE HUMAN (2026-10-20) — all four units built,
+  Checker-verified and committed; the Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS with all
+  nine record defects corrected. The human decided: (a) the `nested-interactive` a11y entry STAYS
+  OPEN — 008 closes as an accessibility half-delivery, and the measured `role` override stays
+  un-landed with its cost on record; (b) the matrix's Monday-anchored four-week range is NOT accepted
+  as out of scope — it is a candidate for the next slice. So Goal predicate item 2 is WAIVED, not met;
+  every other item is met. Evidence: specs/008-consistency-and-integrity/tasks.md.
+next: **Slice 008 is CLOSED** (`b877d18` + the decision commit; on `main`, not pushed). 008.1 CLOSED/GREEN
+  (`646c036`); 008.3 GREEN as a HALF-UNIT (`aad5039`) — the `nested-interactive` entry stays OPEN by
+  human decision, and `web/e2e/a11y.spec.ts` still carries it; 008.4 CLOSED (`059526b`); 008.2
+  CLOSED (`4c09a5a`); the OpenSpec truth layer carries the 008.2 change (`c7343d3`).
+  **Next: the Product Re-entry Review for slice 009** — no canonical spec or code write before the
+  human selects a direction. The top candidate is the matrix's four-week data range, which must
+  follow the workspace's `weekStart` (the human scheduled it on 2026-10-20); the other standing
+  candidates are the deferred engineering list, the two 007 open points, and the PRD §12 items that
+  were never picked up (cross-view search/filter, virtualization, mobile agenda, DST/timezone) —
+  those need PRD re-confirmation first, because the PRD is a historical source that no longer exists
+  on this machine.
   **008.2 is Checker-verified GREEN WITH FINDINGS** — the timeline's columns now follow the workspace's
   `weekStart`, so the month grid, the week agenda and the timeline agree on which day the week starts; no
   settings UI and no schema change. All four of the Checker's Low findings are fixed (the geometry pins

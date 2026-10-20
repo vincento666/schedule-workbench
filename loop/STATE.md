@@ -4,9 +4,13 @@
 
 - Objective/contract: Slice 6 (008 Consistency & Integrity) under
   `specs/008-consistency-and-integrity/spec.md` (accepted 2026-10-17, Direction 1 only). State:
-  **all four units BUILT and Checker-verified; the Goal Gate has NOT closed** — acceptance item 4
-  (the `nested-interactive` a11y finding) is deliberately unmet, so the Goal predicate cannot close
-  on it, and the human call on that item is outstanding.
+  **CLOSED 2026-10-20 — Goal Gate SATISFIED with one item WAIVED by the human.** All four units are
+  built, Checker-verified and committed; the Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS
+  with all nine record defects corrected. The human decided on 2026-10-20 that the
+  `nested-interactive` a11y entry **stays open** (008 closes as an accessibility half-delivery) and
+  that the matrix's Monday-anchored four-week range is **scheduled for the next slice** rather than
+  accepted as out of scope. So Goal predicate item 2 is WAIVED, not met — do not read it as
+  delivered.
 - Delivered (commits on `main`, nothing pushed): 008.1 gate write-isolation (`646c036` — screenshot
   capture out of the default suite, `distdir-guard.mjs` keeping `next-env.d.ts`/`tsconfig.json`
   clean, restore moved to the end of the build); 008.3 as a HALF-UNIT (`aad5039` — the month
@@ -41,10 +45,11 @@
   Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
   evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
   `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`.
-- Next: the Goal Gate decision for 008 — the Reviewer audit is done, the Checker evidence is in
-  `specs/008-consistency-and-integrity/tasks.md`, and what remains is the human call on
-  `nested-interactive` (keep it open, or authorize the accessible-name trade-off) plus the explicit
-  acceptance of the Monday-anchored matrix range. After that, the Product Re-entry Review for the
-  next slice.
+- Next: the **Product Re-entry Review for slice 009** — stop code execution, gather candidates from
+  the 007/008 delivery evidence, the deferred engineering list, the two 007 open points, and the
+  human-scheduled matrix `weekStart` range; a human selects a direction before any canonical spec or
+  code write. The PRD §12 items that were never picked up (cross-view search/filter, virtualization,
+  mobile agenda, DST/timezone) need PRD re-confirmation first — the PRD is a historical source and no
+  longer exists on this machine.
 
 Replace this checkpoint rather than appending a progress log.
