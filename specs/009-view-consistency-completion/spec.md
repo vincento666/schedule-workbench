@@ -1,11 +1,13 @@
 # 009 View Consistency Completion (Slice 7)
 
-status: proposed — awaiting human acceptance (Contract Gate)
+status: accepted
+accepted_on: 2026-10-20
+execution_authority: STARTED 2026-10-20 (human accepted the contract and the Direction 1 scope on
+  2026-10-20; the four deferred debt items were examined and deliberately left out of this slice)
 proposed: 2026-10-20
 source: Slice 008 close-out Product Re-entry (2026-10-20, `8c78692` + the decision commit) → user
 selected **Direction 1 (consistency completion and debt, no new product surface)** on 2026-10-20
-after reviewing `.omx/drafts/2026-10-20-slice-009-product-reentry.md`. Draft only: no canonical
-spec, issue, PR, merge or product change before the Contract Gate passes.
+after reviewing `.omx/drafts/2026-10-20-slice-009-product-reentry.md`.
 
 ## Outcome
 
@@ -142,11 +144,22 @@ the reason, so the exclusion is a decision rather than an omission:
 
 ## RED/TDD Plan (unit order)
 
-- **009.1** RED 1 (unit: the extracted range function, sunday + monday) → GREEN (the
-  `web/app/lib/week-start.ts` module, the API range, the four de-duplicated unions) → RED 2 (e2e:
-  the matrix under a Sunday workspace) → GREEN (the range change) → mutation proof (the range
-  ignoring `weekStart` turns the pins red while the Monday control stays green) → the 006/007
-  matrix pins stay green under both week starts.
+> **Orchestrator note (2026-10-20, at acceptance).** The first draft of this plan put "the API
+> range" in GREEN 1 and "the range change" in GREEN 2 — the same change in two steps. Corrected:
+> GREEN 1 lands the RULE (the `web/app/lib/week-start.ts` module, the four de-duplicated unions and
+> the unit pins), while the ROUTE keeps ignoring it, so no user-visible behavior moves yet; RED 2
+> is then the e2e that observes the matrix still starting on Monday under a Sunday workspace, and
+> GREEN 2 is the route applying the rule. The split matters: it keeps the behavioral change
+> observable as its own RED.
+
+- **009.1** RED 1 (unit: the extracted range function — the module does not exist yet, so the
+  suite fails at the import; the 008.1 "module absent" precedent) → GREEN 1 (the
+  `web/app/lib/week-start.ts` module owning the week rule, the four de-duplicated unions, and the
+  unit pins; the route still ignores `weekStart`, so nothing user-visible moves) → RED 2 (e2e: the
+  matrix under a Sunday workspace still starts on Monday — an assertion-level red) → GREEN 2 (the
+  route applies the rule) → mutation proof (the range ignoring `weekStart` turns the pins red
+  while the Monday control stays green) → the 006/007 matrix pins stay green under both week
+  starts.
 - **009.2** RED (e2e: the rollover row shows the range) → GREEN (the row carries the end date and
   renders `formatDateRangeZh`).
 

@@ -4,37 +4,41 @@ project: schedule-workbench
 mode: Closed Loop
 shape: Goal
 readiness_level: L1
-contract: specs/008-consistency-and-integrity/spec.md
+contract: specs/009-view-consistency-completion/spec.md
 contract_anchor: Accepted Scope
-current_unit: none (008 closed)
-state: SLICE_CLOSED
+current_unit: 009.1
+state: UNIT_IN_PROGRESS
 verifier: loop/VERIFIERS.md
-verifier_anchor: 008-consistency-and-integrity
+verifier_anchor: 009-view-consistency-completion
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
-success_predicate: no product surface added. (1) A full e2e gate run leaves
-  `git status --porcelain` empty and `web/next-env.d.ts` still imports `./.next/dev`; screenshot
-  capture is reachable only through an explicit `capture:screenshots` entry point and never from
-  a gate, hook, or CI. (2) The two `KNOWN_ISSUES` a11y entries are removed with each own scope
-  proven clean. (3) Month-boundary spanning and matrix render-edge cases have e2e pins, each
-  mutation-proven red. (4) With `weekStart: "sunday"` month, week, AND timeline all start on
-  Sunday; 007 span-geometry pins stay green on both `monday` and `sunday`. (5) zh-CN for any new
-  chrome. (6) Slice 0–5 regression green; root vitest + 3 typechecks + full playwright +
-  `.next-gate` build pass, with a final empty `git status --porcelain`.
+success_predicate: no product surface added. (1) With `weekStart: "sunday"` the matrix's 28-day
+  range starts on Sunday and runs Sunday→Saturday four times; with `"monday"` it starts on Monday
+  and is byte-identical to today's range, so the locked 002 baseline does not move. (2) The
+  `"monday" | "sunday"` union is written in ONE place in the web app, with no behavior change.
+  (3) The matrix pins exist for `monday` AND gain `sunday` counterparts, anchored on the
+  discriminating dimension (column order / count), never on a date alone. (4) A spanning overdue
+  item shows its range in the rollover panel, a single-day item still shows one date, and the four
+  dispositions and the dismissal behaviour are unchanged. (5) zh-CN for any new chrome (009
+  introduces none). (6) Slices 0–6 regression green; root vitest + 3 typechecks + full playwright +
+  `.next-gate` build pass, with a final empty `git status --porcelain` and `web/next-env.d.ts`
+  still importing `./.next/dev`.
 max_attempts: 3 per failing behavior
 ttl_or_deadline: current development turn
-budget_policy: Slice 6 (008) only
+budget_policy: Slice 7 (009) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: b877d18
+base: 8e4c7d1
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
-  no rollover panel span-range change (held pending a product call); no `weekStart` settings UI;
-  no schema change to `weekStart`/`defaultTimeZone`; no 008.2 pure refactoring unless genuinely
-  entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
-  slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
-evidence_location: specs/008-consistency-and-integrity/tasks.md
+  no `weekStart` settings UI and no write path for `weekStart`; no schema change to
+  `weekStart`/`defaultTimeZone`; no change to the matrix's 28-day window length; no rewrite of the
+  day-of-week based weekend styling; no 002 baseline PNG content change; no pure-refactor debt
+  items (module split, `applyMove` refactor, bar-markup dedup, `plainDate`/`date` naming) — these
+  are deferred with reasons in the contract; no `nested-interactive` fix (suspended by human
+  decision); no historical backfill of slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
+evidence_location: specs/009-view-consistency-completion/tasks.md
 goal_gate: SATISFIED with ONE ITEM WAIVED BY THE HUMAN (2026-10-20) — all four units built,
   Checker-verified and committed; the Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS with all
   nine record defects corrected. The human decided: (a) the `nested-interactive` a11y entry STAYS
@@ -42,27 +46,21 @@ goal_gate: SATISFIED with ONE ITEM WAIVED BY THE HUMAN (2026-10-20) — all four
   un-landed with its cost on record; (b) the matrix's Monday-anchored four-week range is NOT accepted
   as out of scope — it is a candidate for the next slice. So Goal predicate item 2 is WAIVED, not met;
   every other item is met. Evidence: specs/008-consistency-and-integrity/tasks.md.
-next: **Slice 008 is CLOSED** (`b877d18` + the decision commit; on `main`, not pushed). 008.1 CLOSED/GREEN
-  (`646c036`); 008.3 GREEN as a HALF-UNIT (`aad5039`) — the `nested-interactive` entry stays OPEN by
-  human decision, and `web/e2e/a11y.spec.ts` still carries it; 008.4 CLOSED (`059526b`); 008.2
-  CLOSED (`4c09a5a`); the OpenSpec truth layer carries the 008.2 change (`c7343d3`).
-  **Next: the Product Re-entry Review for slice 009** — no canonical spec or code write before the
-  human selects a direction. The top candidate is the matrix's four-week data range, which must
-  follow the workspace's `weekStart` (the human scheduled it on 2026-10-20); the other standing
-  candidates are the deferred engineering list, the two 007 open points, and the PRD §12 items that
-  were never picked up (cross-view search/filter, virtualization, mobile agenda, DST/timezone) —
-  those need PRD re-confirmation first, because the PRD is a historical source that no longer exists
-  on this machine.
-  **008.2 is Checker-verified GREEN WITH FINDINGS** — the timeline's columns now follow the workspace's
-  `weekStart`, so the month grid, the week agenda and the timeline agree on which day the week starts; no
-  settings UI and no schema change. All four of the Checker's Low findings are fixed (the geometry pins
-  now anchor on COLUMN COUNT, not only on a date, so they prove the week itself is sunday-started; the
-  56px floor case now mirrors the monday counterpart). Every unit of 008 is built, so what remains is the
-  **Goal Gate**: the Reviewer audit, then the acceptance item that 008.3 deliberately leaves open
-  (`nested-interactive`, shrunk with a recorded reason) and the human decision on it. Builder preflights and invokes the `tdd` skill per
-  `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN. Independent Checker proves
-  acceptance; Reviewer audits the claim. Any unit that cannot produce a quoted RED, or any gate that
-  would require weakening an existing assertion, returns to Open Loop instead of proceeding.
+next: **Slice 009 is OPEN and accepted** (`8e4c7d1` + the acceptance commit). Unit order:
+  **009.1** then **009.2**. 009.1 — the matrix's 28-day range starts on the workspace's
+  week-start day instead of a hardcoded Monday, and the `"monday" | "sunday"` union moves to
+  `web/app/lib/week-start.ts` instead of four places; the weekend styling is day-of-week based and
+  must NOT move, and the Monday result must be byte-identical so the locked 002 baseline does not
+  shift. 009.2 — the rollover panel shows a span's range (the table view's existing
+  `formatDateRangeZh`) instead of its start date alone. RED/TDD per the contract's plan: RED 1
+  (unit, module absent) → GREEN 1 (the rule: module + de-duplicated unions + unit pins, route
+  untouched) → RED 2 (e2e, the matrix still starts on Monday under a Sunday workspace) → GREEN 2
+  (the route applies the rule) → mutation proof. The OpenSpec truth layer must gain the two
+  behavior changes as change proposals, archived so the truth files are updated. Builder preflights
+  and invokes the `tdd` skill per `loop/spec-flow.md`, quotes an observable RED, then implements
+  minimum GREEN. Independent Checker proves acceptance; Reviewer audits the claim. Any unit that
+  cannot produce a quoted RED, or any gate that would require weakening an existing assertion,
+  returns to Open Loop instead of proceeding.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
