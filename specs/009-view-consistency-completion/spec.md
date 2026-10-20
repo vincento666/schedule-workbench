@@ -25,9 +25,9 @@ without an orchestrator note.
 
 (Candidate A + the entangled part of Candidate B.)
 
-- **The defect.** `web/app/api/state/route.ts:44` computes the matrix's data range from a
-  hardcoded `getMonday(today)` and returns `rangeStart … rangeEnd` (today + 27 days) to every
-  client. The matrix renders those 28 days as its columns (`generateDays(state.rangeStart,
+- **The defect.** `web/app/api/state/route.ts:62` computed the matrix's data range from a
+  hardcoded `getMonday(today)` (the helper itself at `:14`) and returned `rangeStart … rangeEnd`
+  (today + 27 days) to every client. The matrix renders those 28 days as its columns (`generateDays(state.rangeStart,
   state.rangeEnd)` in `web/app/prototype/workspace.tsx:1222`), so its week columns always start on
   Monday — while the month grid, the week agenda and the timeline all start on the workspace's
   `weekStart` since 008.2. Under a `sunday` workspace the matrix is the last view that disagrees.
@@ -39,9 +39,15 @@ without an orchestrator note.
   `web/app/components/month-calendar.tsx`, `web/app/components/week-agenda.tsx`) while the real
   source is the core schema (`packages/core/src/domain/workspace.ts:50`). 008.2 added a fifth
   consumer and the duplication grew with the feature. This unit introduces
-  `web/app/lib/week-start.ts` owning the `WeekStart` type and the week-start day math, and the
-  four duplicated unions import from it. The core schema stays the origin of the allowed values;
-  the web module is the single place the app reads them.
+  `web/app/lib/week-start.ts` owning the `WeekStart` type and the week-start day math. The four
+  duplicated unions collapse to that one declaration: `timeline-layout.ts` **deletes** its copy
+  (the week rule moved out with it) and `actions.ts`, `month-calendar.tsx` and `week-agenda.tsx`
+  import the type. The core schema stays the origin of the allowed values; the web module is the
+  single place the app reads them.
+  > **Orchestrator note (2026-10-20, after 009.1's Reviewer audit).** The original wording said
+  > "the four duplicated unions import from it" — for `timeline-layout.ts` it is a DELETION, not an
+  > import. Corrected here, in the archived change's proposal and task list, and in the slice
+  > ledger, so every record says the same thing.
 - **What must NOT move.** `isWeekend` (`web/app/components/schedule-matrix.tsx:41`) is
   day-of-week based (Saturday and Sunday), not week-position based, so the weekend styling stays
   correct under either week start and must not be rewritten. The `monday` result must be
@@ -158,8 +164,9 @@ the reason, so the exclusion is a decision rather than an omission:
   unit pins; the route still ignores `weekStart`, so nothing user-visible moves) → RED 2 (e2e: the
   matrix under a Sunday workspace still starts on Monday — an assertion-level red) → GREEN 2 (the
   route applies the rule) → mutation proof (the range ignoring `weekStart` turns the pins red
-  while the Monday control stays green) → the 006/007 matrix pins stay green under both week
-  starts.
+  while the Monday control stays green) → the 006/007 matrix pins stay green. The suite as a
+  whole runs under the default monday workspace; a representative date-sensitive subset of those
+  pins was additionally verified under a sunday workspace.
 - **009.2** RED (e2e: the rollover row shows the range) → GREEN (the row carries the end date and
   renders `formatDateRangeZh`).
 

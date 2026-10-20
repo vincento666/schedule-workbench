@@ -74,8 +74,12 @@ pointer or the keyboard, and selecting an item for the inspector.
 - **WHEN** an item is grabbed with the keyboard and moved with the arrow keys
 - **THEN** the item moves to the focused cell, and the move is undoable
 
-#### Scenario: Dropping onto an occupied cell is resolved by pointer hit-testing
+#### Scenario: Dropping into a cell keeps the target day and picks the insertion slot
 - **WHEN** a drag preview is shown or a drop is committed
-- **THEN** the target day column is resolved by hit-testing the pointer against the day columns,
-  never from a stale drag-overlay state
+- **THEN** the target day is the cell the pointer is over, taken from the droppable the pointer
+  entered
+- **AND** the insertion index inside that cell comes from the pointer's vertical position relative
+  to the cell's chips
+- **AND** the week grid and the timeline resolve their own targets by hit-testing the pointer
+  against their day columns, because their droppables do not carry a day
 

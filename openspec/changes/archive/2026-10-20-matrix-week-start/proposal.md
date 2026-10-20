@@ -13,8 +13,9 @@ every other week-shaped view started on Sunday.
 - The window's LENGTH (28 days) never changes — only its first day. The locked 002 baseline PNG is
   a Monday workspace, so the visible board under `monday` does not move.
 - The `"monday" | "sunday"` union gets one source: a new `web/app/lib/week-start.ts` owns the type
-  and the week rule, and the four places that wrote the union out (the timeline layout module, the
-  actions seam, the month calendar, the week agenda) now import it.
+  and the week rule. The four places that wrote the union out collapse to that one declaration:
+  the timeline layout module deletes its copy (the week rule moved out with it) and the actions
+  seam, the month calendar and the week agenda import the type.
 - **Not** a settings UI, **not** a schema change, **not** a new product surface: the field was
   already first-class and remains reachable only through a workspace file or an import.
 
