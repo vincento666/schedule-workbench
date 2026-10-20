@@ -6,7 +6,7 @@ shape: Goal
 readiness_level: L1
 contract: specs/008-consistency-and-integrity/spec.md
 contract_anchor: Accepted Scope
-current_unit: 008.3
+current_unit: 008.4
 state: UNIT_COMPLETE_NEXT_IN_PROGRESS
 verifier: loop/VERIFIERS.md
 verifier_anchor: 008-consistency-and-integrity
@@ -26,7 +26,7 @@ budget_policy: Slice 6 (008) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 714ac24
+base: aad5039
 merge_target: main
 frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
@@ -35,17 +35,22 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   entangled with the weekStart fix; no 002 baseline PNG content change; no historical backfill of
   slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/008-consistency-and-integrity/tasks.md
-next: **008.1 is CLOSED** (`646c036`, two independent Checker rounds ALL GREEN). Continue the pinned
-  unit order with **008.3** — close the two deferred accessibility findings in
-  `web/e2e/a11y.spec.ts:13-24` (`color-contrast` / scope `month`, `nested-interactive` / scope
-  `failure-notice`). RED is deleting each KNOWN_ISSUES entry: the axe scan must then fail with that
-  exact rule id and scope. An entry may be removed ONLY when its own scope scans clean; narrowing a
-  scope to silence the scan does not count as GREEN. Then 008.4 (month-boundary / matrix
-  render-edge pins, mutation-proven RED), then 008.2 last (the only unit touching product layout).
-  Builder preflights and invokes the `tdd` skill per `loop/spec-flow.md`, quotes an observable RED,
-  then implements minimum GREEN. Independent Checker proves acceptance; Reviewer audits the claim.
-  Any unit that cannot produce a quoted RED, or any gate that would require weakening an existing
-  assertion, returns to Open Loop instead of proceeding.
+next: **008.1 and 008.3 are CLOSED/GREEN** (`646c036`, `aad5039`). **008.4 is Checker-verified GREEN WITH
+  FINDINGS** — the two month-boundary / matrix render-edge pins exist, are mutation-proven red, and are
+  time-independent (independent frozen-clock sweep over 7 dates, including the four months the first draft
+  was provably red in); its four remaining findings were Low and are recorded in the ledger. One unit
+  remains: **008.2**, the only unit that touches product layout — with `weekStart: "sunday"`, month, week
+  AND timeline must all start on Sunday, and the 007 span-geometry pins must stay green on BOTH `monday`
+  and `sunday`. No `weekStart` settings UI, no schema change. Builder preflights and invokes the `tdd`
+  skill per `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN. Independent
+  Checker proves acceptance; Reviewer audits the claim. Any unit that cannot produce a quoted RED, or any
+  gate that would require weakening an existing assertion, returns to Open Loop instead of proceeding.
+
+A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
+red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
+the grid that actually rendered; derive dates from the surface under test, or freeze the clock in the
+test, and prove the time-dependence with a frozen-clock run rather than reasoning about it. Related: a
+red that comes from a compile error is not evidence — check what actually failed.
 
 Two standing constraints learned in 008.1 that carry into every later unit: a gate that leaves
 tracked files modified has failed even when every test passes; and unit tests asserting "if called,
