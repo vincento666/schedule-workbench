@@ -1,8 +1,42 @@
 # Slice 010 Product Re-entry Review (DRAFT — not a canonical contract)
 
 date: 2026-10-20
-status: **direction not selected** — the human picks one before any contract, canonical spec, issue,
-PR, merge or product change. Draft only.
+status: direction selected **in this review** — **Direction 2 (make `weekStart` reachable)**, user
+2026-10-20, together with the confirmation that slice 009's acceptance item 4 stands MET under the
+predicate's reading. **UNSETTLED:** a parallel thread drafted a larger competing direction the same
+evening (see "Open conflict" below) — slice 010's governing direction still needs the human's call.
+Draft only: no canonical issue, PR, merge or product change until the Contract Gate passes.
+
+## Open conflict — two candidate directions for slice 010
+
+This review's human answer was "Direction 2 (make `weekStart` reachable)" at 23:12. Separately, a
+**parallel thread on this same worktree** had already, at 23:03–23:04, drafted a much larger
+direction and rewritten the runtime pointer:
+
+- `docs/prd/2026-10-20-team-project-workbench-prd.md` — the incremental PRD for a **local-first,
+  agent-native small-team project workbench** (dual-form on one data base, board view, agent-friendly
+  CLI/skill first, four-slice plan T1–T4), plus supporting research in
+  `docs/prd/2026-10-20-competitive-research.md`.
+- `loop/CURRENT.md` was rewritten to `mode: Open Loop`, `state: PRD_DRAFT_PENDING_ACCEPTANCE`,
+  `contract: none — PRD draft pending human acceptance`.
+- `loop/spec-flow.md` gained the convention that PRDs live in `docs/prd/` and that a file there is a
+  **pending proposal, not a contract**.
+
+The PRD is **not accepted** (its own §11/§13 say a PRD only becomes a contract through human
+acceptance and a `specs/010-*/spec.md` Contract Gate). The two directions do not overlap in content:
+the PRD never mentions `weekStart`, a settings surface, or a week-start write path, and its T1 is
+"team-dimension model + stage template".
+
+Two things follow, and they are the human's to settle:
+
+1. **Which direction is slice 010.** If the team-workbench PRD is accepted, 010 is its T1 and this
+   review's Direction 2 becomes a later slice (or folds into T1's workspace-settings work). If
+   Direction 2 stands, the PRD draft is superseded or deferred.
+2. **Two Orchestrators on one worktree.** `loop/README.md` allows only one Orchestrator per worktree
+   to write `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning artifacts. This review's commits
+   deliberately did NOT stage the parallel thread's `loop/CURRENT.md` fields, `loop/spec-flow.md` or
+   `docs/prd/*` — they are left in the working tree, untouched and uncommitted, for that thread to
+   commit.
 
 ## Closed Milestone Evidence
 

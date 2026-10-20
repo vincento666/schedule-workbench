@@ -1,15 +1,15 @@
 # Current Loop
 
 project: schedule-workbench
-mode: Closed Loop
+mode: Open Loop
 shape: Goal
 readiness_level: L1
-contract: specs/009-view-consistency-completion/spec.md
-contract_anchor: Accepted Scope
-current_unit: none (009 closed)
-state: SLICE_CLOSED
+contract: none — slice 010 has no accepted contract yet; TWO candidate directions are live
+contract_anchor: (none — no behavior contract exists for slice 010 yet)
+current_unit: none (009 closed; 010 not started)
+state: DIRECTION_UNSETTLED
 verifier: loop/VERIFIERS.md
-verifier_anchor: 009-view-consistency-completion
+verifier_anchor: 009-view-consistency-completion (last closed slice; 010 has no verifier yet)
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
 success_predicate: no product surface added. (1) With `weekStart: "sunday"` the matrix's 28-day
   range starts on Sunday and runs Sunday→Saturday four times; with `"monday"` it starts on Monday
@@ -30,7 +30,10 @@ review_context: standard
 branch: main
 base: 8e4c7d1
 merge_target: main
-frozen_scope: per accepted scope; no new product surface; no cross-view search/filter, no
+frozen_scope: **current (Open Loop, no 010 contract): no product-surface change, no schema change,
+  no code change of any kind until the human picks slice 010's direction and a `specs/010-*/spec.md`
+  contract is accepted.** Historical — slice 009 (closed 2026-10-20) scope: per accepted scope; no
+  new product surface; no cross-view search/filter, no
   virtualization, no mobile agenda, no DST/timezone work (Direction 2, needs PRD re-confirmation);
   no `weekStart` settings UI and no write path for `weekStart`; no schema change to
   `weekStart`/`defaultTimeZone`; no change to the matrix's 28-day window length; no rewrite of the
@@ -42,29 +45,41 @@ evidence_location: specs/009-view-consistency-completion/tasks.md
 goal_gate: slice 009 — **SATISFIED 2026-10-20; slice CLOSED.** Both units (009.1, 009.2) are
   built, Checker-verified and committed; the slice-level Reviewer trust audit is **PASS** with
   `Goal trust: PASS` (risk low), and all three of its record defects are corrected. Every
-  Objective Acceptance item is MET **except that item 4's verdict is PROVISIONAL pending the
-  human's confirmation** — no item has been waived (unlike slice 008). One reading is on the record
-  rather than assumed: acceptance item 4's literal wording is broader than what was delivered, and
-  it is judged under the predicate's own scoping (the matrix pins that discriminate the week start —
-  column order / count — do have sunday counterparts; the eight pre-existing matrix pins are
-  layout/styling pins, week-start-agnostic by construction and never duplicated). **The criterion
-  was NOT narrowed and the contract was NOT re-written to make it pass.** The contract is
-  internally inconsistent on this point and both texts are cited in the ledger
-  (`spec.md:137-139` scopes the clause to the discriminating dimension; `spec.md:61-62` says "the
-  existing matrix pins … gain sunday counterparts" — the literal reading). If the human takes the
-  literal reading, item 4 becomes a second waived item and the record changes. Evidence:
+  Objective Acceptance item is MET and **no item was waived** (unlike slice 008). Item 4's reading
+  is on the record and was **confirmed by the human on 2026-10-20**: acceptance item 4's literal
+  wording is broader than what was delivered, and it is judged under the predicate's own scoping
+  (the matrix pins that discriminate the week start — column order / count — do have sunday
+  counterparts; the eight pre-existing matrix pins are layout/styling pins, week-start-agnostic by
+  construction and never duplicated). **The criterion was NOT narrowed and the contract was NOT
+  re-written to make it pass** — the ambiguity went to the human, who chose the predicate's
+  reading. The contract is internally inconsistent on that point and both texts are cited in the
+  ledger (`spec.md:137-139` scopes the clause to the discriminating dimension; `spec.md:61-62` says
+  "the existing matrix pins … gain sunday counterparts" — the literal reading). Evidence:
   specs/009-view-consistency-completion/tasks.md (the slice Reviewer row and the Goal Gate row).
   Slice 008's outcome, for provenance only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the
   `nested-interactive` a11y entry STAYS OPEN by human decision, so that predicate item is WAIVED,
   not met.
-next: **Slice 009 is CLOSED (Goal Gate SATISFIED, 2026-10-20).** The next action is the
-  **Product Re-entry Review for the next slice** — code execution stops, candidates are gathered
-  from the delivery evidence, the deferred engineering list, the 007 open points and the PRD §12
-  items, and a human selects a direction before any canonical spec, contract or code write. Do NOT
-  start a new unit on the current contract: it is closed, and its Deferred table is explicit that
-  the four debt items and the suspended a11y finding are out of its scope. The PRD §12 items
-  (cross-view search/filter, virtualization, mobile agenda, DST/timezone) still need PRD
-  re-confirmation first — the PRD is a historical source and no longer exists on this machine.
+next: **Slice 009 is CLOSED (Goal Gate SATISFIED, 2026-10-20, no waiver). Slice 010's direction is
+  UNSETTLED — TWO candidate directions are live, and the human picks one before any 010 contract,
+  spec or code write.**
+  (a) **Direction 2 — make `weekStart` reachable** (selected in this session's 010 re-entry review
+  on 2026-10-20; draft at `.omx/drafts/2026-10-20-slice-010-product-reentry.md`). All THREE write
+  paths hardcode `weekStart: "monday"` (`web/app/api/state/route.ts:26`,
+  `web/app/api/seed-fixtures/route.ts:77`, `src/cli/main.ts:50`), so the Sunday week start that
+  008.2 and 009 made correct cannot be produced by a user at all. The field is already first-class
+  in the schema and every view already honors it — what is missing is a write path and a settings
+  surface. This is a NEW product surface, so it needs its own acceptance (a11y, zh-CN strings,
+  and the 002 baseline's reaction to new chrome).
+  (b) **A larger direction — the team-project-workbench PRD**, drafted by a parallel session on
+  2026-10-20 at `docs/prd/2026-10-20-team-project-workbench-prd.md` (supporting research:
+  `docs/prd/2026-10-20-competitive-research.md`). It is a **pending proposal, not a contract** —
+  dual-form product (my schedule + team projects) on one data base, a board view, agent-friendly
+  CLI/skill first, a four-slice plan T1–T4. It never mentions `weekStart` or a settings surface,
+  so it does not overlap (a) in content — the two are alternatives, not stages of one thing.
+  **Until the human picks: no `specs/010-*/spec.md`, no OpenSpec change, no code, no schema
+  change.** The PRD §12 items (cross-view search/filter, virtualization, mobile agenda,
+  DST/timezone) still need PRD re-confirmation first — the PRD is a historical source and no longer
+  exists on this machine.
   Carried-forward open points that a new slice may pick up: the `nested-interactive` a11y finding
   (suspended by human decision — a product call, not an engineering one), the FilePanel inspector
   rail's possible click interception (never reproduced at 1280×800), and the three truth-layer

@@ -4,8 +4,8 @@
 
 - Objective/contract: Slice 7 (009 View Consistency Completion) under
   `specs/009-view-consistency-completion/spec.md` (accepted 2026-10-20, Direction 1 only). State:
-  **CLOSED 2026-10-20 — Goal Gate SATISFIED, with item 4 PROVISIONAL pending the human's
-  confirmation; no item waived.**
+  **CLOSED 2026-10-20 — Goal Gate SATISFIED, no item waived; acceptance item 4's reading confirmed
+  by the human the same day.**
 - Delivered (commits on `main`, nothing pushed — the repo has no remote): 009.1 (`c859012`, Reviewer
   corrections `988a901`) — the matrix's 28-day range follows the workspace's `weekStart`, and the
   `"monday" | "sunday"` union now has exactly ONE declaration (`web/app/lib/week-start.ts`); 009.2
@@ -35,9 +35,18 @@
   `spec.md:137-139` scopes the clause to "the discriminating dimension (column order / column
   count)", while `spec.md:61-62` says "the existing matrix pins … gain sunday counterparts" — the
   literal reading; the narrower twin at `spec.md:167-169` was already corrected by 009.1's Reviewer
-  F3. Two independent slice reviews flagged the reading as contestable, so item 4's verdict is
-  PROVISIONAL pending the human's explicit confirmation. If the human takes the literal reading, it
-  becomes a second waived item and the record changes.
+  F3. Two independent slice reviews flagged the reading as contestable, so it went to the human,
+  who **confirmed the predicate's reading on 2026-10-20**. Item 4 is therefore MET — not a waiver,
+  and not "provisional". If that reading is ever revisited, the alternative is a second waived item
+  (slice 008's item 2 pattern) and the record must change with it.
+- **Slice 010's direction is UNSETTLED.** Two candidates are live: (a) *make `weekStart` reachable*
+  — this session's 010 re-entry review picked it on 2026-10-20, and all three write paths hardcode
+  `weekStart: "monday"` (`web/app/api/state/route.ts:26`, `web/app/api/seed-fixtures/route.ts:77`,
+  `src/cli/main.ts:50`), so the Sunday week start that 008.2 and 009 made correct is unreachable by
+  a user; (b) *the team-project-workbench PRD* drafted by a parallel session at
+  `docs/prd/2026-10-20-team-project-workbench-prd.md`, a **pending proposal awaiting acceptance**
+  that never mentions `weekStart`. Until the human picks, no 010 contract, spec, OpenSpec change,
+  code or schema change.
 - Not verified by anyone: the historical RED→GREEN order of either unit (no intermediate commit —
   the same gap both units' Checkers recorded, and the failure strings are authentic but the sequence
   is not derivable from the tree); human UAT of the rollover label (the contract's item 8 makes it a
@@ -64,11 +73,21 @@
   Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
   evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
   `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`.
-- Next: the **Product Re-entry Review for the next slice** — code execution stops, candidates are
-  gathered from the 007/008/009 delivery evidence, the deferred engineering list, the carried-forward
-  open points and the PRD §12 items, and a human selects a direction before any canonical spec,
-  contract or code write. The PRD §12 items (cross-view search/filter, virtualization, mobile agenda,
-  DST/timezone) need PRD re-confirmation first — the PRD is a historical source and no longer exists
-  on this machine.
+- Next: the human picks **slice 010's direction** — (a) make `weekStart` reachable (the 010
+  re-entry review's pick; draft at `.omx/drafts/2026-10-20-slice-010-product-reentry.md`) or (b) the
+  team-project-workbench PRD (`docs/prd/2026-10-20-team-project-workbench-prd.md`, a pending
+  proposal awaiting acceptance). Either way the next step after the pick is Open Loop → requirements
+  alignment → a `specs/010-*/spec.md` contract drafted as *proposed* → human acceptance → Contract
+  Gate. **Until the pick: no 010 contract, no OpenSpec change, no code, no schema change.** The PRD
+  §12 items (cross-view search/filter, virtualization, mobile agenda, DST/timezone) need PRD
+  re-confirmation first — the PRD is a historical source and no longer exists on this machine.
+- Process hazard on record (2026-10-20): **two sessions acted as Orchestrator on this worktree at
+  once.** A parallel session ("调研项目管理产品并输出增量PRD") wrote `docs/prd/*` and rewrote
+  `loop/CURRENT.md` + `loop/spec-flow.md`; a `git checkout`-style revert of those two files also
+  discarded this session's uncommitted `CURRENT.md` edit, and the parallel session's own
+  `loop/spec-flow.md` PRD-storage convention was lost with it. `loop/README.md` allows only one
+  Orchestrator per worktree to write `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning
+  artifacts. This session's commits deliberately stage only its own paths; `docs/prd/*` and the
+  parallel session's `spec-flow.md` convention are left for that thread to restore and commit.
 
 Replace this checkpoint rather than appending a progress log.
