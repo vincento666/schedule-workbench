@@ -33,7 +33,8 @@ A rollover row SHALL show the item's title, its status glyph, its date or date r
 its project.
 
 #### Scenario: A single-day row shows one date
-- **WHEN** a row is shown for an item with no end date
+- **WHEN** a row is shown for an item with no end date, or with an end date equal
+  to its start date
 - **THEN** the date shown is the item's `plainDate`
 
 #### Scenario: A spanning row shows the range
@@ -59,7 +60,9 @@ and the dialog SHALL close on a disposition.
 
 #### Scenario: 标记完成 finishes the item
 - **WHEN** a user picks 标记完成 on a row
-- **THEN** the item's status becomes done and its dates are cleared
+- **THEN** the item's status becomes done
+- **AND** its dates are preserved — a finished item simply stops being listed,
+  because the dialog filters by status
 
 #### Scenario: 收回收件箱 unschedules the item
 - **WHEN** a user picks 收回收件箱 on a row

@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/009-view-consistency-completion/spec.md
 contract_anchor: Accepted Scope
-current_unit: 009.1
-state: UNIT_IN_PROGRESS
+current_unit: 009.2
+state: UNIT_COMPLETE_NEXT_IN_PROGRESS
 verifier: loop/VERIFIERS.md
 verifier_anchor: 009-view-consistency-completion
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -39,28 +39,28 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   are deferred with reasons in the contract; no `nested-interactive` fix (suspended by human
   decision); no historical backfill of slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/009-view-consistency-completion/tasks.md
-goal_gate: SATISFIED with ONE ITEM WAIVED BY THE HUMAN (2026-10-20) — all four units built,
-  Checker-verified and committed; the Reviewer trust audit is TRUSTWORTHY WITH CORRECTIONS with all
-  nine record defects corrected. The human decided: (a) the `nested-interactive` a11y entry STAYS
-  OPEN — 008 closes as an accessibility half-delivery, and the measured `role` override stays
-  un-landed with its cost on record; (b) the matrix's Monday-anchored four-week range is NOT accepted
-  as out of scope — it is a candidate for the next slice. So Goal predicate item 2 is WAIVED, not met;
-  every other item is met. Evidence: specs/008-consistency-and-integrity/tasks.md.
-next: **Slice 009 is OPEN and accepted** (`8e4c7d1` + the acceptance commit). Unit order:
-  **009.1** then **009.2**. 009.1 — the matrix's 28-day range starts on the workspace's
+goal_gate: slice 009 — **PENDING, no verdict claimed**. Both units (009.1, 009.2) are built,
+  Checker-verified and committed, but the slice-level Reviewer trust audit has not run yet, and the
+  Goal Gate needs candidate + Checker evidence + Reviewer trust review + limits. Slice 008's
+  outcome (recorded for provenance, NOT this slice's verdict): SATISFIED with ONE ITEM WAIVED BY
+  THE HUMAN (2026-10-20) — the `nested-interactive` a11y entry STAYS OPEN by human decision, so
+  that predicate item is WAIVED, not met; every other item was met. Evidence:
+  specs/008-consistency-and-integrity/tasks.md.
+next: **Slice 009 is built; the next gate is the slice-level Reviewer trust audit**, then Compound
+  Gate, then the Goal Gate, then the close-out record. Unit order was 009.1 → 009.2.
+  009.1 (`c859012`, corrections `988a901`) — the matrix's 28-day range starts on the workspace's
   week-start day instead of a hardcoded Monday, and the `"monday" | "sunday"` union moves to
-  `web/app/lib/week-start.ts` instead of four places; the weekend styling is day-of-week based and
-  must NOT move, and the Monday result must be byte-identical so the locked 002 baseline does not
-  shift. 009.2 — the rollover panel shows a span's range (the table view's existing
-  `formatDateRangeZh`) instead of its start date alone. RED/TDD per the contract's plan: RED 1
-  (unit, module absent) → GREEN 1 (the rule: module + de-duplicated unions + unit pins, route
-  untouched) → RED 2 (e2e, the matrix still starts on Monday under a Sunday workspace) → GREEN 2
-  (the route applies the rule) → mutation proof. The OpenSpec truth layer must gain the two
-  behavior changes as change proposals, archived so the truth files are updated. Builder preflights
-  and invokes the `tdd` skill per `loop/spec-flow.md`, quotes an observable RED, then implements
-  minimum GREEN. Independent Checker proves acceptance; Reviewer audits the claim. Any unit that
-  cannot produce a quoted RED, or any gate that would require weakening an existing assertion,
-  returns to Open Loop instead of proceeding.
+  `web/app/lib/week-start.ts` instead of four places; the weekend styling stayed day-of-week based,
+  and the Monday result is byte-identical so the locked 002 baseline did not shift. Its Checker
+  returned GREEN WITH FINDINGS (0 High / 0 Medium, 6 Low, all fixed) and its Reviewer audit returned
+  TRUSTWORTHY WITH CORRECTIONS (8 record defects, all fixed).
+  009.2 (`b404f44`, corrections in this commit) — the rollover panel shows a span's range (the table
+  view's existing `formatDateRangeZh`) instead of its start date alone. Its Checker returned GREEN
+  WITH FINDINGS (1 Medium + 5 Low, all fixed or explicitly recorded as carried-forward).
+  **The slice-level Reviewer must audit the RECORDS of all three units (009.0 acceptance, 009.1,
+  009.2) against the tree — not re-test them — and say whether the evidence is trustworthy**, the
+  way 008's slice-level audit did. Any unit that cannot produce a quoted RED, or any gate that would
+  require weakening an existing assertion, returns to Open Loop instead of proceeding.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

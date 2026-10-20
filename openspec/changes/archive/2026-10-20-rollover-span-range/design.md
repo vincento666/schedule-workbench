@@ -41,5 +41,6 @@ later is not in the dialog at all. The fix is about the label, not about members
   when there is no end date, and the 005.x rollover pins assert "7月21日"; a new e2e pins the
   single-day case next to the span case, and the mutation proof shows the span pin and the
   single-day pin failing independently.
-- [A wider label could break the row layout] → the range is shorter than the long date form for
-  the same span ("7/18–7/20" vs "7月18日"), and the row's meta line is not width-constrained.
+- [A wider label could break the row layout] → the range is slightly WIDER than the single-day
+  long form ("7/18–7/20" is 9 columns, "7月18日" is 7) and far narrower than the long form on
+  both ends ("7月18日–7月20日"), and the row's meta line is not width-constrained.

@@ -37,6 +37,11 @@ function row(page: Page, title: string) {
     .filter({ hasText: title });
 }
 
+/** The row's meta line — the part that carries the date. */
+function meta(page: Page, title: string) {
+  return row(page, title).locator(".rollover-row-meta");
+}
+
 test("009.2 rollover: a spanning overdue item shows its range, not only its start date", async ({
   page,
 }) => {
@@ -52,9 +57,29 @@ test("009.2 rollover: a spanning overdue item shows its range, not only its star
   const r = row(page, "跨天过期");
   await expect(r).toBeVisible();
   // The range, in the table view's format.
-  await expect(r).toContainText("7/18–7/20");
+  await expect(meta(page, "跨天过期")).toContainText("7/18–7/20");
   // And NOT the start date alone, which is what the panel used to show.
-  await expect(r).not.toContainText("7月18日");
+  await expect(meta(page, "跨天过期")).not.toContainText("7月18日");
+});
+
+test("009.2 rollover: an end date equal to the start date is still one date", async ({
+  page,
+}) => {
+  // 007.1: `endsDate == plainDate` is a legal single-day end, not a span. The
+  // range formatter treats it as one day, and the panel must agree.
+  await seedFixtures(page);
+  await apiCreateNode(page, {
+    title: "同日结束",
+    kind: "task",
+    plainDate: YESTERDAY,
+    endsDate: YESTERDAY,
+  });
+  await page.goto("/prototype");
+
+  const r = row(page, "同日结束");
+  await expect(r).toBeVisible();
+  await expect(meta(page, "同日结束")).toContainText("7月21日");
+  await expect(meta(page, "同日结束")).not.toContainText("–");
 });
 
 test("009.2 rollover: a single-day overdue item still shows one date", async ({ page }) => {
@@ -68,9 +93,9 @@ test("009.2 rollover: a single-day overdue item still shows one date", async ({ 
 
   const r = row(page, "单日过期");
   await expect(r).toBeVisible();
-  await expect(r).toContainText("7月21日");
+  await expect(meta(page, "单日过期")).toContainText("7月21日");
   // No range separator for a single-day item.
-  await expect(r).not.toContainText("–");
+  await expect(meta(page, "单日过期")).not.toContainText("–");
   // The control: today is 2026-07-22, so the item is overdue by one day.
   expect(TODAY).toBe("2026-07-22");
 });
