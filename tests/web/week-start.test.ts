@@ -21,9 +21,12 @@ import {
 // `timeline-layout.ts` is the other copy — this pin is the consistency test
 // between them (the practice 005.7-repair applied to the duplicated time
 // math). It measures what this module computes with the SHARED `diffIsoDays`,
-// so a drift in the shared shift shows up as a disagreement. A drift that only
-// affects the monday branch is caught by the absolute-date pins and by the
-// weekday assertion below, not by this one.
+// so a drift in THIS module's shift — or in the shared difference math — shows
+// up as a disagreement. It does NOT catch a drift in the shared `shiftIsoDay`
+// itself (the pre-existing `shiftedSpanEnd` pins in `timeline-layout.test.ts`
+// cover that one), and a drift that only affects the monday branch is caught
+// by the absolute-date pins and by the weekday assertion below, not by this
+// one.
 import { diffIsoDays } from "../../web/app/lib/timeline-layout.js";
 
 test("mondayOfWeek: any day of the week resolves to that week's Monday", () => {

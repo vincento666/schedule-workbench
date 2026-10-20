@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/009-view-consistency-completion/spec.md
 contract_anchor: Accepted Scope
-current_unit: 009.2
-state: UNIT_COMPLETE_NEXT_IN_PROGRESS
+current_unit: none (009 closed)
+state: SLICE_CLOSED
 verifier: loop/VERIFIERS.md
 verifier_anchor: 009-view-consistency-completion
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -39,28 +39,36 @@ frozen_scope: per accepted scope; no new product surface; no cross-view search/f
   are deferred with reasons in the contract; no `nested-interactive` fix (suspended by human
   decision); no historical backfill of slices 001–007 into OpenSpec; no mobile/AI/sync/deploy/push.
 evidence_location: specs/009-view-consistency-completion/tasks.md
-goal_gate: slice 009 — **PENDING, no verdict claimed**. Both units (009.1, 009.2) are built,
-  Checker-verified and committed, but the slice-level Reviewer trust audit has not run yet, and the
-  Goal Gate needs candidate + Checker evidence + Reviewer trust review + limits. Slice 008's
-  outcome (recorded for provenance, NOT this slice's verdict): SATISFIED with ONE ITEM WAIVED BY
-  THE HUMAN (2026-10-20) — the `nested-interactive` a11y entry STAYS OPEN by human decision, so
-  that predicate item is WAIVED, not met; every other item was met. Evidence:
-  specs/008-consistency-and-integrity/tasks.md.
-next: **Slice 009 is built; the next gate is the slice-level Reviewer trust audit**, then Compound
-  Gate, then the Goal Gate, then the close-out record. Unit order was 009.1 → 009.2.
-  009.1 (`c859012`, corrections `988a901`) — the matrix's 28-day range starts on the workspace's
-  week-start day instead of a hardcoded Monday, and the `"monday" | "sunday"` union moves to
-  `web/app/lib/week-start.ts` instead of four places; the weekend styling stayed day-of-week based,
-  and the Monday result is byte-identical so the locked 002 baseline did not shift. Its Checker
-  returned GREEN WITH FINDINGS (0 High / 0 Medium, 6 Low, all fixed) and its Reviewer audit returned
-  TRUSTWORTHY WITH CORRECTIONS (8 record defects, all fixed).
-  009.2 (`b404f44`, corrections in this commit) — the rollover panel shows a span's range (the table
-  view's existing `formatDateRangeZh`) instead of its start date alone. Its Checker returned GREEN
-  WITH FINDINGS (1 Medium + 5 Low, all fixed or explicitly recorded as carried-forward).
-  **The slice-level Reviewer must audit the RECORDS of all three units (009.0 acceptance, 009.1,
-  009.2) against the tree — not re-test them — and say whether the evidence is trustworthy**, the
-  way 008's slice-level audit did. Any unit that cannot produce a quoted RED, or any gate that would
-  require weakening an existing assertion, returns to Open Loop instead of proceeding.
+goal_gate: slice 009 — **SATISFIED 2026-10-20; slice CLOSED.** Both units (009.1, 009.2) are
+  built, Checker-verified and committed; the slice-level Reviewer trust audit is **PASS** with
+  `Goal trust: PASS` (risk low), and all three of its record defects are corrected. Every
+  Objective Acceptance item is MET **except that item 4's verdict is PROVISIONAL pending the
+  human's confirmation** — no item has been waived (unlike slice 008). One reading is on the record
+  rather than assumed: acceptance item 4's literal wording is broader than what was delivered, and
+  it is judged under the predicate's own scoping (the matrix pins that discriminate the week start —
+  column order / count — do have sunday counterparts; the eight pre-existing matrix pins are
+  layout/styling pins, week-start-agnostic by construction and never duplicated). **The criterion
+  was NOT narrowed and the contract was NOT re-written to make it pass.** The contract is
+  internally inconsistent on this point and both texts are cited in the ledger
+  (`spec.md:137-139` scopes the clause to the discriminating dimension; `spec.md:61-62` says "the
+  existing matrix pins … gain sunday counterparts" — the literal reading). If the human takes the
+  literal reading, item 4 becomes a second waived item and the record changes. Evidence:
+  specs/009-view-consistency-completion/tasks.md (the slice Reviewer row and the Goal Gate row).
+  Slice 008's outcome, for provenance only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the
+  `nested-interactive` a11y entry STAYS OPEN by human decision, so that predicate item is WAIVED,
+  not met.
+next: **Slice 009 is CLOSED (Goal Gate SATISFIED, 2026-10-20).** The next action is the
+  **Product Re-entry Review for the next slice** — code execution stops, candidates are gathered
+  from the delivery evidence, the deferred engineering list, the 007 open points and the PRD §12
+  items, and a human selects a direction before any canonical spec, contract or code write. Do NOT
+  start a new unit on the current contract: it is closed, and its Deferred table is explicit that
+  the four debt items and the suspended a11y finding are out of its scope. The PRD §12 items
+  (cross-view search/filter, virtualization, mobile agenda, DST/timezone) still need PRD
+  re-confirmation first — the PRD is a historical source and no longer exists on this machine.
+  Carried-forward open points that a new slice may pick up: the `nested-interactive` a11y finding
+  (suspended by human decision — a product call, not an engineering one), the FilePanel inspector
+  rail's possible click interception (never reproduced at 1280×800), and the three truth-layer
+  scenarios 009.2's Checker recorded as correct-but-unpinned.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

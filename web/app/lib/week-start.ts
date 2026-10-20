@@ -11,9 +11,15 @@
  * fine): the root Vitest suite imports it with NodeNext resolution while the
  * Next app bundles it, exactly like `timeline-layout.ts`, `table-view.ts` and
  * `capacity.ts`. The day math below is therefore self-contained, and the
- * consistency with `timeline-layout.ts`'s `shiftIsoDay` / `diffIsoDays` is
- * pinned by a unit test in `tests/web/week-start.test.ts` — the same practice
- * the 005.7-repair applied to the duplicated time math.
+ * consistency with `timeline-layout.ts`'s day math is pinned by a unit test in
+ * `tests/web/week-start.test.ts` — the same practice the 005.7-repair applied
+ * to the duplicated time math. That pin measures this module's own shift
+ * against the SHARED `diffIsoDays`: it catches a drift in this module's copy
+ * and in the shared difference math. It does NOT catch a drift in the shared
+ * `shiftIsoDay` itself — that one is covered by the pre-existing
+ * `shiftedSpanEnd` pins in `tests/web/timeline-layout.test.ts` — and a drift
+ * that only affects the monday branch is caught by the absolute-date pins and
+ * by the weekday pin, not by the consistency pin itself.
  */
 
 export type WeekStart = "monday" | "sunday";

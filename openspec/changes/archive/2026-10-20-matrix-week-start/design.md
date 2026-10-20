@@ -38,9 +38,11 @@ timeline, and the matrix window would have to live there too.]
 three-line day shift, because it cannot import `shiftIsoDay` from `timeline-layout.ts`. The repo
 already has the practice for this (005.7-repair pinned the duplicated time math with a consistency
 test), so `tests/web/week-start.test.ts` measures what `week-start.ts` computes with the SHARED
-`diffIsoDays` — a drift in the shared shift shows up as a disagreement. A drift that only affects
-the monday branch is caught by the absolute-date pins and by the weekday pin (the week's first day
-must be the week-start DAY), not by the consistency pin itself.
+`diffIsoDays` — a drift in this module's copy, or in the shared difference math, shows up as a
+disagreement. It does NOT catch a drift in the shared `shiftIsoDay` itself; that one is covered by
+the pre-existing `shiftedSpanEnd` pins in `tests/web/timeline-layout.test.ts`. A drift that only
+affects the monday branch is caught by the absolute-date pins and by the weekday pin (the week's
+first day must be the week-start DAY), not by the consistency pin itself.
 
 **The route keeps returning `rangeStart` / `rangeEnd`.** The API contract does not change: the
 window is still two ISO dates, and the client still expands them into columns. Only the first

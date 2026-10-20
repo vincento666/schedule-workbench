@@ -137,6 +137,32 @@ passed under a monday week; fixed by asserting the column count — Expected 3 /
 Mutation B's first attempt failed on "Failed to type check", not on the assertion.
 ```
 
+```text
+When a record claims a pin covers a drift, mutate EACH copy separately and record which pins go
+red — a consistency pin that compares a duplicated copy against a shared helper covers the copy and
+the shared difference math, not the shared helper's own internals. Asserting the coverage instead
+of measuring it overstates the claim. Evidence: 009.1 Checker F1 (the monday result moving one day EARLIER turns 6 pins red with the
+consistency pin GREEN; one day LATER turns 7), 009 slice Reviewer F1 (a drift in the shared
+`shiftIsoDay` turns only the pre-existing `shiftedSpanEnd` pins red; the consistency pin stays
+green).
+```
+
+```text
+Narrowing a claim in the evidence ledger does not narrow its other copies — the archived change, a
+module docstring and a test comment each keep the sentence that was already corrected. Grep every
+copy of the claim when correcting it. Evidence: 009.1 Reviewer F2 (the archive still carried the
+drift claim the ledger had narrowed), 009 slice Reviewer F1 (the same wording surviving in three
+places: the module docstring, the archived design and the test comment).
+```
+
+```text
+A count written into an evidence record is a claim about the tree it was measured on — a later fix
+that adds or removes what is being counted silently invalidates it. Restate the number with its
+composition, or label it with the tree it belongs to. Evidence: 009.1 Checker F3 ("7 new + 3 moved"
+was 6 + 3), 009.2 Checker F6 (the "15 existing 005.x pins" were 12 x 005.x + 3 x 007.4), 009 slice
+Reviewer F2 (the targeted run's "17/17" went stale when the F2 fix added a third pin).
+```
+
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,
