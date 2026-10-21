@@ -3,9 +3,9 @@
 date: 2026-10-20
 status: direction selected — **Direction 2 (make `weekStart` reachable)**, user 2026-10-20, together
 with the confirmation that slice 009's acceptance item 4 stands MET under the predicate's reading.
-The contract draft is at `specs/010-week-start-reachability/spec.md` (status: proposed — awaiting
-human acceptance). Draft only: no canonical issue, PR, merge or product change until the Contract
-Gate passes.
+The contract is at `specs/010-week-start-reachability/spec.md` — **accepted by the human on
+2026-10-21, as drafted**. Draft only: no canonical issue, PR, merge or product change until the
+Contract Gate passes.
 
 ## Open conflict — two candidate directions for slice 010 (RESOLVED)
 

@@ -1,11 +1,27 @@
 # 010 Week Start Reachability (Slice 8)
 
-status: proposed
+status: accepted
+accepted_on: 2026-10-21
+execution_authority: STARTED 2026-10-21 (human accepted the contract as drafted on 2026-10-21,
+  after the direction was settled the same day — Direction 2, make `weekStart` reachable. The
+  parallel session that drafted the competing team-project-workbench proposal has been rolled back
+  by the human; that proposal is not part of this slice, and its leftover files under `docs/prd/`
+  are outside this slice's scope)
 proposed: 2026-10-20
 source: Slice 009 close-out Product Re-entry (2026-10-20, `0adb6f9` + the decision commit) → the human
 selected **Direction 2 — make `weekStart` reachable** on 2026-10-20, after the 010 re-entry review at
 `.omx/drafts/2026-10-20-slice-010-product-reentry.md` surfaced the candidate and a parallel thread had
 drafted a competing, larger proposal (the team-project-workbench PRD). The human picked this one.
+
+> **Orchestrator note (2026-10-21, at acceptance).** The human accepted the contract **as drafted** —
+> the two-unit split (010.1 the write path, 010.2 the field in the existing settings popover), the
+> placement inside `SettingsPopover` rather than a new toolbar control, the consequence that the
+> locked 002 baseline PNGs do **not** move because that popover is closed in the captured view, the
+> "settings changes are not undoable" semantics, and the Deferred table as written. Two facts from the
+> implementation were corrected *before* acceptance, against the re-entry review's original framing:
+> the app already had a workspace-settings surface (`SettingsPopover`, 005.6, carrying 每日容量), and
+> that surface renders only when its anchor is set — so 010 adds one field instead of building a
+> control, and needs no baseline re-capture.
 
 ## Outcome
 

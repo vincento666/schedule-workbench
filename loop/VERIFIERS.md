@@ -1,6 +1,45 @@
 # Verifiers
 
-## 009-view-consistency-completion
+## 010-week-start-reachability
+
+Active gates for the accepted 010 contract (`specs/010-week-start-reachability/spec.md`). Every unit
+closes only with the applicable subset green; the slice gate requires all of them.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
+| ACTIVE | gate write-isolation (008.1) | `test -z "$(git status --porcelain)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+
+The two 008.1 checks run **after** the E2E gate, not instead of it. 010 touches files a build
+touches, so the isolation checks are not optional here: a gate run that leaves tracked files
+modified has failed even when every test passes.
+
+010.1 adds a **write path** and changes no user-visible behavior, so its own gate is the persistence
+pin: the PATCH must store the value, `GET /api/state` must report it, an invalid value must be
+rejected with 400 and write nothing, and a mutation that accepts the field without persisting it
+must turn the pin red. The 005.x capacity pins must stay green — the route change must not break the
+field that already works.
+
+010.2 adds a field to the settings popover. The popover is **closed by default**, so the captured
+default view must not change: the locked 002 baseline PNGs stay byte-identical, and a pin asserts
+the settings dialog is absent on load. The new field must be reachable by keyboard, and the axe scan
+with the popover open must have no critical/serious findings.
+
+The e2e gate remains self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT
+dev server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST
+use `.next-gate` whenever that dev server may be live. The screenshot capture stays **out** of the
+default suite and must not run during 010 — the captured view does not change, so re-capturing the
+002 baseline would be an unjustified overwrite of a closed slice's evidence.
+
+Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
+
+## 009-view-consistency-completion (closed)
 
 Active gates for the accepted 009 contract
 (`specs/009-view-consistency-completion/spec.md`). Every unit closes only with the applicable
