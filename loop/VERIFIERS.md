@@ -16,7 +16,7 @@ closes only with the applicable subset green; the slice gate requires all of the
 | ACTIVE | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
 | ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
-| SLICE CLOSURE (contract item 9) | tree empty | `test -z "$(git status --porcelain)"` — the STRICT form; see the note |
+| SLICE CLOSURE (contract item 9) | tree empty | `test -z "$(git status --porcelain)"` — the STRICT form; **WAIVED for slice 010 by the human on 2026-10-21**, so 010 closes on the two always-applicable forms above |
 
 The three 008.1 checks run **after** the E2E gate, not instead of it. 010 touches files a build
 touches, so the isolation checks are not optional here: a gate run that leaves tracked files
@@ -41,6 +41,16 @@ The untracked `docs/prd/` drafts are exactly that case today: they are another l
 holding the only surviving copy of the PRD storage convention that `loop/spec-flow.md` lost in the
 roll-back). The human ruled on 2026-10-21 to KEEP them and to amend this gate's wording; they stay
 outside 010, whose contract forbids touching `docs/prd/`.
+**The human then WAIVED the strict form for slice 010 on the same day** ("豁免该项"): acceptance
+item 9's clause "the final `git status --porcelain` is empty" is **waived, not met**, because it
+cannot hold while another line's live drafts stay in the tree. The criterion text is NOT re-written
+(`specs/010-week-start-reachability/spec.md:202` still reads it), and the REST of item 9 — root
+vitest, the three typechecks, the full Playwright suite, the `.next-gate` production build,
+`web/next-env.d.ts` still importing `./.next/dev`, 3210 untouched, 3211 free — must be MET and
+verified at the slice gate. The waiver is recorded in `specs/010-week-start-reachability/tasks.md`,
+`loop/CURRENT.md` and `loop/STATE.md`, so no later reader can mistake a waived clause for a
+delivered one. The strict form stays the standing expectation for slices that do not carry such a
+waiver.
 
 010.1 adds a **write path** and changes no user-visible behavior, so its own gate is the persistence
 pin: the PATCH must store the value, `GET /api/state` must report it, an invalid value must be

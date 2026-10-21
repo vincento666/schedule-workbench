@@ -70,8 +70,15 @@ goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.1 is 
   carries the write-isolation gate in three forms: tracked-clean and no stray artifacts in the
   source/test paths (always applicable, and what actually protects the evidence), plus the STRICT
   empty-tree form as the slice-closure expectation. **The contract's acceptance item 9 is NOT
-  re-written**, so at the slice gate the tree must be made clean by the other line or the HUMAN
-  waives the item (the 008 pattern). Slice 009's outcome, for provenance
+  re-written** — and the HUMAN WAIVED its tree-empty clause on **2026-10-21** ("豁免该项"), so slice
+  010 will close as **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN, not SATISFIED outright**: the
+  clause "the final `git status --porcelain` is empty" is WAIVED (it cannot hold while another
+  line's live PRD drafts stay in the tree), while the REST of item 9 — root vitest, three
+  typechecks, the full Playwright suite, the `.next-gate` production build, `web/next-env.d.ts`
+  still importing `./.next/dev`, 3210 untouched and 3211 free — must be MET and verified at the
+  slice gate. The waiver is recorded in the slice ledger, here, in `loop/STATE.md` and in
+  `loop/VERIFIERS.md`'s 010 section, so no later reader can mistake a waived clause for a delivered
+  one. Slice 009's outcome, for provenance
   only: **SATISFIED 2026-10-20, no item
   waived** — the slice-level Reviewer trust audit was PASS with `Goal trust: PASS` and no code
   defect; acceptance item 4's reading was confirmed by the human the same day (the criterion was NOT

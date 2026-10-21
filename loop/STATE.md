@@ -98,9 +98,17 @@
   stray artifacts inside the source/test paths (`git ls-files --others --exclude-standard -- web/app
   web/e2e tests packages src`, which is exactly where a leftover probe spec would be collected by
   the next run — the 008.4 incident), and the STRICT empty-tree form kept as the slice-CLOSURE
-  expectation. **Still open for the human at the SLICE gate:** the contract's acceptance item 9
-  ("the final `git status --porcelain` is empty") is NOT re-written, so the tree must be made clean
-  by the other line, or the item must be waived (the 008 pattern). Also open:
+  expectation. **The human WAIVED the strict form for slice 010 on the same day (2026-10-21,
+  "豁免该项"):** acceptance item 9's clause "the final `git status --porcelain` is empty" is
+  **waived, not met** — it cannot hold while another line's live PRD drafts stay in the tree. The
+  criterion text is NOT re-written (`specs/010-week-start-reachability/spec.md:202` still reads it),
+  and the REST of item 9 (root vitest, three typechecks, the full Playwright suite, the
+  `.next-gate` production build, `web/next-env.d.ts` still importing `./.next/dev`, 3210
+  untouched, 3211 free) must be MET and verified at the slice gate. The waiver is recorded in the
+  slice ledger, `loop/CURRENT.md`, `loop/STATE.md` and `loop/VERIFIERS.md`'s 010 section —
+  deliberately NOT in the OpenSpec truth layer, which carries BEHAVIOR truth and not
+  verification-workflow decisions. **Slice 010 therefore closes as SATISFIED WITH ONE CLAUSE WAIVED
+  BY THE HUMAN, not SATISFIED outright.** Still open, unrelated to the waiver:
   `loop/spec-flow.md`'s PRD-storage convention is still missing — the surviving copy is
   `docs/prd/README.md`, and that README says the human applies it once the other session ends.
 - Not verified by anyone: the chronological RED→GREEN order of 010.1's units (both pins enter history
