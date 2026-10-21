@@ -13,12 +13,34 @@ closes only with the applicable subset green; the slice gate requires all of the
 | ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
 | ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
 | ACTIVE | web production build | `pnpm --filter web run build:gate` |
-| ACTIVE | gate write-isolation (008.1) | `test -z "$(git status --porcelain)"` |
+| ACTIVE | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
+| ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+| SLICE CLOSURE (contract item 9) | tree empty | `test -z "$(git status --porcelain)"` — the STRICT form; see the note |
 
-The two 008.1 checks run **after** the E2E gate, not instead of it. 010 touches files a build
+The three 008.1 checks run **after** the E2E gate, not instead of it. 010 touches files a build
 touches, so the isolation checks are not optional here: a gate run that leaves tracked files
 modified has failed even when every test passes.
+
+**Write-isolation — three forms (human ruling 2026-10-21).** The 008.1 check was written as the
+single absolute form `test -z "$(git status --porcelain)"`, which is UNSATISFIABLE whenever another
+work line keeps untracked files in this shared worktree, and it conflates two different invariants:
+what protects the EVIDENCE is that no TRACKED file is modified (007 overwrote the locked 002
+baseline PNGs; 008.4 left `web/next-env.d.ts` pointing at `.next-e2e`), while an untracked file is
+by definition not part of the recorded evidence — nothing about the ledger's truth depends on it.
+The gate therefore now has two ALWAYS-APPLICABLE forms — tracked-clean, and no stray artifacts
+inside the source/test paths, which is exactly where a leftover probe spec would be collected by the
+next run (the 008.4 incident) — plus the STRICT form kept as the slice-CLOSURE expectation. The
+strict form is the CONTRACT's own acceptance item 9 ("the final `git status --porcelain` is empty",
+`specs/010-week-start-reachability/spec.md:202`), and the Orchestrator does NOT re-write that
+criterion to make it pass: if the strict form cannot hold at the slice gate because of another
+line's untracked deliverables, the slice records the reason and either that line makes the tree
+clean or the HUMAN waives the item (the 008 pattern) — the gate never passes silently.
+The untracked `docs/prd/` drafts are exactly that case today: they are another line's live proposal
+(the PRD was rewritten on 2026-10-21 and its README calls it "DRAFT — 人工暂未接受为合同" while
+holding the only surviving copy of the PRD storage convention that `loop/spec-flow.md` lost in the
+roll-back). The human ruled on 2026-10-21 to KEEP them and to amend this gate's wording; they stay
+outside 010, whose contract forbids touching `docs/prd/`.
 
 010.1 adds a **write path** and changes no user-visible behavior, so its own gate is the persistence
 pin: the PATCH must store the value, `GET /api/state` must report it, an invalid value must be

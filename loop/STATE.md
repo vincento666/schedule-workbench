@@ -88,12 +88,21 @@
   own Deferred table (8 items, each with a reason) does NOT close them either — its LAST item IS the
   same three unpinned truth-layer scenarios, DEFERRED rather than closed, and the other seven are
   010's own exclusions.
-- **Pending human decisions** (not blocking 010.2's build, but blocking the SLICE gate): (1) the fate
-  of the untracked `docs/prd/*` files — `loop/VERIFIERS.md:16` states the write-isolation gate
-  literally as `test -z "$(git status --porcelain)"`, which cannot pass while an out-of-scope
-  untracked directory exists, and acceptance item 9 requires an empty `git status --porcelain` at the
-  slice gate; (2) `loop/spec-flow.md`'s PRD-storage convention was lost with the parallel session's
-  revert and belongs to that line to restore.
+- **Human ruling on the untracked `docs/prd/*` files — 2026-10-21: KEEP them and amend the gate's
+  wording.** They are another line's live, still-unaccepted proposal (the PRD was rewritten at 13:20
+  that day; its README calls it "DRAFT — 人工暂未接受为合同" and holds the only surviving copy of the
+  PRD storage convention that `loop/spec-flow.md` lost in the roll-back), so deleting them would
+  destroy another line's active work and a pending human decision — and 010's contract forbids
+  touching `docs/prd/` anyway. `loop/VERIFIERS.md`'s 010 section now carries the write-isolation
+  gate in three forms: tracked-clean (`git diff --exit-code && git diff --cached --exit-code`), no
+  stray artifacts inside the source/test paths (`git ls-files --others --exclude-standard -- web/app
+  web/e2e tests packages src`, which is exactly where a leftover probe spec would be collected by
+  the next run — the 008.4 incident), and the STRICT empty-tree form kept as the slice-CLOSURE
+  expectation. **Still open for the human at the SLICE gate:** the contract's acceptance item 9
+  ("the final `git status --porcelain` is empty") is NOT re-written, so the tree must be made clean
+  by the other line, or the item must be waived (the 008 pattern). Also open:
+  `loop/spec-flow.md`'s PRD-storage convention is still missing — the surviving copy is
+  `docs/prd/README.md`, and that README says the human applies it once the other session ends.
 - Not verified by anyone: the chronological RED→GREEN order of 010.1's units (both pins enter history
   at `241c3a7`, so no intermediate commit exists — the failure strings are authentic and re-derivable,
   the sequence is not derivable from the tree), and the `tdd` skill invocation (attested by the

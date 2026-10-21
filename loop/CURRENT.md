@@ -62,7 +62,16 @@ goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.1 is 
   iterations), so the clock is now frozen and the pin asserts an exact instant (`e66dfee`). The SLICE
   Goal Gate still needs 010.2 plus candidate + Checker evidence + Reviewer trust review + limits, and
   it needs the human's ruling on the out-of-scope untracked `docs/` directory, because acceptance item
-  9 requires an empty `git status --porcelain` at the slice gate. Slice 009's outcome, for provenance
+  9 requires an empty `git status --porcelain` at the slice gate. **That ruling landed on
+  2026-10-21: KEEP the `docs/prd/` files and amend the gate's wording.** They are another line's
+  live, still-unaccepted proposal (the PRD was rewritten that day; its README holds the only
+  surviving copy of the PRD storage convention), so deleting them would destroy another line's work
+  — and 010's contract forbids touching `docs/prd/` anyway. `loop/VERIFIERS.md`'s 010 section now
+  carries the write-isolation gate in three forms: tracked-clean and no stray artifacts in the
+  source/test paths (always applicable, and what actually protects the evidence), plus the STRICT
+  empty-tree form as the slice-closure expectation. **The contract's acceptance item 9 is NOT
+  re-written**, so at the slice gate the tree must be made clean by the other line or the HUMAN
+  waives the item (the 008 pattern). Slice 009's outcome, for provenance
   only: **SATISFIED 2026-10-20, no item
   waived** — the slice-level Reviewer trust audit was PASS with `Goal trust: PASS` and no code
   defect; acceptance item 4's reading was confirmed by the human the same day (the criterion was NOT
