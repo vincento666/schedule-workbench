@@ -6,7 +6,7 @@ shape: Goal
 readiness_level: L1
 contract: specs/010-week-start-reachability/spec.md
 contract_anchor: Accepted Scope
-current_unit: 010.1
+current_unit: 010.2
 state: UNIT_IN_PROGRESS
 verifier: loop/VERIFIERS.md
 verifier_anchor: 010-week-start-reachability
@@ -34,7 +34,7 @@ budget_policy: Slice 8 (010) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 9b13264
+base: ed2b748
 merge_target: main
 frozen_scope: per the accepted 010 contract; exactly one core setter, one route field, one adapter
   method, one field in the EXISTING settings popover, plus their pins; no schema change and no
@@ -48,37 +48,60 @@ frozen_scope: per the accepted 010 contract; exactly one core setter, one route 
   no `nested-interactive` fix (suspended by human decision); no OpenSpec backfill of slices 001–007;
   no mobile/AI/sync/deploy/push.
 evidence_location: specs/010-week-start-reachability/tasks.md
-goal_gate: slice 010 — **PENDING, no verdict claimed.** The contract was accepted on 2026-10-21 and
-  the first unit has not been built yet; the Goal Gate needs candidate + Checker evidence + Reviewer
-  trust review + limits. Slice 009's outcome, for provenance only: **SATISFIED 2026-10-20, no item
+goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.1 is CLOSED as a unit**: the
+  independent Checker returned `ALL GREEN` / `SATISFIED_CANDIDATE` twice (on `241c3a7` and again on the
+  final candidate `e66dfee`), the Reviewer returned `PASS` / `Goal trust: PASS` with risk low and NO
+  code defect, and the gates are green — **7 of the 8 literally; the write-isolation gate green in
+  its OPERATIVE reading** (before/after snapshot equality, tracked tree clean). The ABSOLUTE form at
+  `loop/VERIFIERS.md:16`, `test -z "$(git status --porcelain)"`, cannot pass while the out-of-scope
+  untracked `docs/` directory exists — not 010.1's doing — and after this records write lands, `docs/`
+  is its only remaining cause. (Gate 8 of the seven, the distDir restore, is separate and literally
+  green: `web/next-env.d.ts` still imports `./.next/dev/types/routes.d.ts`.) **No item waived, no
+  criterion narrowed, and the contract was NOT re-written to make anything pass**. One defect was found and fixed inside the unit: the core
+  pin's `updatedAt` assertion was timing-dependent (millisecond resolution; 20–31 collisions in 40 warm
+  iterations), so the clock is now frozen and the pin asserts an exact instant (`e66dfee`). The SLICE
+  Goal Gate still needs 010.2 plus candidate + Checker evidence + Reviewer trust review + limits, and
+  it needs the human's ruling on the out-of-scope untracked `docs/` directory, because acceptance item
+  9 requires an empty `git status --porcelain` at the slice gate. Slice 009's outcome, for provenance
+  only: **SATISFIED 2026-10-20, no item
   waived** — the slice-level Reviewer trust audit was PASS with `Goal trust: PASS` and no code
   defect; acceptance item 4's reading was confirmed by the human the same day (the criterion was NOT
   narrowed and the contract was NOT re-written to make it pass). Slice 008's outcome, for provenance
   only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the `nested-interactive` a11y entry STAYS OPEN
   by human decision, so that predicate item is WAIVED, not met. Evidence:
   specs/009-view-consistency-completion/tasks.md.
-next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). Unit order:
-  **010.1** then **010.2**. 010.1 — the workspace write path: a core `setWeekStart` mirroring
-  `setDailyCapacityMinutes` (`packages/core/src/application/schedule-service.ts:448`), `PATCH
-  /api/workspace` accepting `weekStart` alongside `dailyCapacityMinutes`, an adapter method
-  mirroring `updateDailyCapacity` (`web/app/adapters/http-adapter.ts:211`), and the prototype's
-  `commitWeekStart` mirroring `commitDailyCapacity`
-  (`web/app/prototype/workspace.tsx:349`) — including the "settings are not undoable" semantics. It
-  changes no user-visible behavior, so the truth layer does not change in this unit. 010.2 — a 周起始
+next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **010.1 is DONE**
+  (`241c3a7` + `8bec3e7` + `e66dfee` + `ed2b748`; evidence in
+  `specs/010-week-start-reachability/tasks.md`) — the workspace write path: a core `setWeekStart`
+  mirroring `setDailyCapacityMinutes`, `PATCH /api/workspace` accepting `weekStart` alongside
+  `dailyCapacityMinutes` (both optional, at least one required, all validation before any write), an
+  adapter method mirroring `updateDailyCapacity`, and the prototype's `commitWeekStart` mirroring
+  `commitDailyCapacity` — including the "settings are not undoable" semantics. It changed no
+  user-visible behavior, so the truth layer did not change in that unit. **Next unit: 010.2** — a 周起始
   field in the settings popover that ALREADY EXISTS (`SettingsPopover`, 005.6 — it carries 每日容量
   today), as a native `<select>` (the repo's existing pattern for a two-option choice), with
   zh-CN strings from `strings.ts`, the e2e pins, the axe scan for the open popover, the "settings
-  dialog absent on load" pin that protects the 002 baseline, and the `workspace-settings` change
-  proposal archived so the truth file is updated. RED/TDD per the contract's plan: RED 1 (API-level:
-  `PATCH {"weekStart":"sunday"}` answers 400 today → assertion-level red) → GREEN 1 (the write path)
-  → mutation proof (a PATCH that does not persist turns the pin red; an invalid value must 400 and
-  write nothing) → RED 2 (e2e: the popover has no week-start field → the locator resolves to zero
-  elements) → GREEN 2 (the field) → mutation proof (a control that renders but does not commit turns
-  the window pin red while the 周一 control stays green). Builder preflights and invokes the `tdd`
+  dialog absent on load" pin that protects the 002 baseline, and the `workspace-settings` truth layer
+  updated. **Correction carried into 010.2 (from the 010.1 Reviewer):** the truth file
+  `openspec/specs/workspace-settings/spec.md` ALREADY EXISTS — it was added at the contract-acceptance
+  commit `fdd38a9` — so 010.2 must **UPDATE** it, not create it, and it must rewrite the scenario
+  "The week start cannot be changed (open gap)", whose clause "a Sunday workspace cannot be produced
+  through the app" is now false at the API level because 010.1 made the write path real. 010.2's
+  RED/TDD per the contract's plan: RED (e2e: the popover has no week-start field → the locator
+  resolves to zero elements → assertion-level red) → GREEN (the field + the commit + the state update)
+  → mutation proof (a control that renders but does not commit turns the window pin red while the 周一
+  control stays green) → the axe scan for the open settings popover → the "settings dialog absent on
+  load" pin that protects the 002 baseline → the `workspace-settings` truth file updated through the
+  change-proposal → archive route the repo already uses. Builder preflights and invokes the `tdd`
   skill per `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN.
   Independent Checker proves acceptance; Reviewer audits the claim. Any unit that cannot produce a
   quoted RED, or any gate that would require weakening an existing assertion, returns to Open Loop
-  instead of proceeding.
+  instead of proceeding. **Records in flight:** the 010.1 Compound Gate learning write
+  (`loop/LESSONS.md` — two new Active Lessons, plus two merged into existing ones) and this unit's
+  ledger/CURRENT/STATE records went to an incremental Reviewer on 2026-10-21, which returned BLOCK on
+  six record findings (one high: `base` pointed at the wrong diff base; one fabricated figure; one
+  misattributed evidence chain; two near-duplicate lessons; two understatements). All six are fixed
+  in the commit that lands this pointer.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

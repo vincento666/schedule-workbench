@@ -4,71 +4,110 @@
 
 - Objective/contract: Slice 8 (010 Week Start Reachability) under
   `specs/010-week-start-reachability/spec.md` — **accepted by the human on 2026-10-21, as drafted**.
-  State: **OPEN, execution authority STARTED, unit 010.1 not yet built.** No Goal Gate verdict is
-  claimed for 010.
+  State: **OPEN, execution authority STARTED, unit 010.1 closed as a unit, 010.2 not yet built.** No
+  slice-level Goal Gate verdict is claimed for 010.
 - Direction, settled by the human on 2026-10-20: **make `weekStart` reachable.** The human saw two
   candidates side by side — this session's 010 re-entry review's Direction 2 and a parallel session's
   larger team-project-workbench PRD — picked Direction 2, and **rolled the parallel session back on
   2026-10-21**. The team-workbench proposal is out of scope; its leftover `docs/prd/` files remain
   **untracked** and untouched by this slice.
-- The two units: **010.1** the write path (core `setWeekStart` mirroring `setDailyCapacityMinutes` at
-  `packages/core/src/application/schedule-service.ts:448`; `PATCH /api/workspace` accepting
-  `weekStart`; an adapter method mirroring `updateDailyCapacity` at
-  `web/app/adapters/http-adapter.ts:211`; `commitWeekStart` mirroring `commitDailyCapacity` at
-  `web/app/prototype/workspace.tsx:349`, including the "settings are not undoable" semantics) and
-  **010.2** a 周起始 field in the settings popover that **already exists** (`SettingsPopover`, 005.6 —
-  it carries 每日容量 today), as a native `<select>`, with the e2e pins, the axe scan, the
-  "settings dialog absent on load" pin, and the `workspace-settings` change proposal archived.
-- Two facts that shaped the contract: all three write paths hardcode `weekStart: "monday"`
-  (`web/app/api/state/route.ts:26`, `web/app/api/seed-fixtures/route.ts:77`, `src/cli/main.ts:50`),
-  so the Sunday week start that 008.2 and 009 made correct is unreachable; and the settings popover
-  renders only when its anchor is set, so it is **closed** in the captured view and the locked 002
-  baseline does **not** move.
-- Contract Gate deliverables landed at acceptance: this contract, the 010 section in
-  `loop/VERIFIERS.md`, the evidence ledger `specs/010-week-start-reachability/tasks.md`, and the
-  OpenSpec capability spec `openspec/specs/workspace-settings/spec.md` (current truth, naming the
-  open gap it closes).
-- Delivered so far on `main` (nothing pushed — the repo has no remote): slice 009 is complete and
-  closed — 009.1 (`c859012`, Reviewer corrections `988a901`) and 009.2 (`b404f44`, Checker
-  corrections `56d1c46`), plus the close-out (`e844806`, `0adb6f9`) and this slice's contract draft
-  (`9b13264`). The OpenSpec capability-truth layer carries 009's two changes (archived
-  `2026-10-20-matrix-week-start` and `2026-10-20-rollover-span-range`).
-- Slice 009's gate re-run 2026-10-20 (post-correction): root vitest 209/209, typecheck ×3 exit 0,
-  playwright 276/276 (2.9m), `build:gate` OK, `openspec validate --specs` 3 passed, working tree
-  identical to the pre-gate baseline, `web/next-env.d.ts`/`tsconfig.json` clean. 3210 dev server
-  (PID 53795) and `.local-data/default-workspace` untouched; 3211 free afterwards. (Still true on
-  2026-10-21: 3210 is PID 53795, 3211 free.)
-- Slice 009's closing record, for provenance: the slice-level Reviewer trust audit was **PASS**
-  (`Goal trust: PASS`, risk low, no code defect; three record defects corrected), and acceptance item
-  4's reading was **confirmed by the human on 2026-10-20** — the criterion was NOT narrowed and the
-  contract was NOT re-written to make it pass. 009 closed SATISFIED with **no item waived**. Slice
-  008 closed SATISFIED with ONE ITEM WAIVED BY THE HUMAN (the `nested-interactive` a11y entry stays
-  OPEN, so that predicate item is WAIVED, not met — it is 008's item, not 009's).
-- Not verified by anyone: the historical RED→GREEN order of 009's units (no intermediate commit — the
-  failure strings are authentic, the sequence is not derivable from the tree); human UAT of the
-  rollover label (009's contract item 8 made it a separate, non-required leg — no `uat.md` exists,
-  which is consistent with "not required", not with "done").
-- Open, deliberately (recorded by 009.2's Checker; all three are outside 009.2's subject, which is
-  one label): truth-layer scenarios with correct behavior but no pin — "An outside click does not
-  dismiss the dialog", "改期明天 … a spanning item's end moving with it" (007.4 pinned only 改期今天 /
-  收回收件箱 on a span), and the corrected "标记完成 preserves the dates" scenario (the 005.5 pin
-  asserts `status` only). Also recorded, not pinned: the truth layer's "a settings change is not
-  undoable" scenario — true by construction (`commitDailyCapacity` does not call `pushUndo`), but the
-  005.6 e2e does not cover it.
-- Carried-forward open points (unchanged from 007): the FilePanel inspector rail could intercept
-  view-switcher clicks (never reproduced at 1280×800 — the 009 contract records it as an observation,
-  explicitly NOT as a unit). The 007 point "the rollover panel shows a spanning overdue item's start
-  date rather than its range" is **closed** by 009.2.
-- Deferred engineering candidates (unchanged; all four were explicitly excluded from 009's contract,
-  with reasons): `timeline-layout.ts` module split, `applyMove` options-object refactor,
-  `TimelineBar`/`TimelineSpanBar` markup dedup, `plainDate`/`date` naming alignment, plus the 006
-  carry-over list. The duplicated `"monday" | "sunday"` unions are no longer on this list — 009.1
-  collapsed them into one declaration. 010's contract adds its own Deferred table (8 items, each
-  with a reason) on top.
-- Process notes: fingerprints are handoff-carried and are not written into the evidence file — the
-  Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
-  evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
-  `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`.
+- **010.1 is DONE and independently verified** (commits `241c3a7` implementation, `8bec3e7` ledger
+  correction, `e66dfee` frozen-clock pin fix, `ed2b748` second ledger correction). It delivers the
+  workspace **write path** for `weekStart`: a core `setWeekStart` mirroring `setDailyCapacityMinutes`
+  (validated with a new named `weekStartSchema`, so an invalid value throws before any write);
+  `PATCH /api/workspace` accepting `weekStart` alongside `dailyCapacityMinutes` (both optional, at
+  least one required, ALL validation before any write, invalid → 400 and nothing written); an adapter
+  method mirroring `updateDailyCapacity`; and the prototype's `commitWeekStart` mirroring
+  `commitDailyCapacity` — deliberately NOT pushed onto the undo stack. It changed **no user-visible
+  behavior**, so the OpenSpec truth layer did not change in that unit.
+- **010.1 evidence**: three mutation proofs — M1 (the route accepts but does not persist → both e2e
+  pins red at `Expected: "sunday" / Received: "monday"`), M2 (the route drops its own validation →
+  only the invalid-value pin red, because the 400 body degenerates to the raw Zod issue JSON and no
+  longer names the field), M3 (the core write keeps the OLD timestamp → exactly one pin red at
+  `Expected: "2026-08-28T10:00:01.000Z" / Received: "2026-08-28T10:00:00.000Z"`) — plus RED 1
+  (`TypeError: setWeekStart is not a function`, 3 red / 209 green). Independent Checker: `ALL GREEN`
+  / `SATISFIED_CANDIDATE` twice, no Blocker/Major/Minor defect. Reviewer: `PASS` / `Goal trust: PASS`,
+  risk low, **no code defect**, six low record/follow-up findings. All findings are recorded and
+  dispositioned in `specs/010-week-start-reachability/tasks.md`.
+- **One real defect was found and fixed inside 010.1**: the core pin's `updatedAt` assertion was
+  timing-dependent — `writeWorkspaceFile` stamps `updatedAt` with MILLISECOND resolution, and 20–31
+  of 40 warm iterations produced the identical string, so the pin could fail for a reason unrelated
+  to the behavior. The pin now freezes the clock (only `Date` faked) and asserts an EXACT instant.
+  A second trap was caught in the act: a core-side mutation that is not REBUILT is a silent FALSE
+  GREEN, because the root Vitest suite imports the built `packages/core/dist` and
+  `pnpm exec vitest run <file>` skips the root `pretest` build.
+- **010.1 gates** (green on the final candidate): root vitest 32 files / 212 tests, root + web + core
+  typechecks exit 0, full Playwright **278 passed** (2.7m), `build:gate` exit 0,
+  `openspec validate --specs` **4 passed**, write-isolation before/after snapshots identical,
+  `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the distDir still importing
+  `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs untouched, the UAT dev server on 3210 still
+  **PID 53795** and 3211 free. Nothing pushed — the repo has no remote.
+- **Records write in flight (2026-10-21):** the 010.1 Compound Gate learning write + this unit's
+  ledger/CURRENT/STATE records went to an incremental Reviewer, which returned **BLOCK** on six
+  record findings — one HIGH (`base` in CURRENT.md pointed at the wrong diff base: `context-pack.sh`
+  feeds it to `git diff --name-only`, so the 010.2 reviewer's inventory would have included 010.1's
+  10 paths), one fabricated figure (a "20x" ratio in LESSONS.md that nothing in the repo supported),
+  one misattributed evidence chain, two near-duplicate lessons that belonged merged into existing
+  Active Lessons, and two understatements (the "all 8 gates are green" phrase, and the carried-forward
+  open points dropped by the checkpoint replacement). All six are fixed in the commit that lands this
+  checkpoint, and a FOLLOW-UP pointer commit then advances `base` to the records commit itself (a
+  commit cannot contain its own hash) — the 008 precedent, `00a9672 008: record the 008.4 commit in
+  the loop pointer and advance the base`, which advanced `base` to the unit's content commit one
+  commit earlier.
+- **Compound Gate done for 010.1**: four new Active Lessons were drafted, and the incremental Reviewer
+  merged two of them into existing lessons rather than appending them: the final result is TWO new
+  standalone Active Lessons — rebuild the core before a core-side mutation proof, and quote the
+  command you actually ran (an escaped pipe is a BRE alternation, not a literal one) — plus two
+  increments folded into existing blocks (sub-second timestamp pins freeze the clock and assert an
+  exact instant; the write-isolation gate's operative form is before/after snapshot EQUALITY, not
+  "the tree is empty").
+- **Next unit: 010.2** — a 周起始 field in the settings popover that **already exists**
+  (`SettingsPopover`, 005.6 — it carries 每日容量 today), as a native `<select>`, with zh-CN strings
+  from `strings.ts`, the e2e pins, the axe scan for the open popover, the "settings dialog absent on
+  load" pin that protects the 002 baseline, and the `workspace-settings` truth layer updated.
+  **Correction carried into 010.2 (from the 010.1 Reviewer):** the truth file
+  `openspec/specs/workspace-settings/spec.md` **ALREADY EXISTS** — it was added at the acceptance
+  commit `fdd38a9` — so 010.2 must **UPDATE** it, not create it, and must rewrite the scenario
+  "The week start cannot be changed (open gap)", whose clause "a Sunday workspace cannot be produced
+  through the app" is now false at the API level because 010.1 made the write path real.
+- **Open, deliberately (recorded, not pinned):** a two-field PATCH performs two separate core writes,
+  so a failure in the second can leave a partial write (all validation still precedes all writes, so
+  every REJECTED body writes nothing); the route's error string hardcodes the enum values in prose
+  (not a union declaration, no change now); `commitWeekStart` has no caller until 010.2 (the web
+  tsconfig does not enable `noUnusedLocals`); the truth layer's "a settings change is not undoable"
+  scenario is true by construction but unpinned. **Carried-forward open points from 007/009 are
+  unchanged and still open** (they are NOT superseded): the FilePanel inspector-rail observation
+  (never reproduced at 1280×800), the four deferred engineering candidates (the `timeline-layout`
+  module split, the `applyMove` options-object refactor, the `TimelineBar`/`TimelineSpanBar` markup
+  dedup, the `plainDate`/`date` naming alignment), the three 009-era unpinned truth-layer scenarios
+  ("an outside click does not dismiss the dialog", "改期明天 moves a spanning item's end", "标记完成
+  preserves the dates"), and the note that `.local-data/default-workspace` was never written. See
+  `.omx/drafts/2026-10-20-slice-010-product-reentry.md:66-67` (the `.local-data/default-workspace`
+  note) and `:86-99` (the FilePanel observation, the three unpinned truth-layer scenarios and the
+  four engineering candidates), and `specs/009-view-consistency-completion/spec.md:85`. Slice 010's
+  own Deferred table (8 items, each with a reason) does NOT close them either — its LAST item IS the
+  same three unpinned truth-layer scenarios, DEFERRED rather than closed, and the other seven are
+  010's own exclusions.
+- **Pending human decisions** (not blocking 010.2's build, but blocking the SLICE gate): (1) the fate
+  of the untracked `docs/prd/*` files — `loop/VERIFIERS.md:16` states the write-isolation gate
+  literally as `test -z "$(git status --porcelain)"`, which cannot pass while an out-of-scope
+  untracked directory exists, and acceptance item 9 requires an empty `git status --porcelain` at the
+  slice gate; (2) `loop/spec-flow.md`'s PRD-storage convention was lost with the parallel session's
+  revert and belongs to that line to restore.
+- Not verified by anyone: the chronological RED→GREEN order of 010.1's units (both pins enter history
+  at `241c3a7`, so no intermediate commit exists — the failure strings are authentic and re-derivable,
+  the sequence is not derivable from the tree), and the `tdd` skill invocation (attested by the
+  Builder's session record). Slice 009's provenance, unchanged: closed SATISFIED with **no item
+  waived**; slice 008 closed SATISFIED with ONE ITEM WAIVED BY THE HUMAN (the `nested-interactive`
+  a11y entry stays OPEN).
+- **Harness fix (2026-10-21):** the incremental Reviewer found that `loop/context-pack.sh --role
+  <role>` exited **2 for every role** — the pack needed 41457 B against a 24000 B default, so the
+  harness's own mandated first step (`AGENTS.md:3`) failed and every agent had to read the files by
+  hand. The default is now 48000 (the `LOOP_CONTEXT_MAX_BYTES` override still wins) and all four
+  roles render at ~42 KB. The underlying bound is still unset, and the Reviewer also found that
+  `split_scope` splits the prose `frozen_scope` on commas, so the git pathspecs match nothing and
+  `changed_path_count` is 0 regardless of `base` (the base steers only the diff fingerprint). Both
+  are recorded as deferred harness capabilities in `loop/TODO.md` rather than fixed ad hoc.
 - Process hazard on record (2026-10-20): **two sessions acted as Orchestrator on this worktree at
   once.** A parallel session ("调研项目管理产品并输出增量PRD") wrote `docs/prd/*` and rewrote
   `loop/CURRENT.md` + `loop/spec-flow.md`; a `git checkout`-style revert of those two files also
@@ -77,10 +116,9 @@
   Orchestrator per worktree to write `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning
   artifacts. The human rolled that session back on 2026-10-21; the `docs/prd/` files were left on
   disk untracked and are NOT committed by this slice.
-- Next: **build 010.1** — the write path, with the contract's RED/TDD plan (RED: the API answers 400
-  today → an assertion-level red; GREEN: the core setter, the route branch, the adapter method and
-  `commitWeekStart`; mutation proof: a PATCH that does not persist turns the pin red, and an invalid
-  value must 400 and write nothing). Builder preflights and invokes the `tdd` skill, quotes the RED,
-  then implements minimum GREEN. Independent Checker proves acceptance; Reviewer audits the claim.
+- Process notes: fingerprints are handoff-carried and are not written into the evidence file — the
+  Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
+  evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
+  `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`.
 
 Replace this checkpoint rather than appending a progress log.

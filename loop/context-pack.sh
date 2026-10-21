@@ -4,7 +4,11 @@
 set -euo pipefail
 
 role="orchestrator"
-max_bytes="${LOOP_CONTEXT_MAX_BYTES:-24000}"
+# 2026-10-21: the default was 24000, which no real slice pack fits — the pack
+# refused to render for EVERY role ("context pack is 41457 bytes; budget is
+# 24000"), so the harness's own first step failed. 48000 covers the current
+# contract without unbounded growth; `LOOP_CONTEXT_MAX_BYTES` still overrides.
+max_bytes="${LOOP_CONTEXT_MAX_BYTES:-48000}"
 manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
 
 while [ "$#" -gt 0 ]; do

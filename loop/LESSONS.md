@@ -36,6 +36,15 @@ inside the repo are part of that manifest — delete them before recording a ver
 gate clean afterwards. Evidence: 007 close-out 2026-10-15 (both 002 baseline PNGs overwritten;
 `web/next-env.d.ts` left pointing at `.next-e2e`); 008.4 round 2 (two `web/e2e/zz-checker-*.spec.ts`
 probes left in the tree by an interrupted Checker).
+
+The write-isolation check's OPERATIVE form is "the gate run left no TRACKED file modified", read as
+before/after snapshot EQUALITY; the absolute `test -z "$(git status --porcelain)"` also forbids
+untracked files, so it fails on out-of-scope leftovers it did not create. When the absolute form is
+unsatisfiable, say so plainly and check the operative form — do not report the gate as passed, and
+do not call it failed for a directory another session left behind. Evidence: 010.1 Checker F4 and
+Reviewer finding E (the untracked docs/ directory of a rolled-back parallel session); the absolute
+form becomes load-bearing at the slice gate, where acceptance requires an empty
+`git status --porcelain`.
 ```</newString>
 
 ```text
@@ -125,6 +134,16 @@ a cell in months whose grid overflows, so a pin that passes today turns the whol
 January. Evidence: 008.4 Checker F1 (the January 2027 grid is 5 weeks ending 2027-01-31, with no
 trailing out-of-month cell); the first draft failed under a frozen 2027 clock with
 Expected 1 / Received 0, and the rewritten pin passed under five frozen dates.
+
+The same discipline applies to SUB-SECOND time: a pin that claims a timestamp MOVED races the wall
+clock, because the workspace write stamps `updatedAt` with MILLISECOND resolution, so two writes in
+the same millisecond produce the identical string (measured 20–31 collisions in 40 warm iterations,
+while the cold path measured an 11–26ms inter-write gap and so never collided). Freeze the clock —
+fake only `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`), so the timers and the file writes stay
+real — and assert the EXACT instant instead of `not.toBe`. Measure the collision rate before
+believing a pin is safe: twenty passing cold runs prove nothing about the warm path. Evidence:
+010.1 (the flake was surfaced by the first Reviewer dispatch and fixed in e66dfee,
+tests/core/workspace-week-start.test.ts).
 ```
 
 ```text
@@ -161,6 +180,29 @@ that adds or removes what is being counted silently invalidates it. Restate the 
 composition, or label it with the tree it belongs to. Evidence: 009.1 Checker F3 ("7 new + 3 moved"
 was 6 + 3), 009.2 Checker F6 (the "15 existing 005.x pins" were 12 x 005.x + 3 x 007.4), 009 slice
 Reviewer F2 (the targeted run's "17/17" went stale when the F2 fix added a third pin).
+```
+
+```text
+A core-side mutation proof must REBUILD the core package first: the root Vitest suite imports the
+BUILT `packages/core/dist`, and `pnpm exec vitest run <file>` skips the root `pretest` hook
+(`pretest = pnpm --filter @schedule-workbench/core run build`). Without the rebuild the mutation
+never reaches the test and the pin stays GREEN — a silent false green, not a failed proof. Confirm
+the mutation is present in dist before trusting a "the pin is still green" result, and rebuild again
+before reading the restored tree. Evidence: 010.1 M3 attempt 1 (a core-side mutation left the pin
+green for exactly this reason), reproduced independently by the 010.1 Checker.
+```
+
+```text
+A quoted command in a record is a claim about what was run — escaping changes its meaning, so
+transcribe the command EXACTLY, WITH ITS PATHSPEC, and say what it matches. Over `web/app web/e2e`,
+`grep -rn '"monday" \| "sunday"'` is a BRE ALTERNATION (13 hits, including plain value comparisons)
+and the literal-pipe form `grep -rn '"monday" | "sunday"'` gives 4 source lines; the same two
+commands run from the repo root over the whole tree give 77 and 19 hits, so a hit count is
+meaningless without the pathspec. One mis-transcribed command cost three rounds of correction to a
+single ledger sentence. Evidence: the 010.1 ledger sentence — `241c3a7`
+draft (escaped pipe, claimed "only week-start.ts:25 plus two prose mentions") → `8bec3e7` F1 (the
+third prose mention `route.ts:41`) → `ed2b748` (scope narrowed from `web/` to `web/app web/e2e`,
+still the escaped pipe) → the 010.1 Reviewer's finding A (escaped → literal pipe).
 ```
 
 ## Candidate Inbox
