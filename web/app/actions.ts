@@ -125,4 +125,5 @@ export interface ScheduleAdapter {
   resumeTimer(): Promise<TimerResult>;
   stopTimer(): Promise<TimerResult>;
   updateDailyCapacity(minutes: number): Promise<boolean>;
+  updateWeekStart(weekStart: WeekStart): Promise<boolean>;
 }

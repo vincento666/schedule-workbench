@@ -42,12 +42,20 @@ export type ActiveTimer = z.infer<typeof activeTimerSchema>;
  */
 export const DEFAULT_DAILY_CAPACITY_MINUTES = 480;
 
+/**
+ * 010.1: the week-start values are a named export so the service layer can
+ * validate an untyped value that arrives from the HTTP boundary — the same
+ * shape as `aiWritePolicySchema`. The enum's values and the workspace schema
+ * are unchanged; only the inline literal became a named constant.
+ */
+export const weekStartSchema = z.enum(["monday", "sunday"]);
+
 export const workspaceSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().min(1),
   name: z.string().min(1),
   defaultTimeZone: timeZoneSchema,
-  weekStart: z.enum(["monday", "sunday"]),
+  weekStart: weekStartSchema,
   aiWritePolicy: aiWritePolicySchema,
   stages: z.array(stageSchema).optional(),
   // Absent on legacy workspaces; the service layer falls back to

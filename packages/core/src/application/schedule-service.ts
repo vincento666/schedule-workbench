@@ -17,6 +17,7 @@ import {
   activeTimerSchema,
   aiWritePolicySchema,
   DEFAULT_DAILY_CAPACITY_MINUTES,
+  weekStartSchema,
   workspaceSchema,
   type ActiveTimer,
   type TimerMode,
@@ -453,6 +454,24 @@ export async function setDailyCapacityMinutes(
   return writeWorkspaceFile(root, {
     ...workspace,
     dailyCapacityMinutes: minutes,
+  });
+}
+
+/**
+ * 010.1: the workspace's week start becomes writable, so the Sunday week start
+ * that 008.2 and 009 made correct can actually be produced. The value arrives
+ * untyped from the HTTP boundary, so it is validated here — the same shape as
+ * `setAiWritePolicy`. An invalid value throws before any write, so the
+ * canonical file is untouched when the write is rejected.
+ */
+export async function setWeekStart(
+  root: string,
+  weekStart: unknown,
+): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  return writeWorkspaceFile(root, {
+    ...workspace,
+    weekStart: weekStartSchema.parse(weekStart),
   });
 }
 

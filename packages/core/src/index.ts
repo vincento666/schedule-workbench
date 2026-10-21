@@ -29,6 +29,7 @@ export {
   getActiveTimer,
   getDailyCapacityMinutes,
   setDailyCapacityMinutes,
+  setWeekStart,
 } from "./application/schedule-service.js";
 export {
   exportWorkspace,

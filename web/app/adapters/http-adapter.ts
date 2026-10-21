@@ -23,6 +23,7 @@ import type {
   TimerResult,
   WorkspaceState,
 } from "../actions";
+import type { WeekStart } from "../lib/week-start";
 
 async function readError(res: Response, fallback: string): Promise<string> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -213,6 +214,15 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dailyCapacityMinutes: minutes }),
+      });
+      return res.ok;
+    },
+
+    async updateWeekStart(weekStart: WeekStart): Promise<boolean> {
+      const res = await fetch("/api/workspace", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weekStart }),
       });
       return res.ok;
     },

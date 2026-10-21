@@ -58,6 +58,7 @@ import {
 } from "../components/schedule-matrix";
 import { ThemeToggle } from "../components/theme-toggle";
 import { strings } from "../lib/strings";
+import type { WeekStart } from "../lib/week-start";
 import type { MoveItemResult, WorkspaceState } from "../actions";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { shiftedSpanEnd } from "../lib/timeline-layout";
@@ -353,6 +354,19 @@ export function PrototypeWorkspace() {
       prev
         ? { ...prev, workspace: { ...prev.workspace, dailyCapacityMinutes: minutes } }
         : prev,
+    );
+    return true;
+  }
+
+  // 010.1: the week start is workspace config, not item data — like the daily
+  // capacity, the commit is intentionally NOT pushed onto the undo stack
+  // (settings changes are re-made, not undone). 010.2 is where the control
+  // that calls this lands; the write path is usable without it.
+  async function commitWeekStart(weekStart: WeekStart): Promise<boolean> {
+    const ok = await adapter.updateWeekStart(weekStart);
+    if (!ok) return false;
+    setState((prev) =>
+      prev ? { ...prev, workspace: { ...prev.workspace, weekStart } } : prev,
     );
     return true;
   }
