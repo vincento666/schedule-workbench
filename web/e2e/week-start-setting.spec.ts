@@ -72,6 +72,14 @@ test("010.2 the settings popover's 周起始 moves the matrix window to Sunday",
     0, 1, 2, 3, 4, 5, 6,
     0, 1, 2, 3, 4, 5, 6,
   ]);
+  // The CONTROL shows the committed value, not only the server's window. This
+  // is a separate fact from the two above: the window is computed server-side,
+  // so a client that ignored the server's answer would still move the matrix
+  // and still pass them. It is asserted AFTER the window poll on purpose — the
+  // re-render that carries the stored value into the control happens when the
+  // state is re-read, so only after the window has moved is the assertion
+  // about the control's value, and not about the user's own click.
+  await expect(select).toHaveValue("sunday");
 });
 
 test("010.2 a refused week start shows an inline error, persists nothing, and reverts", async ({

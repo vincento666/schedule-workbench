@@ -13,10 +13,15 @@ export async function seedFixtures(page: Page): Promise<void> {
 
 /**
  * 009.1: set the workspace's week start through the public import seam —
- * export the workspace, flip the field, import it back. There is deliberately
- * no settings UI, so this is the only way a workspace can carry a week start
- * other than the seeded default. Shared by the 008.2 view-consistency spec
- * and the 009.1 matrix spec.
+ * export the workspace, flip the field, import it back. There was deliberately
+ * no settings UI when this helper was written, so it was the only way a
+ * workspace could carry a week start other than the seeded default. Shared by
+ * the 008.2 view-consistency spec and the 009.1 matrix spec.
+ *
+ * 010.2: the settings popover now offers 周起始, so the app itself can change
+ * the week start — but this helper stays the right seam for those two specs:
+ * they set the workspace up FRONT, without opening the popover, and they need
+ * the value in place before the view is rendered.
  */
 export async function setWorkspaceWeekStart(
   page: Page,

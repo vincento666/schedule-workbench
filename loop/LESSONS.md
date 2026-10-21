@@ -169,9 +169,13 @@ green).
 ```text
 Narrowing a claim in the evidence ledger does not narrow its other copies — the archived change, a
 module docstring and a test comment each keep the sentence that was already corrected. Grep every
-copy of the claim when correcting it. Evidence: 009.1 Reviewer F2 (the archive still carried the
+copy of the claim when correcting it, and count the POINTERS to the claim as copies too: a
+`file:line` citation goes stale the moment the cited file is amended, and a stale pointer reads as a
+false statement about that file. Evidence: 009.1 Reviewer F2 (the archive still carried the
 drift claim the ledger had narrowed), 009 slice Reviewer F1 (the same wording surviving in three
-places: the module docstring, the archived design and the test comment).
+places: the module docstring, the archived design and the test comment), 010 slice Reviewer F1 (two
+records still cited `loop/VERIFIERS.md:16` for the strict tree-empty form after the human-ruled
+amendment moved that form to line 19).
 ```
 
 ```text
@@ -183,13 +187,21 @@ Reviewer F2 (the targeted run's "17/17" went stale when the F2 fix added a third
 ```
 
 ```text
-A core-side mutation proof must REBUILD the core package first: the root Vitest suite imports the
-BUILT `packages/core/dist`, and `pnpm exec vitest run <file>` skips the root `pretest` hook
-(`pretest = pnpm --filter @schedule-workbench/core run build`). Without the rebuild the mutation
-never reaches the test and the pin stays GREEN — a silent false green, not a failed proof. Confirm
-the mutation is present in dist before trusting a "the pin is still green" result, and rebuild again
-before reading the restored tree. Evidence: 010.1 M3 attempt 1 (a core-side mutation left the pin
-green for exactly this reason), reproduced independently by the 010.1 Checker.
+A mutation proof must run against the code it mutated, and the way to guarantee that differs by side.
+CORE side: REBUILD the core package first — the root Vitest suite imports the BUILT
+`packages/core/dist`, and `pnpm exec vitest run <file>` skips the root `pretest` hook
+(`pretest = pnpm --filter @schedule-workbench/core run build`). Without the rebuild the mutation never
+reaches the test and the pin stays GREEN — a silent false green, not a failed proof. Confirm the
+mutation is present in dist before trusting a "the pin is still green" result, and rebuild again
+before reading the restored tree. WEB side: confirm the e2e port (3211) is FREE first —
+`web/playwright.config.ts` sets `reuseExistingServer: !process.env.CI`, so when something is already
+listening on 3211 Playwright SKIPS the `node scripts/distdir-guard.mjs serve` command, and that command
+is what BUILDS `.next-e2e`; the harness then serves the PREVIOUS build and a web-source mutation
+silently does not take effect. The same trap makes the whole e2e gate meaningless against a stale
+server, not only a mutation proof. Evidence: 010.1 M3 attempt 1 (a core-side mutation left the pin
+green for exactly this reason), reproduced independently by the 010.1 Checker; 010.2 M4 (the 010.2
+Checker confirmed 3211 was free BEFORE the run, and the web-side mutation then turned the pin red as
+it should — a stale server would have left it green).
 ```
 
 ```text
@@ -203,6 +215,23 @@ single ledger sentence. Evidence: the 010.1 ledger sentence — `241c3a7`
 draft (escaped pipe, claimed "only week-start.ts:25 plus two prose mentions") → `8bec3e7` F1 (the
 third prose mention `route.ts:41`) → `ed2b748` (scope narrowed from `web/` to `web/app web/e2e`,
 still the escaped pipe) → the 010.1 Reviewer's finding A (escaped → literal pipe).
+```
+
+```text
+A gate result is only the result of the WINDOW it ran in. The e2e suite's real-clock guards skip one
+focus-timer pin between 23:45 and 00:45 local — the mid-block countdown test skips from 23:45
+("too close to local midnight for a mid-block countdown") and the ended-block test skips until 00:45
+("too close to local midnight for an ended block") — so a run inside that window reports "N-1 passed,
+1 skipped" with exit 0 even when nothing is wrong, and NO window in that band can run all of them.
+Read the skip REASON before treating it as a regression, and never disable the guard to get a clean
+number: re-run in a clean window instead. A "the full suite passed" claim must carry the count AND
+say whether a pin was skipped. Evidence: the two guards are repo-verifiable — `web/e2e/focus-timer.spec.ts:456`
+(`test.skip(nowMin >= 23*60+45, "too close to local midnight for a mid-block countdown")`) and
+`web/e2e/focus-timer.spec.ts:490` (`test.skip(nowMin < 45, "too close to local midnight for an ended block")`) —
+and the run history is the 010 slice-closure gate re-run at 23:45–23:48 local, which reported 283 passed
++ 1 skipped with exit 0 (the skip was the mid-block countdown), followed by a re-run after 00:45 local
+that confirmed 284/284 on the final tree. (That first run's own log artifact was destroyed by the gate
+script's own re-run — see `loop/TODO.md` — so the durable anchors are the two guard lines, not the log.)
 ```
 
 ## Candidate Inbox
@@ -226,3 +255,27 @@ Status: inbox | active | promoted | rejected
 Prefer a solution document for substantial design or debugging knowledge, a verifier/eval for
 repeatable failure signals, RepoWiki for module understanding, and `AGENTS.md` only for stable,
 compressed rules needed in most tasks. A completed scan may produce `NO-PROMOTION` and no entry.
+
+```text
+Date: 2026-10-21
+Context: Slice 010, unit 010.2 — the settings popover's 周起始 control, a CONTROLLED native `<select>`
+whose value comes from the stored workspace week start.
+Observation: a controlled control restores the stored value only if a RE-RENDER happens after the
+commit is refused. Two paths break that: (a) a transport failure — `adapter.updateWeekStart` awaits an
+unguarded `fetch`, so the rejection propagates and `setError` never runs, leaving an unhandled
+rejection, no inline error, and the control showing the un-committed value; (b) a SECOND consecutive
+identical refusal — `setError` is called with the SAME string, React's `useState` eager bailout skips
+the re-render, and the controlled value is never restored. The FIRST refusal is proven to revert
+(the e2e pin `toHaveValue("monday")` is green).
+Evidence: 010 slice Reviewer F5 — MECHANISM-DERIVED, NOT REPRODUCED: both paths need a transport
+failure or two consecutive 5xx, and no pin exercises them. The unguarded-`fetch` shape is NOT new to
+010.2: the 005.6 capacity path (`adapter.updateDailyCapacity` → `void onCommit(...)`) has the same
+hole, so 010.2 mirrored an existing pattern rather than introducing a new class.
+Source roles: Reviewer (slice-level trust audit).
+Next use: if a controlled control ever has to restore a value on a refused commit, restore the DOM
+value directly (the 005.6 capacity path already does this for an INVALID value with
+`input.value = String(capacity)`) or key the control on the committed value, rather than relying on a
+state change to force a re-render. Reproduce first, then promote.
+Promotion candidate: none
+Status: inbox
+```

@@ -18,6 +18,40 @@ closes only with the applicable subset green; the slice gate requires all of the
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | SLICE CLOSURE (contract item 9) | tree empty | `test -z "$(git status --porcelain)"` — the STRICT form; **WAIVED for slice 010 by the human on 2026-10-21**, so 010 closes on the two always-applicable forms above |
 
+**Slice 010 is CLOSED (2026-10-21) — SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN.** The gates above
+were green on the final candidate: root vitest 32 files / 212 tests, the three typechecks exit 0, the
+full Playwright suite 284 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, 0
+stray artifacts in the source/test paths, `web/next-env.d.ts` and `web/tsconfig.json` unchanged with the
+distDir still importing `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, 3210 =
+PID 53795 untouched and 3211 free. **The write-isolation TRACKED form read RED at the closure gate**
+(`GATE_TRACKED_CLEAN_EXIT=1`) **only because this closure write was still uncommitted when the gate
+ran** — the dirt was exactly the paths this closure write changed, the gate's before/after `git status`
+snapshots were IDENTICAL (`GATE_SNAPSHOT_EQUAL_EXIT=0`, so the gate itself changed nothing), and the
+closure commit clears the form; the follow-up pointer commit re-runs `git diff --exit-code` and
+records the exit code it observes. The STRICT form is the one
+waived clause, and it is recorded as WAIVED, never as met. Evidence:
+`specs/010-week-start-reachability/tasks.md`. **The strict form stays the standing expectation for
+slices that carry no such waiver.** Note the coupling for whoever pushes next: the human's waiver
+covers acceptance item 9's tree-empty clause, NOT the push gate — `loop/hooks/pretool.sh`'s prepush
+phase still hard-requires an empty `git status --porcelain`, so while `docs/prd/` stays in this
+worktree a push would be blocked by that gate even under the waiver. It is dormant today (this repo
+has no remote and nothing is ever pushed), and it is recorded here so a future push is not silently
+blocked by an unrelated gate.
+
+**The pointer commit that follows this closure — what it does and why it converges.** The closure
+commit is the slice's last content commit; the pointer commit that follows it is a SEPARATE commit
+(the 008 / 010.1 precedent: a commit cannot contain its own hash). It advances `loop/CURRENT.md`'s
+`base` to the closure commit and rewrites `review_fingerprint` with the value recomputed over the
+NEW base, in the same commit. Advancing `base` invalidates the recorded fingerprint by
+construction: `loop/context-pack.sh:268` prints `base <sha>` into the fingerprint stream, and
+`current_basis_hash()` (`:192-195`) hashes `loop/CURRENT.md` with only `status`, `last_run`,
+`checker`, `reviewer`, `review_fingerprint` and `next` stripped — `base` is NOT stripped, so it
+enters the stream twice and the old value cannot survive a base change. The recomputation converges
+because `review_fingerprint` IS stripped: writing the new value into `loop/CURRENT.md` does not
+change the value itself. The same commit records the exit code that `git diff --exit-code` and
+`git diff --cached --exit-code` are OBSERVED to return after the closure commit — the honest form of
+the promise this section makes.
+
 The three 008.1 checks run **after** the E2E gate, not instead of it. 010 touches files a build
 touches, so the isolation checks are not optional here: a gate run that leaves tracked files
 modified has failed even when every test passes.

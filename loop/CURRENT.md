@@ -7,7 +7,20 @@ readiness_level: L1
 contract: specs/010-week-start-reachability/spec.md
 contract_anchor: Accepted Scope
 current_unit: 010.2
-state: UNIT_IN_PROGRESS
+state: SLICE_CLOSED
+# The machine-readable verdicts for the closed unit, so the push gate can read
+# them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
+# require_open_write_surface). The house had only ever written `state`, so the
+# guard refused EVERY product-source write ("CURRENT status does not authorize
+# product writes") and the check was inert. The two fields answer different
+# questions: `state` is this pointer's progress vocabulary, `status` is the
+# machine authorization the hook expects. `status`, `checker`, `reviewer` and
+# `review_fingerprint` are all stripped from the diff fingerprint, so writing
+# them never invalidates a reviewed surface.
+status: closed-loop
+checker: ALL GREEN
+reviewer: PASS
+review_fingerprint: 984904be621048488f12044a78861d24986761977fa702a7537106bdea60853b
 verifier: loop/VERIFIERS.md
 verifier_anchor: 010-week-start-reachability
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -48,59 +61,50 @@ frozen_scope: per the accepted 010 contract; exactly one core setter, one route 
   no `nested-interactive` fix (suspended by human decision); no OpenSpec backfill of slices 001–007;
   no mobile/AI/sync/deploy/push.
 evidence_location: specs/010-week-start-reachability/tasks.md
-goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.2 is BUILT and COMMITTED at
-  `cace228`** — the 周起始 field in the settings popover — and **its gates are green on that
-  candidate** (root vitest 32 files / 212 tests; root + web + core typechecks exit 0; full Playwright
-  **284 passed**; `build:gate` exit 0; `openspec validate --specs` 4 passed; write-isolation
-  before/after snapshots identical; `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the
-  distDir still importing `./.next/dev/types/routes.d.ts`; the 002 baseline PNGs byte-identical; the
-  UAT dev server on 3210 still **PID 53795** and 3211 free) — and the **independent Checker returned
-  `ALL GREEN` / `SATISFIED_CANDIDATE`** (no Blocker, no Major, no behavior defect; its M4 mutation
-  proof and both RED shapes were re-derived independently, and its one Minor **record** finding — a
-  ledger wording scope — is fixed in the ledger). **010.2 still needs the slice-level Reviewer's
-  trust audit** before the slice verdict, and the slice Goal Gate follows that. Unit **010.1 is
-  CLOSED as a unit**: the
-  independent Checker returned `ALL GREEN` / `SATISFIED_CANDIDATE` twice (on `241c3a7` and again on the
-  final candidate `e66dfee`), the Reviewer returned `PASS` / `Goal trust: PASS` with risk low and NO
-  code defect, and the gates are green — **7 of the 8 literally; the write-isolation gate green in
-  its OPERATIVE reading** (before/after snapshot equality, tracked tree clean). The ABSOLUTE form at
-  `loop/VERIFIERS.md:16`, `test -z "$(git status --porcelain)"`, cannot pass while the out-of-scope
-  untracked `docs/` directory exists — not 010.1's doing — and after this records write lands, `docs/`
-  is its only remaining cause. (Gate 8 of the seven, the distDir restore, is separate and literally
-  green: `web/next-env.d.ts` still imports `./.next/dev/types/routes.d.ts`.) **For unit 010.1: no item
-  waived, no criterion narrowed, and the contract was NOT re-written to make anything pass** (the
-  SLICE-level waiver of acceptance item 9's tree-empty clause is recorded below, and in the slice
-  ledger — it is a slice-level fact, not a unit-level one). One defect
-  was found and fixed inside the unit: the core
-  pin's `updatedAt` assertion was timing-dependent (millisecond resolution; 20–31 collisions in 40 warm
-  iterations), so the clock is now frozen and the pin asserts an exact instant (`e66dfee`). The SLICE
-  Goal Gate still needs 010.2 plus candidate + Checker evidence + Reviewer trust review + limits, and
-  it needs the human's ruling on the out-of-scope untracked `docs/` directory, because acceptance item
-  9 requires an empty `git status --porcelain` at the slice gate. **That ruling landed on
-  2026-10-21: KEEP the `docs/prd/` files and amend the gate's wording.** They are another line's
-  live, still-unaccepted proposal (the PRD was rewritten that day; its README holds the only
-  surviving copy of the PRD storage convention), so deleting them would destroy another line's work
-  — and 010's contract forbids touching `docs/prd/` anyway. `loop/VERIFIERS.md`'s 010 section now
-  carries the write-isolation gate in three forms: tracked-clean and no stray artifacts in the
-  source/test paths (always applicable, and what actually protects the evidence), plus the STRICT
-  empty-tree form as the slice-closure expectation. **The contract's acceptance item 9 is NOT
-  re-written** — and the HUMAN WAIVED its tree-empty clause on **2026-10-21** ("豁免该项"), so slice
-  010 will close as **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN, not SATISFIED outright**: the
-  clause "the final `git status --porcelain` is empty" is WAIVED (it cannot hold while another
-  line's live PRD drafts stay in the tree), while the REST of item 9 — root vitest, three
-  typechecks, the full Playwright suite, the `.next-gate` production build, `web/next-env.d.ts`
-  still importing `./.next/dev`, 3210 untouched and 3211 free — must be MET and verified at the
-  slice gate. The waiver is recorded in the slice ledger, here, in `loop/STATE.md` and in
-  `loop/VERIFIERS.md`'s 010 section, so no later reader can mistake a waived clause for a delivered
-  one. Slice 009's outcome, for provenance
-  only: **SATISFIED 2026-10-20, no item
-  waived** — the slice-level Reviewer trust audit was PASS with `Goal trust: PASS` and no code
-  defect; acceptance item 4's reading was confirmed by the human the same day (the criterion was NOT
-  narrowed and the contract was NOT re-written to make it pass). Slice 008's outcome, for provenance
+goal_gate: slice 010 — **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN, 2026-10-21. The slice is
+  CLOSED.** The intended verdict was put on the table BEFORE the slice-level Reviewer ran, and the
+  Reviewer reached it independently: `PASS` / risk low / **Goal trust: PASS**, with the statement that
+  no criterion was quietly narrowed, no gate weakened and no defect hidden. Candidate `cace228` plus
+  the records commits; the whole-slice diff re-derived as 27 paths from the contract-acceptance commit
+  `fdd38a9`. 010.1 `ALL GREEN` / `SATISFIED_CANDIDATE` (twice) and 010.2 `ALL GREEN` /
+  `SATISFIED_CANDIDATE`, each re-deriving the mutation proofs and the RED shapes itself. Acceptance
+  items 1–10 are MET, and **item 9's clause "the final `git status --porcelain` is empty" is WAIVED BY
+  THE HUMAN** (2026-10-21, "豁免该项") — **waived, NOT met**, because it cannot hold while another
+  line's live `docs/prd/` drafts stay in the tree and 010's contract forbids touching them. The REST of
+  item 9 is MET and was verified: root vitest 32 files / 212 tests, three typechecks exit 0, the full
+  Playwright suite 284 passed, `build:gate` exit 0, `web/next-env.d.ts` still importing
+  `./.next/dev/types/routes.d.ts`, 3210 untouched (PID 53795) and 3211 free. The criterion text is
+  NOT re-written (`specs/010-week-start-reachability/spec.md:202` still reads it) and the waiver is
+  recorded in the slice ledger, here, in `loop/STATE.md` and in `loop/VERIFIERS.md`'s 010 section —
+  deliberately NOT in the OpenSpec truth layer, which carries BEHAVIOR truth. No other item is waived,
+  no criterion was narrowed, and the contract was NOT re-written to make anything pass. **Deferred and
+  deliberately NOT closed by this slice:** the slice Reviewer's F-3 (the unchecked `Object.entries`
+  downcast), F-4 (the shared error line's cross-clear) and F-5 (the controlled-revert dependency),
+  recorded in the ledger's 010.2 row with their reasons; the carried-forward 007/009 open points (the
+  FilePanel inspector-rail observation, the four deferred engineering candidates, the three 009-era
+  unpinned truth-layer scenarios, the `.local-data/default-workspace` note), which the slice's own
+  Deferred table does NOT close; and `loop/spec-flow.md`'s missing PRD-storage convention, whose
+  surviving copy is `docs/prd/README.md` and which the human applies. Slice 009's outcome, for
+  provenance only: **SATISFIED 2026-10-20, no item waived**. Slice 008's outcome, for provenance
   only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the `nested-interactive` a11y entry STAYS OPEN
-  by human decision, so that predicate item is WAIVED, not met. Evidence:
-  specs/009-view-consistency-completion/tasks.md.
-next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **010.1 is DONE**
+  by human decision. Evidence:
+  specs/010-week-start-reachability/tasks.md.
+next: **Slice 010 is CLOSED** (SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN). The slice's execution
+  authority is spent, and no next unit is accepted, so the next bounded action is the README's
+  **Product Re-entry Review**: recommend the next candidates from the accepted roadmap, the delivery
+  evidence and the known risks — and it must NOT create a canonical PRD/spec, issue, PR, merge or
+  product change without NEW authorization from the human. The review's draft goes to `.omx/drafts/`;
+  a selected direction returns to Open Loop for alignment and a Contract Gate. **It is drafted:
+  `.omx/drafts/2026-10-21-slice-011-product-reentry.md`** — it recommends Direction 1 (close the
+  verification and hygiene debt, no new product surface: pin the three true-but-unproven truth-layer
+  scenarios, close 010's own deferred follow-ups, and settle or dismiss the FilePanel observation),
+  and it names Direction 2 (the team-project-workbench direction) as available but requiring a
+  product-intent conversation first. **Two things are waiting on the HUMAN, not on an agent:** the
+  PRD-storage convention for `loop/spec-flow.md` (the surviving copy is `docs/prd/README.md`, and the
+  same untracked `docs/prd/` files are the reason acceptance item 9's tree-empty clause was waived
+  for 010), and whether the team-project-workbench direction is wanted now that 010's reachability gap
+  is closed. What follows is the slice's history, kept because the records are its evidence, not its
+  state. **010.1 is DONE**
   (`241c3a7` + `8bec3e7` + `e66dfee` + `ed2b748`; evidence in
   `specs/010-week-start-reachability/tasks.md`) — the workspace write path: a core `setWeekStart`
   mirroring `setDailyCapacityMinutes`, `PATCH /api/workspace` accepting `weekStart` alongside
@@ -119,12 +123,7 @@ next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **
   nativeness / accessible name / Tab position); an axe scan over the open popover; and the
   `workspace-settings` truth layer updated through the change-proposal → archive route (1 RENAMED +
   3 modified scenarios — the old "The week start cannot be changed (open gap)" scenario is gone,
-  because 010.1 made the write path real). **010.2 is NOT yet independently verified.** Next bounded
-  action: an **independent Checker** (read-only) proves 010.2's acceptance against the gates in
-  `loop/VERIFIERS.md`'s 010 section, then a **slice-level Reviewer** audits whether the diff, the
-  evidence and the claim are trustworthy, then the **Compound Gate**, then the **slice Goal Gate**.
-  The slice verdict will be **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's
-  tree-empty clause) unless a later finding says otherwise. The 010.2 RED/TDD record: RED 1 (e2e:
+  because 010.1 made the write path real). **010.2 is INDEPENDENTLY VERIFIED, and so is the slice.** The 010.2 RED/TDD record: RED 1 (e2e:
   the popover had no week-start field → the locator resolved to zero elements) → GREEN 1 (the field
   + the commit + the server re-read) → RED 2 (the refused commit had no `role="alert"` element) →
   GREEN 2 (inline error + revert + nothing persisted) → mutation proof M4 (a control that renders
@@ -141,11 +140,14 @@ next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **
   the STRICT tree-empty form failing on `?? docs/` alone — the waived clause, reported as WAIVED and
   not met), and raised ONE Minor **record** finding, now fixed in the ledger: the "green from the
   start" wording had covered three pins, but the Checker's own pre-010.2 reconstruction gave 4 failed
-  / 1 passed, so only the absent-on-load pin was green before the implementation. **Next bounded
-  action:** a **slice-level Reviewer** audits whether the diff, the evidence and the claim are
-  trustworthy, then the **Compound Gate**, then the **slice Goal Gate**. Any unit that cannot
-  produce a quoted RED, or any gate that would require weakening an existing assertion, returns to
-  Open Loop instead of proceeding. **Records:**
+  / 1 passed, so only the absent-on-load pin was green before the implementation. **Then the
+  slice-level Reviewer** audited the whole 27-path slice: `PASS` / risk low / **Goal trust: PASS**,
+  7 low findings — F-1, F-2 and F-6 fixed, F-7 fixed with its own mutation proof (M5), F-3, F-4 and
+  F-5 deferred with their reasons — and it reached the slice verdict INDEPENDENTLY. **The Compound
+  Gate** folded two increments into existing Active Lessons, added the gate-window lesson, and held
+  one candidate in the Candidate Inbox; the **Goal Gate** closed the slice as **SATISFIED WITH ONE
+  CLAUSE WAIVED BY THE HUMAN**. Any unit that cannot produce a quoted RED, or any gate that would
+  require weakening an existing assertion, returns to Open Loop instead of proceeding. **Records:**
   the 010.1 Compound Gate learning write (`loop/LESSONS.md` — two new Active Lessons, plus two
   merged into existing ones) and the 010.1 ledger/CURRENT/STATE records went to an incremental
   Reviewer on 2026-10-21: round 1 returned BLOCK on six record findings (one high — `base` pointed
@@ -153,11 +155,18 @@ next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **
   lessons; two understatements), round 2 returned PASS with five further non-blocking findings (the
   `base`-advance wording, two pointer ranges, a quoted command missing its pathspec, the context
   pack's byte budget, and the operative-versus-absolute phrasing), and all of them are fixed in
-  `e5fe108` — the pack one completed in `94ecbae`, which caps the derived Active Lessons section and
-  raises the pack budget to 64000, with the underlying bound still a deferred harness capability in
-  `loop/TODO.md`. This pointer advance moves `base` to `94ecbae`, the parent of the 010.2 content
-  commit `cace228`, so the 010.2 reviewer's change surface is 010.2's own work (the 008 precedent,
-  `00a9672`).
+  `e5fe108` — the pack one completed in `94ecbae`, which capped the derived Active Lessons section and
+  raised the pack budget to 64000, with the underlying bound still a deferred harness capability in
+  `loop/TODO.md`. That cap was set BELOW the section's own size, so the pack silently truncated the
+  newest lessons; the slice's closure raised it to 16000 B (the section is ~14700 B) and recorded a
+  prune rule as a deferred capability. This pointer advance moved `base` to `94ecbae`, the parent of the
+  010.2 content commit `cace228`, so the 010.2 reviewer's change surface was 010.2's own work (the 008
+  precedent, `00a9672`). **The slice's own pointer advance** follows this closure as a SEPARATE
+  commit: it advances `base` to the closure commit and rewrites `review_fingerprint` with the value
+  recomputed over that new base, in the same commit — necessary because `base` is not stripped from
+  the fingerprint stream, and convergent because `review_fingerprint` is stripped — and it records
+  the exit code that `git diff --exit-code` and `git diff --cached --exit-code` are observed to
+  return after the closure commit.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

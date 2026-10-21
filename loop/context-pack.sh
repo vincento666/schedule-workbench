@@ -15,7 +15,14 @@ role="orchestrator"
 max_bytes="${LOOP_CONTEXT_MAX_BYTES:-64000}"
 manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
 # The Active Lessons section is capped so the pack stays renderable as the lesson set grows.
-lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-8000}"
+# 2026-10-21 (slice 010's closure): the cap was set to 8000 while the section was
+# already ~12000 B, so the derived pack has been SILENTLY TRUNCATING the newest
+# lessons since that commit — an agent could not tell what it was missing, and the
+# three lessons slice 010 learned were among the hidden ones. A cap BELOW the
+# content hides content; it does not bound growth. The cap is now 16000 (the
+# section is ~14700 B), the total budget still governs the pack, and the section
+# itself needs a prune pass — tracked in loop/TODO.md.
+lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-16000}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
