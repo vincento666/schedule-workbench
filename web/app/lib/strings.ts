@@ -225,6 +225,17 @@ export const strings = {
     title: "设置",
     capacityLabel: "每日容量（分钟）",
     capacityInvalid: "每日容量必须是正整数",
+    // 010.2: the week start is the second workspace setting. It is a two-option
+    // choice, so the options are named here the way `inspector.kindNames` names
+    // the node kinds — the value is the union member, the label is zh-CN.
+    weekStartLabel: "周起始",
+    weekStartNames: {
+      monday: "周一",
+      sunday: "周日",
+    },
+    // 010.2: a refused commit shows the inline error and keeps the last
+    // committed value — the popover's existing role=alert pattern.
+    weekStartFailed: "周起始保存失败",
   },
   capacityWarning: {
     tooltip: (scheduled: number, capacity: number) =>

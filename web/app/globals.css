@@ -583,6 +583,18 @@ body {
   font-size: 13px;
 }
 
+/* 010.2: the week start is a native <select> in the same popover, so it needs
+   the same field treatment as the input above — otherwise it renders unstyled. */
+.popover-field select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
 .popover-error {
   margin: 0;
   font-size: 12px;

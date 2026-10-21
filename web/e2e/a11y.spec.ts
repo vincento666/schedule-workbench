@@ -395,6 +395,20 @@ test("006.4b a11y: failure-notice toast has no critical/serious violations", asy
   await page.unroute("**/api/items/*");
 });
 
+test("010.2 a11y: the settings popover open has no critical/serious violations", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "设置" });
+  await expect(dialog).toBeVisible();
+  // The new field is really rendered before the scan — a scan over a popover
+  // without it would pass vacuously.
+  await expect(dialog.getByLabel("周起始")).toBeVisible();
+  expect(await scan(page, "settings-popover")).toEqual([]);
+});
+
 test("007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations", async ({
   page,
 }) => {

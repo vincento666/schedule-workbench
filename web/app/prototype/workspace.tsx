@@ -360,14 +360,17 @@ export function PrototypeWorkspace() {
 
   // 010.1: the week start is workspace config, not item data — like the daily
   // capacity, the commit is intentionally NOT pushed onto the undo stack
-  // (settings changes are re-made, not undone). 010.2 is where the control
-  // that calls this lands; the write path is usable without it.
+  // (settings changes are re-made, not undone).
+  // 010.2: the settings popover is where the control now lives, and the
+  // matrix's 28-day window is computed SERVER-side (`/api/state`) while the
+  // month grid, week agenda and timeline read the week start out of the state
+  // too — so the client RE-READS the state after the commit instead of
+  // assuming the value it just picked. What lands on screen is the server's
+  // answer, not the user's click.
   async function commitWeekStart(weekStart: WeekStart): Promise<boolean> {
     const ok = await adapter.updateWeekStart(weekStart);
     if (!ok) return false;
-    setState((prev) =>
-      prev ? { ...prev, workspace: { ...prev.workspace, weekStart } } : prev,
-    );
+    await loadState();
     return true;
   }
 
@@ -1932,7 +1935,9 @@ export function PrototypeWorkspace() {
           <SettingsPopover
             anchor={settingsAnchor}
             capacity={dailyCapacity}
+            weekStart={state.workspace.weekStart ?? "monday"}
             onCommit={commitDailyCapacity}
+            onWeekStartCommit={commitWeekStart}
             onClose={() => setSettingsAnchor(null)}
           />
         ) : null}
