@@ -33,7 +33,11 @@
   (`independent-lenses-unavailable`), 7 low findings: F-1, F-2 and F-6 fixed, F-7 fixed with its own
   mutation proof, and F-3, F-4 and F-5 deferred with their reasons. The Reviewer reached the intended
   slice verdict INDEPENDENTLY and stated that no criterion was quietly narrowed, no gate weakened and no
-  defect was hidden.
+  defect was hidden. **Then the closure write went to an incremental Reviewer**, because it changed the
+  reviewed surface: round 1 returned BLOCK (one medium blocker — the records claimed the tracked
+  write-isolation form was clean while the gate log read `GATE_TRACKED_CLEAN_EXIT=1` — plus six low
+  findings), round 2 returned `PASS` / risk low / `Goal trust: PASS` once those were fixed, and its
+  three remaining remedies were applied in the closure commit `1e89c34`.
 - **The one waiver (2026-10-21, "豁免该项").** Acceptance item 9's clause "the final `git status
   --porcelain` is empty" is **WAIVED, not met** — it cannot hold while another line's live,
   still-unaccepted `docs/prd/` drafts stay in the tree, and 010's contract forbids touching them. The
@@ -53,6 +57,13 @@
   a run in that band reports N-1 passed + 1 skipped with exit 0). One candidate was HELD in the
   Candidate Inbox, not promoted (the controlled-revert dependency — mechanism-derived, not
   reproduced). NO-PROMOTION for four further signals, and nothing went to `AGENTS.md`.
+- **Where the slice stands in git.** The slice's closure commit is `1e89c34` — ten paths (nine record
+  and test files plus the added Product Re-entry draft); the untracked `docs/prd/` drafts were NOT
+  staged, NOT committed and NOT touched. The pointer commit that follows advances `base` to that
+  commit and rewrites `review_fingerprint` over the new base in the same commit. **The tracked
+  write-isolation form was OBSERVED to pass after the closure commit**: `git diff --exit-code` exit 0
+  and `git diff --cached --exit-code` exit 0, with `git status --porcelain` showing only `?? docs/` —
+  so the STRICT form still fails on exactly the waived cause and nothing else.
 - **Deferred, deliberately NOT closed:** the slice Reviewer's F-3 (the unchecked `Object.entries`
   downcast), F-4 (the shared error line's cross-clear) and F-5 (the controlled-revert dependency), all
   recorded in the ledger's 010.2 row; the carried-forward 007/009 open points (the FilePanel
@@ -65,7 +76,12 @@
   accepted roadmap, the delivery evidence and the known risks, and state `no recommendation` if the
   evidence is insufficient. It must NOT create a canonical PRD/spec, issue, PR, merge or product change
   without NEW authorization; a selected direction returns to Open Loop for alignment and a Contract Gate.
-  The draft belongs in `.omx/drafts/`.
+  The draft belongs in `.omx/drafts/`. **It is drafted**: `.omx/drafts/2026-10-21-slice-011-product-reentry.md`
+  recommends Direction 1 (close the verification and hygiene debt, no new product surface) and names
+  Direction 2 (the team-project-workbench direction) as available but needing a product-intent
+  conversation first. It creates NO canonical PRD, spec, issue, PR, merge or product change; two things
+  wait on the human — the PRD-storage convention for `loop/spec-flow.md`, and whether Direction 2 is
+  wanted now.
 - **Harness facts on record.** `loop/hooks/pretool.sh`'s write guard reads a `status` field from
   `loop/CURRENT.md`, but the house had only ever written `state` — so the guard refused EVERY
   product-source write and the check was inert; `loop/CURRENT.md` now carries `status` as well (it is
@@ -73,7 +89,7 @@
   context pack's derived **Active Lessons cap was set BELOW the section's own size** (8000 B against
   ~12000 B), so the pack had been silently truncating the newest lessons since that cap landed — an
   agent could not tell what it was missing, and the three lessons 010 learned were among the hidden
-  ones. The cap is now 16000 B (the section is ~14700 B), the pack renders about 53 KB of its 64000
+  ones. The cap is now 16000 B (the section is ~14700 B), the pack renders about 55 KB of its 64000
   budget — a deliberately APPROXIMATE figure, because the records that state it also change the
   pack's size — and a prune rule for the section is a deferred capability in `loop/TODO.md`. The
   `split_scope` manifest defect (the git pathspecs match nothing, so `changed_path_count` is 0
