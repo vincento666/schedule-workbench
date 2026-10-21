@@ -6,10 +6,16 @@ set -euo pipefail
 role="orchestrator"
 # 2026-10-21: the default was 24000, which no real slice pack fits — the pack
 # refused to render for EVERY role ("context pack is 41457 bytes; budget is
-# 24000"), so the harness's own first step failed. 48000 covers the current
-# contract without unbounded growth; `LOOP_CONTEXT_MAX_BYTES` still overrides.
-max_bytes="${LOOP_CONTEXT_MAX_BYTES:-48000}"
+# 24000"), so the harness's own first step failed. The budget alone is not a
+# bound: the pack grew past 48000 again as the records grew, so the fastest-
+# growing DERIVED section (Active Lessons) is now capped separately below, and
+# the default is 64000 to leave headroom for the checkpoint and the contract.
+# `LOOP_CONTEXT_MAX_BYTES` still overrides; the underlying bound is still unset
+# and is tracked in loop/TODO.md.
+max_bytes="${LOOP_CONTEXT_MAX_BYTES:-64000}"
 manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
+# The Active Lessons section is capped so the pack stays renderable as the lesson set grows.
+lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-8000}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -129,6 +135,36 @@ section() {
       }
     }
   ' "$file"
+}
+
+# 2026-10-21: the Active Lessons section grows with every slice's Compound Gate, so a
+# fixed byte budget on the whole pack eventually fails for EVERY role (the pack refused
+# to render at 49545 B against a 48000 B budget, and the refusal recurs as the records
+# grow). The pack is DERIVED context — its own header says the canonical files remain
+# authoritative — so this section is capped here, and the marker names the canonical
+# file so a reader can always get the full set. The RECOVERY CHECKPOINT is deliberately
+# NOT capped: it is the recovery context and must stay whole.
+cap_derived_section() {
+  local file="$1"
+  local anchor="$2"
+  local max_bytes="$3"
+  local body
+  body="$(section "$file" "$anchor")" || return 1
+  if [ "${#body}" -le "$max_bytes" ]; then
+    printf '%s\n' "$body"
+    return 0
+  fi
+  printf '%s\n' "$body" | awk -v max="$max_bytes" -v src="$file" '
+    BEGIN { acc = 0 }
+    {
+      if (acc + length($0) + 1 > max) {
+        printf "\n[truncated at %s bytes — the full set is in %s]\n", max, src
+        exit
+      }
+      print
+      acc += length($0) + 1
+    }
+  '
 }
 
 split_scope() {
@@ -351,7 +387,7 @@ trap 'rm -f "$pack" "$manifest"' EXIT
 
   if [ -f "$lessons" ] && grep -Fq '## Active Lessons' "$lessons"; then
     printf '\n## Active Lessons\n\n'
-    section "$lessons" "Active Lessons" | sed '1d'
+    cap_derived_section "$lessons" "Active Lessons" "$lessons_max_bytes" | sed '1d'
   fi
 
   printf '\n## Change Manifest\n\n'

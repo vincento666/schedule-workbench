@@ -120,8 +120,12 @@
 - **Harness fix (2026-10-21):** the incremental Reviewer found that `loop/context-pack.sh --role
   <role>` exited **2 for every role** — the pack needed 41457 B against a 24000 B default, so the
   harness's own mandated first step (`AGENTS.md:3`) failed and every agent had to read the files by
-  hand. The default is now 48000 (the `LOOP_CONTEXT_MAX_BYTES` override still wins) and all four
-  roles render at ~42 KB. The underlying bound is still unset, and the Reviewer also found that
+  hand. Raising the default was NOT a bound: the pack grew past 48000 again (49545 B) as the waiver
+  records landed, and the refusal recurs for every role. So the fastest-growing DERIVED section —
+  **Active Lessons** — is now capped at 8000 B with a marker naming the canonical file (the pack is
+  derived context; its own header says the canonical files remain authoritative), while the
+  RECOVERY CHECKPOINT is deliberately not capped, and the default budget is 64000. All four roles
+  render at ~45.4 KB. The underlying bound is still unset, and the Reviewer also found that
   `split_scope` splits the prose `frozen_scope` on commas, so the git pathspecs match nothing and
   `changed_path_count` is 0 regardless of `base` (the base steers only the diff fingerprint). Both
   are recorded as deferred harness capabilities in `loop/TODO.md` rather than fixed ad hoc.
