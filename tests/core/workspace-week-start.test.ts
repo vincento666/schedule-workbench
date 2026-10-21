@@ -15,12 +15,15 @@ import {
 // The workspace write stamps `updatedAt` with MILLISECOND resolution, so a
 // pin that claims "the timestamp moved" races the wall clock: two writes can
 // land in the same millisecond and produce the identical string. Measured on
-// this machine, 31 of 40 iterations on a warm process collided, so the pin
-// would fail for a reason that has nothing to do with the behavior under
-// test. The clock is therefore frozen here — only `Date` is faked, so the
-// timers and the file writes stay real — and the write is moved to a known
-// later instant. This is the same practice `tests/core/timer.test.ts` uses
-// for its timestamp pins.
+// this machine, 20–31 of 40 iterations on a warm process collided (the rate
+// moves with load), so the pin would fail for a reason that has nothing to do
+// with the behavior under test. The clock is therefore frozen here — only
+// `Date` is faked, so the timers and the file writes stay real — and the
+// write is moved to a known later instant. This is the same PRACTICE
+// `tests/core/timer.test.ts` uses for its timestamp pins — a fixed, asserted
+// instant instead of a wall-clock comparison — with a different mechanism:
+// `timer.test.ts` injects the instant into the timer API, while the workspace
+// setter stamps `new Date()` itself, so the clock is frozen here instead.
 const T0 = new Date("2026-08-28T10:00:00.000Z");
 const T1 = new Date(T0.getTime() + 1_000);
 
