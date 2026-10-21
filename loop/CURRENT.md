@@ -34,7 +34,7 @@ budget_policy: Slice 8 (010) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 6b28e7c
+base: 94ecbae
 merge_target: main
 frozen_scope: per the accepted 010 contract; exactly one core setter, one route field, one adapter
   method, one field in the EXISTING settings popover, plus their pins; no schema change and no
@@ -48,7 +48,15 @@ frozen_scope: per the accepted 010 contract; exactly one core setter, one route 
   no `nested-interactive` fix (suspended by human decision); no OpenSpec backfill of slices 001–007;
   no mobile/AI/sync/deploy/push.
 evidence_location: specs/010-week-start-reachability/tasks.md
-goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.1 is CLOSED as a unit**: the
+goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.2 is BUILT and COMMITTED at
+  `cace228`** — the 周起始 field in the settings popover — and **its gates are green on that
+  candidate** (root vitest 32 files / 212 tests; root + web + core typechecks exit 0; full Playwright
+  **284 passed**; `build:gate` exit 0; `openspec validate --specs` 4 passed; write-isolation
+  before/after snapshots identical; `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the
+  distDir still importing `./.next/dev/types/routes.d.ts`; the 002 baseline PNGs byte-identical; the
+  UAT dev server on 3210 still **PID 53795** and 3211 free) — but **010.2 is NOT yet independently
+  verified**: the independent Checker and the slice-level Reviewer are the next two steps, and the
+  slice verdict follows them. Unit **010.1 is CLOSED as a unit**: the
   independent Checker returned `ALL GREEN` / `SATISFIED_CANDIDATE` twice (on `241c3a7` and again on the
   final candidate `e66dfee`), the Reviewer returned `PASS` / `Goal trust: PASS` with risk low and NO
   code defect, and the gates are green — **7 of the 8 literally; the write-isolation gate green in
@@ -96,31 +104,46 @@ next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **
   `dailyCapacityMinutes` (both optional, at least one required, all validation before any write), an
   adapter method mirroring `updateDailyCapacity`, and the prototype's `commitWeekStart` mirroring
   `commitDailyCapacity` — including the "settings are not undoable" semantics. It changed no
-  user-visible behavior, so the truth layer did not change in that unit. **Next unit: 010.2** — a 周起始
-  field in the settings popover that ALREADY EXISTS (`SettingsPopover`, 005.6 — it carries 每日容量
-  today), as a native `<select>` (the repo's existing pattern for a two-option choice), with
-  zh-CN strings from `strings.ts`, the e2e pins, the axe scan for the open popover, the "settings
-  dialog absent on load" pin that protects the 002 baseline, and the `workspace-settings` truth layer
-  updated. **Correction carried into 010.2 (from the 010.1 Reviewer):** the truth file
-  `openspec/specs/workspace-settings/spec.md` ALREADY EXISTS — it was added at the contract-acceptance
-  commit `fdd38a9` — so 010.2 must **UPDATE** it, not create it, and it must rewrite the scenario
-  "The week start cannot be changed (open gap)", whose clause "a Sunday workspace cannot be produced
-  through the app" is now false at the API level because 010.1 made the write path real. 010.2's
-  RED/TDD per the contract's plan: RED (e2e: the popover has no week-start field → the locator
-  resolves to zero elements → assertion-level red) → GREEN (the field + the commit + the state update)
-  → mutation proof (a control that renders but does not commit turns the window pin red while the 周一
-  control stays green) → the axe scan for the open settings popover → the "settings dialog absent on
-  load" pin that protects the 002 baseline → the `workspace-settings` truth file updated through the
-  change-proposal → archive route the repo already uses. Builder preflights and invokes the `tdd`
-  skill per `loop/spec-flow.md`, quotes an observable RED, then implements minimum GREEN.
-  Independent Checker proves acceptance; Reviewer audits the claim. Any unit that cannot produce a
-  quoted RED, or any gate that would require weakening an existing assertion, returns to Open Loop
-  instead of proceeding. **Records in flight:** the 010.1 Compound Gate learning write
-  (`loop/LESSONS.md` — two new Active Lessons, plus two merged into existing ones) and this unit's
-  ledger/CURRENT/STATE records went to an incremental Reviewer on 2026-10-21, which returned BLOCK on
-  six record findings (one high: `base` pointed at the wrong diff base; one fabricated figure; one
-  misattributed evidence chain; two near-duplicate lessons; two understatements). All six are fixed
-  in the commit that lands this pointer.
+  user-visible behavior, so the truth layer did not change in that unit. **010.2 is BUILT and
+  COMMITTED (`cace228`)** — the 周起始 field in the settings popover: a native `<select>` (the
+  repo's existing pattern for a two-option choice) with the two zh-CN options 周一 / 周日, committed
+  on change and CONTROLLED by the prop, with the client **re-reading the server's answer** after the
+  commit (`loadState()`) because the matrix's 28-day window is computed server-side in `/api/state`
+  while the month grid, week agenda and timeline read `weekStart` out of the state — a client that
+  only patched its local state would move three views and not the matrix; the zh-CN strings in
+  `strings.ts`; the `.popover-field select` CSS rule mirroring the input's; the e2e pins (the Sunday
+  window, a refused commit, the settings dialog absent on load, the 周一 control, and the control's
+  nativeness / accessible name / Tab position); an axe scan over the open popover; and the
+  `workspace-settings` truth layer updated through the change-proposal → archive route (1 RENAMED +
+  3 modified scenarios — the old "The week start cannot be changed (open gap)" scenario is gone,
+  because 010.1 made the write path real). **010.2 is NOT yet independently verified.** Next bounded
+  action: an **independent Checker** (read-only) proves 010.2's acceptance against the gates in
+  `loop/VERIFIERS.md`'s 010 section, then a **slice-level Reviewer** audits whether the diff, the
+  evidence and the claim are trustworthy, then the **Compound Gate**, then the **slice Goal Gate**.
+  The slice verdict will be **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's
+  tree-empty clause) unless a later finding says otherwise. The 010.2 RED/TDD record: RED 1 (e2e:
+  the popover had no week-start field → the locator resolved to zero elements) → GREEN 1 (the field
+  + the commit + the server re-read) → RED 2 (the refused commit had no `role="alert"` element) →
+  GREEN 2 (inline error + revert + nothing persisted) → mutation proof M4 (a control that renders
+  but does not commit turns the Sunday window pin red at `Expected "2026-07-19" / Received
+  "2026-07-20"` while the 周一 control stays green) → the axe scan → the "settings dialog absent on
+  load" pin → the truth file through the change-proposal → archive route. The keyboard VALUE-CHANGE
+  is deliberately **NOT** pinned (headless Chromium on macOS opens the OS popup instead of moving
+  the selection — a platform-dependent pin); the control's nativeness, accessible name and Tab
+  position are pinned instead. Any unit that cannot produce a quoted RED, or any gate that would
+  require weakening an existing assertion, returns to Open Loop instead of proceeding. **Records:**
+  the 010.1 Compound Gate learning write (`loop/LESSONS.md` — two new Active Lessons, plus two
+  merged into existing ones) and the 010.1 ledger/CURRENT/STATE records went to an incremental
+  Reviewer on 2026-10-21: round 1 returned BLOCK on six record findings (one high — `base` pointed
+  at the wrong diff base; one fabricated figure; one misattributed evidence chain; two near-duplicate
+  lessons; two understatements), round 2 returned PASS with five further non-blocking findings (the
+  `base`-advance wording, two pointer ranges, a quoted command missing its pathspec, the context
+  pack's byte budget, and the operative-versus-absolute phrasing), and all of them are fixed in
+  `e5fe108` — the pack one completed in `94ecbae`, which caps the derived Active Lessons section and
+  raises the pack budget to 64000, with the underlying bound still a deferred harness capability in
+  `loop/TODO.md`. This pointer advance moves `base` to `94ecbae`, the parent of the 010.2 content
+  commit `cace228`, so the 010.2 reviewer's change surface is 010.2's own work (the 008 precedent,
+  `00a9672`).
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

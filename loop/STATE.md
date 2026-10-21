@@ -4,8 +4,9 @@
 
 - Objective/contract: Slice 8 (010 Week Start Reachability) under
   `specs/010-week-start-reachability/spec.md` — **accepted by the human on 2026-10-21, as drafted**.
-  State: **OPEN, execution authority STARTED, unit 010.1 closed as a unit, 010.2 not yet built.** No
-  slice-level Goal Gate verdict is claimed for 010.
+  State: **OPEN, execution authority STARTED, unit 010.1 closed as a unit, 010.2 BUILT and COMMITTED
+  at `cace228` but NOT yet independently verified.** No slice-level Goal Gate verdict is claimed for
+  010.
 - Direction, settled by the human on 2026-10-20: **make `weekStart` reachable.** The human saw two
   candidates side by side — this session's 010 re-entry review's Direction 2 and a parallel session's
   larger team-project-workbench PRD — picked Direction 2, and **rolled the parallel session back on
@@ -42,18 +43,47 @@
   `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the distDir still importing
   `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs untouched, the UAT dev server on 3210 still
   **PID 53795** and 3211 free. Nothing pushed — the repo has no remote.
-- **Records write in flight (2026-10-21):** the 010.1 Compound Gate learning write + this unit's
-  ledger/CURRENT/STATE records went to an incremental Reviewer, which returned **BLOCK** on six
-  record findings — one HIGH (`base` in CURRENT.md pointed at the wrong diff base: `context-pack.sh`
-  feeds it to `git diff --name-only`, so the 010.2 reviewer's inventory would have included 010.1's
-  10 paths), one fabricated figure (a "20x" ratio in LESSONS.md that nothing in the repo supported),
-  one misattributed evidence chain, two near-duplicate lessons that belonged merged into existing
-  Active Lessons, and two understatements (the "all 8 gates are green" phrase, and the carried-forward
-  open points dropped by the checkpoint replacement). All six are fixed in the commit that lands this
-  checkpoint, and a FOLLOW-UP pointer commit then advances `base` to the records commit itself (a
-  commit cannot contain its own hash) — the 008 precedent, `00a9672 008: record the 008.4 commit in
-  the loop pointer and advance the base`, which advanced `base` to the unit's content commit one
-  commit earlier.
+- **010.2 is BUILT and COMMITTED (`cace228`)** — the 周起始 field in the settings popover: a native
+  `<select>` (周一 / 周日) that commits on change and is CONTROLLED by the prop, with the client
+  re-reading the server's answer after the commit (`loadState()`) because the matrix's 28-day
+  window is computed server-side in `/api/state`; the zh-CN strings in `strings.ts`; the
+  `.popover-field select` CSS rule mirroring the input's; the e2e pins (Sunday window, refused
+  commit, settings dialog absent on load, the 周一 control, the control's nativeness / accessible
+  name / Tab position); an axe scan over the open popover; and the `workspace-settings` truth layer
+  updated through the change-proposal → archive route (1 RENAMED + 3 modified scenarios).
+  **010.2 evidence:** RED 1 (the locator `getByLabel('周起始')` resolved to 0 elements in the open
+  dialog — assertion-level, not a build error) → GREEN 1 (the field, the commit, the server
+  re-read) → RED 2 (`getByRole('alert')` found nothing on the refused path) → GREEN 2 (the inline
+  error names the field, nothing is persisted, the controlled control reverts) → mutation proof M4
+  (a control that renders but does not commit turns the Sunday window pin red at
+  `Expected "2026-07-19" / Received "2026-07-20"` while the 周一 control stays green). The keyboard
+  VALUE-CHANGE is deliberately NOT pinned: headless Chromium on macOS opens the OS popup instead of
+  moving the selection (ArrowDown / ArrowRight / Alt+ArrowDown / End / ArrowUp all probed), so
+  pinning it would be a platform-dependent pin — the control's nativeness, accessible name and Tab
+  position are pinned instead. **010.2 gates** (green on `cace228`): root vitest 32 files / 212
+  tests, root + web + core typechecks exit 0, full Playwright **284 passed**, `build:gate` exit 0,
+  `openspec validate --specs` 4 passed, write-isolation before/after snapshots identical,
+  `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the distDir still importing
+  `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, the UAT dev server on 3210
+  still **PID 53795** and 3211 free.
+- **010.2 is NOT yet independently verified.** The independent Checker and the slice-level Reviewer
+  are the next two steps; the slice Goal Gate follows the Compound Gate. The expected slice verdict
+  is **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause),
+  unless a later finding says otherwise.
+- **The 010.1 records write is CLOSED (2026-10-21).** The 010.1 Compound Gate learning write
+  (`loop/LESSONS.md`) + the 010.1 ledger/CURRENT/STATE records went to an incremental Reviewer:
+  round 1 returned **BLOCK** on six record findings — one HIGH (`base` in CURRENT.md pointed at the
+  wrong diff base: `context-pack.sh` feeds it to `git diff --name-only`, so the 010.2 reviewer's
+  inventory would have included 010.1's 10 paths), one fabricated figure (a "20x" ratio in
+  LESSONS.md that nothing in the repo supported), one misattributed evidence chain, two
+  near-duplicate lessons that belonged merged into existing Active Lessons, and two understatements
+  (the "all 8 gates are green" phrase, and the carried-forward open points dropped by the checkpoint
+  replacement) — and round 2 returned **PASS** with five further non-blocking findings (the
+  `base`-advance wording, two pointer ranges, a quoted command missing its pathspec, the context
+  pack's byte budget, and the operative-versus-absolute phrasing). All eleven are fixed: the records
+  landed in `e5fe108`, and the pack one was completed in `94ecbae` (the derived Active Lessons
+  section is now capped at 8000 B and the budget raised to 64000; the underlying bound stays a
+  deferred harness capability in `loop/TODO.md`).
 - **Compound Gate done for 010.1**: four new Active Lessons were drafted, and the incremental Reviewer
   merged two of them into existing lessons rather than appending them: the final result is TWO new
   standalone Active Lessons — rebuild the core before a core-side mutation proof, and quote the
@@ -61,21 +91,21 @@
   increments folded into existing blocks (sub-second timestamp pins freeze the clock and assert an
   exact instant; the write-isolation gate's operative form is before/after snapshot EQUALITY, not
   "the tree is empty").
-- **Next unit: 010.2** — a 周起始 field in the settings popover that **already exists**
-  (`SettingsPopover`, 005.6 — it carries 每日容量 today), as a native `<select>`, with zh-CN strings
-  from `strings.ts`, the e2e pins, the axe scan for the open popover, the "settings dialog absent on
-  load" pin that protects the 002 baseline, and the `workspace-settings` truth layer updated.
-  **Correction carried into 010.2 (from the 010.1 Reviewer):** the truth file
-  `openspec/specs/workspace-settings/spec.md` **ALREADY EXISTS** — it was added at the acceptance
-  commit `fdd38a9` — so 010.2 must **UPDATE** it, not create it, and must rewrite the scenario
-  "The week start cannot be changed (open gap)", whose clause "a Sunday workspace cannot be produced
-  through the app" is now false at the API level because 010.1 made the write path real.
+- **Next bounded action:** an **independent Checker** (read-only) proves 010.2's acceptance against
+  the gates in `loop/VERIFIERS.md`'s 010 section — it re-derives the mutation proof and the RED
+  shapes itself rather than trusting the ledger — then a **slice-level Reviewer** audits whether the
+  diff, the evidence and the claim are trustworthy, then the **Compound Gate**, then the **slice
+  Goal Gate**. The `workspace-settings` truth file ALREADY EXISTED (it was added at the acceptance
+  commit `fdd38a9`), so 010.2 **UPDATED** it rather than creating it, and the scenario "The week
+  start cannot be changed (open gap)" — whose clause "a Sunday workspace cannot be produced through
+  the app" was false at the API level once 010.1 made the write path real — was RENAMED to "can be
+  changed from the settings surface" through the repo's change-proposal → archive route.
 - **Open, deliberately (recorded, not pinned):** a two-field PATCH performs two separate core writes,
   so a failure in the second can leave a partial write (all validation still precedes all writes, so
   every REJECTED body writes nothing); the route's error string hardcodes the enum values in prose
-  (not a union declaration, no change now); `commitWeekStart` has no caller until 010.2 (the web
-  tsconfig does not enable `noUnusedLocals`); the truth layer's "a settings change is not undoable"
-  scenario is true by construction but unpinned. **Carried-forward open points from 007/009 are
+  (not a union declaration, no change now); `commitWeekStart` had no caller until 010.2 gave it one
+  (the web tsconfig does not enable `noUnusedLocals`, so the gap never failed a typecheck); the truth
+  layer's "a settings change is not undoable" scenario is true by construction but unpinned. **Carried-forward open points from 007/009 are
   unchanged and still open** (they are NOT superseded): the FilePanel inspector-rail observation
   (never reproduced at 1280×800), the four deferred engineering candidates (the `timeline-layout`
   module split, the `applyMove` options-object refactor, the `TimelineBar`/`TimelineSpanBar` markup
