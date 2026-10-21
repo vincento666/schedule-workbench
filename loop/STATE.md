@@ -66,10 +66,31 @@
   `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the distDir still importing
   `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, the UAT dev server on 3210
   still **PID 53795** and 3211 free.
-- **010.2 is NOT yet independently verified.** The independent Checker and the slice-level Reviewer
-  are the next two steps; the slice Goal Gate follows the Compound Gate. The expected slice verdict
-  is **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause),
-  unless a later finding says otherwise.
+- **010.2's independent Checker returned `ALL GREEN` / `SATISFIED_CANDIDATE`** (no Blocker, no
+  Major, no behavior defect). It re-derived the load-bearing proofs itself instead of trusting the
+  ledger: **M4 re-applied independently** (the popover's `onChange` commit path neutered, with 3211
+  confirmed FREE first so Playwright's `reuseExistingServer: !process.env.CI` could not reuse a
+  stale server and skip the `.next-e2e` rebuild) → the Sunday pin red at
+  `Expected: "2026-07-19" / Received: "2026-07-20"`, the refused-commit pin red, and **the 周一
+  control green** (2 failed / 3 passed), restored byte-identically; **RED 1 reproduced verbatim**
+  (the `14 × locator resolved to 0 elements / unexpected value "0"` string) and **RED 2 reproduced**
+  (`element(s) not found`) by reconstructing the pre-010.2 and intermediate states, each restored
+  byte-identically. Its gate run: root vitest 32 files / 212 tests, three typechecks exit 0, full
+  Playwright **284 passed (2.8m)**, `build:gate` exit 0, `openspec validate --specs` 4 passed, the
+  write-isolation tracked form clean, 0 stray artifacts in the source/test paths, `next-env.d.ts` +
+  `tsconfig.json` unchanged with the distDir still importing `./.next/dev/types/routes.d.ts`, the 002
+  baseline PNGs byte-identical, 3210 = **PID 53795** throughout and 3211 free at the end. **The
+  STRICT tree-empty form FAILS with exactly one line, `?? docs/`** — the human's WAIVED clause,
+  reported as WAIVED and NOT met, never as a pass. Its ONE **Minor record** finding is fixed in the
+  ledger: the "green from the start" wording had covered three pins, but the Checker's own pre-010.2
+  reconstruction gave 4 failed / 1 passed, so only the absent-on-load pin was green before the
+  implementation — no assertion was weakened. Its limits: the `tdd` skill invocation and the
+  chronological RED→GREEN order are Builder-attested only; 010.1's M1–M3 were not re-derived; and
+  "survives a reload" for the UI path and "the views agree" after a UI-driven change hold by
+  composition across the core, API, 008.2 and 010.2 pins, not by one end-to-end UI→all-views pin.
+- **010.2 still needs the slice-level Reviewer's trust audit**; the Compound Gate and the slice
+  Goal Gate follow. The expected slice verdict is **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN**
+  (acceptance item 9's tree-empty clause), unless a later finding says otherwise.
 - **The 010.1 records write is CLOSED (2026-10-21).** The 010.1 Compound Gate learning write
   (`loop/LESSONS.md`) + the 010.1 ledger/CURRENT/STATE records went to an incremental Reviewer:
   round 1 returned **BLOCK** on six record findings — one HIGH (`base` in CURRENT.md pointed at the
@@ -91,12 +112,10 @@
   increments folded into existing blocks (sub-second timestamp pins freeze the clock and assert an
   exact instant; the write-isolation gate's operative form is before/after snapshot EQUALITY, not
   "the tree is empty").
-- **Next bounded action:** an **independent Checker** (read-only) proves 010.2's acceptance against
-  the gates in `loop/VERIFIERS.md`'s 010 section — it re-derives the mutation proof and the RED
-  shapes itself rather than trusting the ledger — then a **slice-level Reviewer** audits whether the
-  diff, the evidence and the claim are trustworthy, then the **Compound Gate**, then the **slice
-  Goal Gate**. The `workspace-settings` truth file ALREADY EXISTED (it was added at the acceptance
-  commit `fdd38a9`), so 010.2 **UPDATED** it rather than creating it, and the scenario "The week
+- **Next bounded action:** a **slice-level Reviewer** audits whether 010.2's diff, its evidence and
+  the completion claim are trustworthy, then the **Compound Gate**, then the **slice Goal Gate**. The
+  `workspace-settings` truth file ALREADY EXISTED (it was added at the acceptance commit
+  `fdd38a9`), so 010.2 **UPDATED** it rather than creating it, and the scenario "The week
   start cannot be changed (open gap)" — whose clause "a Sunday workspace cannot be produced through
   the app" was false at the API level once 010.1 made the write path real — was RENAMED to "can be
   changed from the settings surface" through the repo's change-proposal → archive route.

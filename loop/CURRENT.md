@@ -54,9 +54,12 @@ goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.2 is 
   **284 passed**; `build:gate` exit 0; `openspec validate --specs` 4 passed; write-isolation
   before/after snapshots identical; `web/next-env.d.ts` + `web/tsconfig.json` unchanged with the
   distDir still importing `./.next/dev/types/routes.d.ts`; the 002 baseline PNGs byte-identical; the
-  UAT dev server on 3210 still **PID 53795** and 3211 free) — but **010.2 is NOT yet independently
-  verified**: the independent Checker and the slice-level Reviewer are the next two steps, and the
-  slice verdict follows them. Unit **010.1 is CLOSED as a unit**: the
+  UAT dev server on 3210 still **PID 53795** and 3211 free) — and the **independent Checker returned
+  `ALL GREEN` / `SATISFIED_CANDIDATE`** (no Blocker, no Major, no behavior defect; its M4 mutation
+  proof and both RED shapes were re-derived independently, and its one Minor **record** finding — a
+  ledger wording scope — is fixed in the ledger). **010.2 still needs the slice-level Reviewer's
+  trust audit** before the slice verdict, and the slice Goal Gate follows that. Unit **010.1 is
+  CLOSED as a unit**: the
   independent Checker returned `ALL GREEN` / `SATISFIED_CANDIDATE` twice (on `241c3a7` and again on the
   final candidate `e66dfee`), the Reviewer returned `PASS` / `Goal trust: PASS` with risk low and NO
   code defect, and the gates are green — **7 of the 8 literally; the write-isolation gate green in
@@ -130,8 +133,19 @@ next: **Slice 010 is OPEN and accepted** (`9b13264` + the acceptance commit). **
   load" pin → the truth file through the change-proposal → archive route. The keyboard VALUE-CHANGE
   is deliberately **NOT** pinned (headless Chromium on macOS opens the OS popup instead of moving
   the selection — a platform-dependent pin); the control's nativeness, accessible name and Tab
-  position are pinned instead. Any unit that cannot produce a quoted RED, or any gate that would
-  require weakening an existing assertion, returns to Open Loop instead of proceeding. **Records:**
+  position are pinned instead. **The independent Checker is DONE** — `ALL GREEN` /
+  `SATISFIED_CANDIDATE`, no Blocker, no Major, no behavior defect; it re-derived the M4 mutation
+  proof and BOTH RED shapes itself (M4 with 3211 confirmed free first, so the Playwright
+  `reuseExistingServer` path could not skip the `.next-e2e` rebuild), re-ran every gate with counts
+  (32 files / 212 tests, three typechecks, 284 Playwright, `build:gate`, `openspec` 4 passed, and
+  the STRICT tree-empty form failing on `?? docs/` alone — the waived clause, reported as WAIVED and
+  not met), and raised ONE Minor **record** finding, now fixed in the ledger: the "green from the
+  start" wording had covered three pins, but the Checker's own pre-010.2 reconstruction gave 4 failed
+  / 1 passed, so only the absent-on-load pin was green before the implementation. **Next bounded
+  action:** a **slice-level Reviewer** audits whether the diff, the evidence and the claim are
+  trustworthy, then the **Compound Gate**, then the **slice Goal Gate**. Any unit that cannot
+  produce a quoted RED, or any gate that would require weakening an existing assertion, returns to
+  Open Loop instead of proceeding. **Records:**
   the 010.1 Compound Gate learning write (`loop/LESSONS.md` — two new Active Lessons, plus two
   merged into existing ones) and the 010.1 ledger/CURRENT/STATE records went to an incremental
   Reviewer on 2026-10-21: round 1 returned BLOCK on six record findings (one high — `base` pointed
