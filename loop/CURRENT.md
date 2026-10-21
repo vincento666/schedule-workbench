@@ -34,7 +34,7 @@ budget_policy: Slice 8 (010) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: bba1b75
+base: 6b28e7c
 merge_target: main
 frozen_scope: per the accepted 010 contract; exactly one core setter, one route field, one adapter
   method, one field in the EXISTING settings popover, plus their pins; no schema change and no
