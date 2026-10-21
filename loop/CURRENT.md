@@ -56,8 +56,11 @@ goal_gate: slice 010 — **PENDING, no slice verdict claimed.** Unit **010.1 is 
   `loop/VERIFIERS.md:16`, `test -z "$(git status --porcelain)"`, cannot pass while the out-of-scope
   untracked `docs/` directory exists — not 010.1's doing — and after this records write lands, `docs/`
   is its only remaining cause. (Gate 8 of the seven, the distDir restore, is separate and literally
-  green: `web/next-env.d.ts` still imports `./.next/dev/types/routes.d.ts`.) **No item waived, no
-  criterion narrowed, and the contract was NOT re-written to make anything pass**. One defect was found and fixed inside the unit: the core
+  green: `web/next-env.d.ts` still imports `./.next/dev/types/routes.d.ts`.) **For unit 010.1: no item
+  waived, no criterion narrowed, and the contract was NOT re-written to make anything pass** (the
+  SLICE-level waiver of acceptance item 9's tree-empty clause is recorded below, and in the slice
+  ledger — it is a slice-level fact, not a unit-level one). One defect
+  was found and fixed inside the unit: the core
   pin's `updatedAt` assertion was timing-dependent (millisecond resolution; 20–31 collisions in 40 warm
   iterations), so the clock is now frozen and the pin asserts an exact instant (`e66dfee`). The SLICE
   Goal Gate still needs 010.2 plus candidate + Checker evidence + Reviewer trust review + limits, and
