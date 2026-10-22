@@ -110,6 +110,48 @@ default suite and must not run during 010 — the captured view does not change,
 
 Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
+## 011-gantt-time-axis
+
+**DRAFT — drafted with the contract on 2026-10-22; every row becomes ACTIVE only when the human
+accepts the contract at the Contract Gate.** Until then the write guard is closed
+(`loop/CURRENT.md` `status: draft`) and no product source may be written. The contract is
+`specs/011-gantt-time-axis/spec.md`; the evidence ledger is `specs/011-gantt-time-axis/tasks.md`.
+
+011 gives the timeline one continuous wall-clock axis: the seven day columns become equal, adjacent
+segments of a week-long axis (the 4px gutter goes), a labeled `HH:mm` ruler rides the axis at a
+switchable tier (1h / 30min / 15min, default 30min, view-local and not persisted), the row label
+carries the item's title instead of a mixed `HH:mm`/`M/D`, and the drag and resize work on the same
+coordinate system the user reads (挂钟拖拽: the time follows the pointer, the duration does not
+change; edge handles are tick-granular, including on `time_block`s).
+
+| Status | Purpose | Command |
+|---|---|---|
+| DRAFT (active after acceptance) | root regression | `pnpm run test` |
+| DRAFT | root typecheck | `pnpm run typecheck` |
+| DRAFT | web typecheck | `pnpm --filter web run typecheck` |
+| DRAFT | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| DRAFT | browser E2E | `pnpm --filter web exec playwright test` |
+| DRAFT | focused timeline spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/timeline-view.spec.ts` |
+| DRAFT | web production build | `pnpm --filter web run build:gate` |
+| DRAFT | truth layer | `openspec validate --specs` |
+| DRAFT | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
+| DRAFT | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
+| DRAFT | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+| DRAFT | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
+| NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **011 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
+
+The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
+server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST use
+`.next-gate` whenever that dev server may be live. The screenshot capture stays **out** of the
+default suite and must not run during 011 — the capture asserts the *matrix* grid
+(`web/e2e/screenshots.spec.ts:13`) and never opens the timeline, so the captured view does not change
+and re-capturing the 002 baseline would be an unjustified overwrite of a closed slice's evidence.
+
+011 replaces some delivered timeline behavior, so the existing pins that assert it are updated **in
+place** with a comment naming the requirement they now serve — never deleted silently, never
+weakened without a stated reason. The full map (pin → replacement, and the truth-layer scenarios
+that are reversed) is the ledger's "011 replaced pins and truth-layer scenarios" row.
+
 ## 009-view-consistency-completion (closed)
 
 Active gates for the accepted 009 contract
