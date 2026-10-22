@@ -63,15 +63,28 @@
   commit and rewrites `review_fingerprint` over the new base in the same commit. **The tracked
   write-isolation form was OBSERVED to pass after the closure commit**: `git diff --exit-code` exit 0
   and `git diff --cached --exit-code` exit 0, with `git status --porcelain` showing only `?? docs/` —
-  so the STRICT form still fails on exactly the waived cause and nothing else.
+  so the STRICT form still fails on exactly the waived cause and nothing else. That was the state at
+  `d4882a5`. **The PRD-storage write-back (2026-10-22) is a new tracked change on top of it**,
+  so the tree is dirty again by exactly its own paths until its commit lands; the pointer commit
+  after it re-observes the form and records what it observes, and advances `base` to the write-back
+  commit, so `review_fingerprint` is recomputed in that same commit (`base` is not stripped from the
+  fingerprint stream).
 - **Deferred, deliberately NOT closed:** the slice Reviewer's F-3 (the unchecked `Object.entries`
   downcast), F-4 (the shared error line's cross-clear) and F-5 (the controlled-revert dependency), all
   recorded in the ledger's 010.2 row; the carried-forward 007/009 open points (the FilePanel
   inspector-rail observation, the four deferred engineering candidates, the three 009-era unpinned
   truth-layer scenarios, the `.local-data/default-workspace` note — see
   `.omx/drafts/2026-10-20-slice-010-product-reentry.md:66-67` and `:86-99`, and
-  `specs/009-view-consistency-completion/spec.md:85`); and `loop/spec-flow.md`'s missing PRD-storage
-  convention, whose surviving copy is `docs/prd/README.md` and which the human applies.
+  `specs/009-view-consistency-completion/spec.md:85`).
+- **Closed after 010, on 2026-10-22:** `loop/spec-flow.md`'s PRD-storage convention — written
+  back by the 010/011 closure line from the surviving copy `docs/prd/README.md`, after the human
+  confirmed that the convention belongs to that line and that the team-project-workbench line does
+  not write `loop/spec-flow.md` and, since the human's 2026-10-21 roll-back, has left `loop/`,
+  `specs/` and `openspec/` unchanged. 010 itself did NOT close it (its contract forbids touching
+  `docs/prd/`). The write-back changed no product source, no truth layer and no contract;
+  `docs/prd/` stays untracked and untouched by this line. **It needed no new contract:** it changed
+  no product behavior, no truth layer and no acceptance evidence, and the human's 2026-10-22 ruling
+  is its authority; it was reviewed as a records change before commit.
 - **Next bounded action:** the **Product Re-entry Review** — recommend the next candidates from the
   accepted roadmap, the delivery evidence and the known risks, and state `no recommendation` if the
   evidence is insufficient. It must NOT create a canonical PRD/spec, issue, PR, merge or product change
@@ -79,9 +92,9 @@
   The draft belongs in `.omx/drafts/`. **It is drafted**: `.omx/drafts/2026-10-21-slice-011-product-reentry.md`
   recommends Direction 1 (close the verification and hygiene debt, no new product surface) and names
   Direction 2 (the team-project-workbench direction) as available but needing a product-intent
-  conversation first. It creates NO canonical PRD, spec, issue, PR, merge or product change; two things
-  wait on the human — the PRD-storage convention for `loop/spec-flow.md`, and whether Direction 2 is
-  wanted now.
+  conversation first. It creates NO canonical PRD, spec, issue, PR, merge or product change; one
+  thing waits on the human — whether Direction 2 is wanted now. (The PRD-storage convention for
+  `loop/spec-flow.md` was settled on 2026-10-22 and is no longer waiting on anyone.)
 - **Harness facts on record.** `loop/hooks/pretool.sh`'s write guard reads a `status` field from
   `loop/CURRENT.md`, but the house had only ever written `state` — so the guard refused EVERY
   product-source write and the check was inert; `loop/CURRENT.md` now carries `status` as well (it is
@@ -89,12 +102,13 @@
   context pack's derived **Active Lessons cap was set BELOW the section's own size** (8000 B against
   ~12000 B), so the pack had been silently truncating the newest lessons since that cap landed — an
   agent could not tell what it was missing, and the three lessons 010 learned were among the hidden
-  ones. The cap is now 16000 B (the section is ~14700 B), the pack renders about 55 KB of its 64000
+  ones. The cap is now 16000 B (the section is ~14700 B), the pack renders about 57 KB of its 64000
   budget — a deliberately APPROXIMATE figure, because the records that state it also change the
   pack's size — and a prune rule for the section is a deferred capability in `loop/TODO.md`. The
   `split_scope` manifest defect (the git pathspecs match nothing, so `changed_path_count` is 0
   regardless of `base`) stays a deferred capability in `loop/TODO.md`.
-  `loop/spec-flow.md`'s PRD-storage convention is still missing.
+  `loop/spec-flow.md`'s PRD-storage convention is no longer missing: it was written back on
+  2026-10-22 (see above).
 - Process notes: fingerprints are handoff-carried and are not written into the evidence file — the
   Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is not
   evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit

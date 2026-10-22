@@ -73,9 +73,10 @@ line's untracked deliverables, the slice records the reason and either that line
 clean or the HUMAN waives the item (the 008 pattern) — the gate never passes silently.
 The untracked `docs/prd/` drafts are exactly that case today: they are another line's live proposal
 (the PRD was rewritten on 2026-10-21 and its README calls it "DRAFT — 人工暂未接受为合同" while
-holding the only surviving copy of the PRD storage convention that `loop/spec-flow.md` lost in the
-roll-back). The human ruled on 2026-10-21 to KEEP them and to amend this gate's wording; they stay
-outside 010, whose contract forbids touching `docs/prd/`.
+holding a copy of the PRD storage convention that `loop/spec-flow.md` lost in the roll-back — a
+convention that was written back into `loop/spec-flow.md` on 2026-10-22, so this README is no longer
+its ONLY surviving copy). The human ruled on 2026-10-21 to KEEP them and to amend this gate's
+wording; they stay outside 010, whose contract forbids touching `docs/prd/`.
 **The human then WAIVED the strict form for slice 010 on the same day** ("豁免该项"): acceptance
 item 9's clause "the final `git status --porcelain` is empty" is **waived, not met**, because it
 cannot hold while another line's live drafts stay in the tree. The criterion text is NOT re-written

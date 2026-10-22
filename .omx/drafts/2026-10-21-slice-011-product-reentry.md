@@ -82,9 +82,10 @@ for alignment and then a Contract Gate.
   not a feature list but three assets that already exist (`proposal`/`approval` write policy, the
   `audit` chain, and the local-JSON single source of truth with a CLI/skill dual channel) — but it is
   evidence for a direction, not an accepted direction. (2) **`loop/spec-flow.md`'s PRD-storage
-  convention is still missing**: the surviving copy is `docs/prd/README.md`, whose own TODO says the
-  human applies it once the other session ends. It is a one-paragraph write-back that only the human
-  can make.
+  convention was still missing when this review was drafted**: the surviving copy is
+  `docs/prd/README.md`. **Update 2026-10-22:** the human confirmed that the convention belongs to
+  the 010/011 closure line, and that line has written it back into `loop/spec-flow.md` — it is no
+  longer a pending human action.
 - **The product intent source is unchanged:** the PRD that drove slices 001–007 is historical and no
   longer exists on this machine, so the current intent is the accepted slice specs plus the recorded
   decisions. Any candidate that depends on the old PRD's §12 capability gaps needs the human to
@@ -168,11 +169,13 @@ debt closer and the start of a team dimension would have two unrelated success p
 different frozen scopes, and one contract that cannot be judged. Pick one; if the human picks
 Direction 2, the verification debt in Candidates A and B waits for the slice after it.
 
-**What needs the human, before any of it becomes a contract:** (1) the PRD-storage convention for
-`loop/spec-flow.md` (the surviving copy is `docs/prd/README.md`; its README says the human applies it
-once the other session ends — the same `docs/prd/` files are also the reason acceptance item 9's
-tree-empty clause was waived for 010), and (2) whether the team-project-workbench direction is
-wanted at all now that 010's reachability gap is closed. Nothing in this review creates either.
+**Two items were on the human's list before any of it becomes a contract:** (1) the PRD-storage
+convention for `loop/spec-flow.md` — **settled 2026-10-22**: the human confirmed it belongs to the
+010/011 closure line, and that line wrote it back from the surviving copy `docs/prd/README.md` (the
+same untracked `docs/prd/` files are still the reason acceptance item 9's tree-empty clause was
+waived for 010, and that waiver is unchanged); and (2) whether the team-project-workbench direction
+is wanted at all now that 010's reachability gap is closed — **still open**. Nothing in this
+review creates either.
 
 ## Provenance
 

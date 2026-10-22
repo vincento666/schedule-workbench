@@ -40,7 +40,9 @@ Two process facts stay on the record:
    `docs/prd/*` — they are left in the working tree, untouched and uncommitted, for that thread to
    commit. A `git checkout`-style revert of `loop/CURRENT.md` and `loop/spec-flow.md` also discarded
    this session's uncommitted `CURRENT.md` edit AND the parallel session's own PRD-storage
-   convention, so that convention needs restoring by that thread.
+   convention, so that convention needs restoring by that thread. **Update 2026-10-22:** the human
+   ruled that the convention belongs to the 010/011 closure line, and that line wrote it back into
+   `loop/spec-flow.md`.
 2. **010's contract corrects two facts this review got wrong.** The re-entry draft's Candidate A
    assumed there was no settings surface and that a new control (and a 002 baseline re-capture) would
    be needed. The implementation already has one: `SettingsPopover` (005.6) carries the 每日容量

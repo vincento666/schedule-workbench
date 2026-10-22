@@ -20,7 +20,7 @@ state: SLICE_CLOSED
 status: closed-loop
 checker: ALL GREEN
 reviewer: PASS
-review_fingerprint: aeeb85f39f1d35ae248383bc828ffcde502c5cf973086b43c8f13a855390686a
+review_fingerprint: b99234a3d4a8be74b44c664dc07013c968f20ec0afb6f79ad0b8b1516803ec82
 verifier: loop/VERIFIERS.md
 verifier_anchor: 010-week-start-reachability
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -83,8 +83,10 @@ goal_gate: slice 010 — **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN, 2026-1
   recorded in the ledger's 010.2 row with their reasons; the carried-forward 007/009 open points (the
   FilePanel inspector-rail observation, the four deferred engineering candidates, the three 009-era
   unpinned truth-layer scenarios, the `.local-data/default-workspace` note), which the slice's own
-  Deferred table does NOT close; and `loop/spec-flow.md`'s missing PRD-storage convention, whose
-  surviving copy is `docs/prd/README.md` and which the human applies. Slice 009's outcome, for
+  Deferred table does NOT close; and `loop/spec-flow.md`'s PRD-storage convention — which 010 did
+  NOT close, but which the 010/011 closure line wrote back on 2026-10-22 from the surviving copy
+  `docs/prd/README.md`, after the human confirmed that the convention belongs to that line and that
+  the team-project-workbench line does not write `loop/spec-flow.md`. Slice 009's outcome, for
   provenance only: **SATISFIED 2026-10-20, no item waived**. Slice 008's outcome, for provenance
   only: SATISFIED with ONE ITEM WAIVED BY THE HUMAN — the `nested-interactive` a11y entry STAYS OPEN
   by human decision. Evidence:
@@ -99,11 +101,13 @@ next: **Slice 010 is CLOSED** (SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN). T
   verification and hygiene debt, no new product surface: pin the three true-but-unproven truth-layer
   scenarios, close 010's own deferred follow-ups, and settle or dismiss the FilePanel observation),
   and it names Direction 2 (the team-project-workbench direction) as available but requiring a
-  product-intent conversation first. **Two things are waiting on the HUMAN, not on an agent:** the
-  PRD-storage convention for `loop/spec-flow.md` (the surviving copy is `docs/prd/README.md`, and the
-  same untracked `docs/prd/` files are the reason acceptance item 9's tree-empty clause was waived
-  for 010), and whether the team-project-workbench direction is wanted now that 010's reachability gap
-  is closed. What follows is the slice's history, kept because the records are its evidence, not its
+  product-intent conversation first. **One thing is waiting on the HUMAN, not on an agent:** whether
+  the team-project-workbench direction is wanted now that 010's reachability gap is closed. (The
+  second item — the PRD-storage convention for `loop/spec-flow.md` — was settled on 2026-10-22:
+  the human confirmed it belongs to the 010/011 closure line, and that line wrote it back from the
+  surviving copy `docs/prd/README.md`; the same untracked `docs/prd/` files are still the reason
+  acceptance item 9's tree-empty clause was waived for 010, and that waiver is unchanged.) What
+  follows is the slice's history, kept because the records are its evidence, not its
   state. **010.1 is DONE**
   (`241c3a7` + `8bec3e7` + `e66dfee` + `ed2b748`; evidence in
   `specs/010-week-start-reachability/tasks.md`) — the workspace write path: a core `setWeekStart`

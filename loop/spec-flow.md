@@ -73,6 +73,37 @@ specs/<change-id>/
 OpenSpec is valid when the project explicitly selects it. A trial may compare the same change in
 both formats, but must choose one canonical source afterward; never maintain permanent dual writes.
 
+## PRD Storage
+
+This project keeps its PRD drafts in `docs/prd/`, and that is the only place a PRD draft lives:
+
+```text
+docs/prd/YYYY-MM-DD-<slug>-prd.md                    # the incremental PRD draft
+docs/prd/YYYY-MM-DD-<slug>-competitive-research.md   # the PRD's supporting research and evidence
+```
+
+Wherever the draft is produced — `to-prd` or any other tool — the PRD itself lives here; a copy
+left elsewhere violates rule 1.
+
+1. **One PRD, one copy.** A PRD is not duplicated into `.omx/drafts/`, `specs/`, or anywhere else.
+   (A re-entry review is not a PRD and needs no copy here.)
+2. **A file in `docs/prd/` is a PROPOSAL, not a contract.** Only after the HUMAN accepts it is it
+   materialized as `specs/<change-id>/spec.md` (the behavior contract) + `openspec/changes/<name>/`
+   (the incremental change) + the `openspec/specs/` capability truth update — and there must be
+   exactly ONE canonical source.
+3. **The PRD and the spec are layered, not merged.** The PRD defines value and product intent; the
+   spec defines buildable behavior, architecture decisions, acceptance, and execution units.
+4. **Before human acceptance there is no spec, no code, no schema change and no OpenSpec change**
+   built on the proposal.
+
+This section is the canonical statement of the convention, which has been in force since 2026-10-20.
+The layout and rules 1-4 were recovered on 2026-10-22 from `docs/prd/README.md`, the copy that
+survived the roll-back of the parallel team-project-workbench session; the sentence above rule 1 and
+the note in rule 1 are this repo's own unpacking of rule 1, written here on the same day. That
+directory's README remains the working area of whoever drafts the PRD and keeps the inventory. The
+`openspec/` truth layer does NOT hold this convention — it carries behavior truth, not workflow
+decisions.
+
 ## Lightweight Change Contract
 
 For a bug fix or bounded optimization that does not change product semantics, public behavior,
