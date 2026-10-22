@@ -15,12 +15,14 @@
   width is NOT its duration (`barFraction` at `:132` maps 00:00–24:00 into one day cell's
   percentage; `trackOffsetCss`/`trackWidthCss` at `:188-202` add the gutters back). 011 gives the
   view **one continuous wall-clock axis** over the visible week: equal adjacent day segments, a
-  labeled `HH:mm` ruler at a switchable tier, a title-bearing vertical axis, and drag/resize on the
+  undrawn tiered snapping grid (the human's decision: the ticks are draggable, not visible), a
+  title-bearing vertical axis, and drag/resize on the
   same coordinate system the user reads.
 - **The human's decisions (2026-10-22).** From questionnaire `ask_439ae8183b007857c9b3b336`:
   **(1) 挂钟拖拽** — dragging a timed bar moves its start instant to follow the pointer and the
   **duration is preserved**; **(2) 1h / 30min / 15min tiers, default 30min** — the tier drives both
-  the tick interval and the scale, so the finer tiers are what make fine adjustment possible. The
+  the snapping grid and the scale (a constant 8 CSS pixel grid step), so the finer tiers are what
+  make fine adjustment possible. The
   intent source is the human's own statements (the vertical axis mixes a date and a time; there is
   no unified coordinate system; the time scale should ride the horizontal axis that carries the week
   dates), not a PRD — the human directed the spec form directly, and `docs/prd/` belongs to another
@@ -71,22 +73,26 @@
 - **The 002 baseline does not move.** The capture asserts the **matrix** grid
   (`web/e2e/screenshots.spec.ts:13`) and never opens the timeline, so the captured view is untouched
   and no re-capture is justified.
-- **Remaining gates / risks.** (1) **The Contract Gate** — opened 2026-10-22
-  (`ask_642c37d616c69eb973f9291b`); **three of four decisions are settled**: the vertical axis carries
-  the item's title (left column ≥120px, sticky), the view opens scrolled to the current day, and 011
-  carries no tree-empty clause. **One is open: the horizontal space strategy.** The contract takes a
-  week-long axis with horizontal scrolling and a fixed scale per tier; the human asked how mainstream
-  products divide their ticks before choosing, and the researched answer is recorded in the
-  contract's "How mainstream products divide the ticks" section — (1) the axis is a LAYERED timescale
-  (Nextedy's `H` level is *Day over hours*; Project's base unit auto-adjusts the layers above;
-  VTable's `zoomScale.levels` are layer COMBINATIONS); (2) the zoom level is *time per pixel*
-  (VTable's `millisecondsPerPixel`: 1000 ms/px shows 13.3 minutes in an 800px axis, 3600000 ms/px
-  shows 33.3 days); (3) **tick spacing and label frequency are decoupled** (Project's per-layer
-  "count", VTable's `step: 6`) — so a week-long axis CAN carry a 15-minute grid with thinned labels;
-  (4) sub-hour precision is usually an EDITING precision, not an axis layer (Nextedy's finest axis
-  level is hours; Jira offers weekly/monthly only); (5) the mainstream division of labour is a
-  coarse view plus a day view — which this repo's 周议程 already is (vertical 06:00–24:00 hour axis,
-  1px per minute, 30-minute snap with Alt for 15 minutes). (2) On acceptance: the contract's `status`
+- **Remaining gates / risks.** (1) **The Contract Gate** - opened 2026-10-22
+  (`ask_642c37d616c69eb973f9291b` + `ask_c1fcb8819d8970e9f77c3374`); **all four decisions are the
+  human's and settled**: the vertical axis carries the item's title (left column >=120px, sticky);
+  the view opens scrolled to the current day; 011 carries no tree-empty clause; and **the ticks are
+  a DRAG grid, not a ruler** - "我不需要可视的刻度，只要可拖拽的刻度即可". No time tick marks and no tick
+  labels are drawn; the tier is the snapping grid AND the zoom, with a constant 8 CSS pixel grid
+  step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px); the week dates stay visible as
+  the axis's only markers; and the 006.UAT R4 56px readability floor is REVERSED (its reason moved
+  to the left column), so a bar's width is its duration. That answer dissolved the geometric conflict
+  the first draft was built around: the label-legibility constraint is gone, so the scale now buys
+  aimable drag precision instead of label room. The researched mainstream answer behind it is
+  recorded in the contract's "How mainstream products divide the ticks" section - (1) the axis is a
+  LAYERED timescale (Nextedy's `H` level is *Day over hours*; Project's base unit auto-adjusts the
+  layers above; VTable's `zoomScale.levels` are layer COMBINATIONS); (2) the zoom level is *time per
+  pixel* (VTable's `millisecondsPerPixel`: 1000 ms/px shows 13.3 minutes in an 800px axis, 3600000
+  ms/px shows 33.3 days); (3) **tick spacing and label frequency are decoupled** (Project's
+  per-layer "count", VTable's `step: 6`); (4) sub-hour precision is usually an EDITING precision,
+  not an axis layer (Nextedy's finest axis level is hours; Jira offers weekly/monthly only) - which
+  is the rule the human picked; (5) the mainstream division of labour is a coarse view plus a day
+  view, which this repo's 周议程 already is. (2) On acceptance: the contract's `status`
   → `accepted` with `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 VERIFIERS
   section turns ACTIVE, and `base` advances to the acceptance commit in the pointer commit that
   follows it (a commit cannot contain its own hash — the 010 precedent). (3) `docs/prd/` stays

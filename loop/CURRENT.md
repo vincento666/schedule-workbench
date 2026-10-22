@@ -32,12 +32,14 @@ web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-0
 success_predicate: (1) The timeline's horizontal axis is ONE continuous wall-clock axis over the
   visible week: the seven days are equal, adjacent segments of it (no gutter), and a bar's width is
   its duration's share of the week — a 60-minute bar is 1/168 of the axis width — independent of the
-  day it sits on; the 006.UAT R4 56px readability floor is the single exception. (2) The axis shows
-  labeled `HH:mm` ticks at a switchable tier (1h / 30min / 15min, default 30min); switching the
-  tier changes both the tick interval and the scale, and one tick interval is at least 40 CSS px.
-  (3) The axis scrolls horizontally (scroll width > client width at every tier), the seven segments
-  are exactly equal, the header's dates and the ruler scroll in lockstep with the rows, and the view
-  opens on the current day. (4) The row label shows the item's title and NO date and NO time; the
+  day it sits on; the 006.UAT R4 56px readability floor is REVERSED (its reason moved to the left
+  column), so a bar's width is its duration. (2) The tier is switchable between 1h / 30min / 15min
+  (default 30min); it is the drag/resize snapping grid AND the zoom, with a constant 8 CSS px grid
+  step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px); NO time tick marks and no tick
+  labels are drawn - the week dates are the axis's only markers. (3) The axis scrolls horizontally
+  (scroll width > client width at the 30min and 15min tiers), the seven segments are exactly equal,
+  the header's dates scroll in lockstep with the rows, and the view opens on the current day.
+  (4) The row label shows the item's title and NO date and NO time; the
   column is at least 120 CSS px and stays fixed while the axis scrolls; a bar's accessible name and
   tooltip carry its time range. (5) Dragging a timed bar moves its start instant to follow the
   pointer, snapped to the tier, with the duration preserved, persisted and undoable; the target is
@@ -56,9 +58,9 @@ success_predicate: (1) The timeline's horizontal axis is ONE continuous wall-clo
   vitest + 3 typechecks + full playwright + `.next-gate` build pass, `git diff --exit-code` and
   `git diff --cached --exit-code` are exit 0, `web/next-env.d.ts` still imports `./.next/dev`, 3210
   untouched and 3211 free. (13) The timeline keeps its region/grid roles and its seven day
-  columnheaders' accessible names, the ruler is decorative, every bar's accessible name carries
-  its time range, and the timeline's axe scan stays clean. (14) Every new string comes from
-  `strings.ts` in zh-CN.
+  columnheaders' accessible names, every bar's accessible name carries its time range, the tier
+  control has an accessible name and is keyboard-operable, and the timeline's axe scan stays
+  clean. (14) Every new string comes from `strings.ts` in zh-CN.
 max_attempts: 3 per failing behavior
 ttl_or_deadline: current development turn
 budget_policy: Slice 9 (011) only
@@ -68,7 +70,8 @@ branch: main
 base: d62e514
 merge_target: main
 frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous wall-clock axis over
-  the visible week, equal adjacent day segments, a labeled tick ruler at a switchable tier, the
+  the visible week, equal adjacent day segments, the tier as an undrawn snapping grid plus zoom with
+  a constant 8px grid step, the
   horizontal scroll, the title row label, the bar's time range in its accessible name) and 011.2
   (interaction: wall-clock drag with the duration preserved, tick-granular edge resize, handles on
   timed blocks including `time_block`, undo + persistence) plus their pins; no schema change and no
@@ -76,8 +79,9 @@ frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous w
   predicates, the week-start rule, the matrix, the month grid, the table view or the week agenda; no
   change to the row set, the row order, the week navigation or the empty state; the tick tier is
   view-local and is NOT persisted; no re-capture of the 002 baseline PNGs (the capture asserts the
-  matrix grid and never opens the timeline); no virtualization of the ruler; no fit-to-viewport mode;
-  no cross-midnight `time_block`; no pinch-zoom or ruler-drag panning; no change to the week
+  matrix grid and never opens the timeline); no drawn time ticks or tick labels; no virtualization of
+  the axis; no fit-to-viewport mode; no day-scoped axis level; no cross-midnight `time_block`; no
+  pinch-zoom or axis-drag panning; no change to the week
   agenda's own 06:00–24:00 axis; nothing from `docs/prd/` (another line's live, unaccepted PRD
   drafts — 010's contract forbade touching them and the human ruled on 2026-10-21 to keep them);
   no OpenSpec backfill of slices 001–007; no mobile/AI/sync/deploy/push.
@@ -101,20 +105,20 @@ goal_gate: **WAITING_HUMAN — the 011 Contract Gate (2026-10-22).** Slice 010 c
   its ledger at `specs/011-gantt-time-axis/tasks.md` and its gate set drafted in
   `loop/VERIFIERS.md`'s 011 section; **nothing has been executed**: there is no builder output, no
   checker verdict, no reviewer audit, and the product write surface is closed (`status: draft`).
-  **The Contract Gate was opened on 2026-10-22 (`ask_642c37d616c69eb973f9291b`) and THREE of its four
-  decisions are the human's, settled:** the vertical axis carries the item's title (left column
-  ≥120px and sticky), the view opens scrolled to the current day, and 011 carries NO tree-empty
-  clause in acceptance item 12 (the same condition that made the human waive 010's item 9). **ONE
-  decision is still open: the horizontal space strategy** — the contract takes a week-long axis with
-  horizontal scrolling and a fixed scale per tier, because a week that fits the viewport cannot carry
-  legible sub-hour ticks; the human asked how mainstream products divide their ticks before
-  choosing, and that research is recorded in the contract's "How mainstream products divide the
-  ticks" section (layered timescale, zoom = time per pixel, tick spacing decoupled from label
-  frequency, sub-hour precision as an editing precision, coarse-view + day-view division of
-  labour). **On acceptance:** the contract's `status` becomes `accepted` with `accepted_on`,
-  the ledger's 011.0 row records the acceptance, the 011 section of `loop/VERIFIERS.md` turns ACTIVE,
-  and `base` advances to the acceptance commit in the pointer commit that follows it (the 010
-  precedent: a commit cannot contain its own hash).
+  **The Contract Gate was opened on 2026-10-22 and ALL FOUR of its decisions are the human's and
+  settled:** the vertical axis carries the item's title (left column >=120px and sticky); the view
+  opens scrolled to the current day; 011 carries NO tree-empty clause in acceptance item 12 (the
+  same condition that made the human waive 010's item 9); and **the ticks are a DRAG grid, not a
+  ruler** ("我不需要可视的刻度，只要可拖拽的刻度即可") - no time tick marks and no tick labels are drawn,
+  and the tier is the snapping grid AND the zoom, with a constant 8 CSS pixel grid step. That last
+  answer dissolved the geometric conflict the first draft was built around (the label-legibility
+  constraint is gone), and the researched mainstream answer behind it is recorded in the contract's
+  "How mainstream products divide the ticks" section (layered timescale, zoom = time per pixel, tick
+  spacing decoupled from label frequency, sub-hour precision as an editing precision, coarse-view +
+  day-view division of labour). **On acceptance:** the contract's `status` becomes `accepted` with
+  `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 section of
+  `loop/VERIFIERS.md` turns ACTIVE, and `base` advances to the acceptance commit in the pointer
+  commit that follows it (the 010 precedent: a commit cannot contain its own hash).
 next: **The next bounded action is the human's Contract Gate on 011 — accept the drafted contract or
   amend it.** The human asked for this work directly ("先解决这个作为010的补充规格"), the
   questionnaire settled the two behavioral forks, and a second questionnaire

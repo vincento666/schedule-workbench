@@ -9,8 +9,10 @@ intent**, not a reopening of 010 (see "Why a new slice and not a reopened 010" b
 > executed yet: there is no product write, no schema change, no OpenSpec change, and no acceptance
 > evidence — the write guard is deliberately closed (`loop/CURRENT.md` `status: draft`). The human
 > asked for this work directly ("先解决这个作为010的补充规格") and settled the two behavioral forks
-> by questionnaire on 2026-10-22 (挂钟拖拽; 1h/30min/15min 三档、默认 30min). What is still open is
-> the Contract Gate itself, with the four decisions listed at the end of this document.
+> by questionnaire on 2026-10-22 (挂钟拖拽; 1h/30min/15min 三档、默认 30min). The Contract Gate was
+> then opened on the same day, and **all four of its decisions are now the human's and settled** —
+> see "Contract Gate decisions" at the end of this document. The last one changed the shape of the
+> tick design, and this contract carries the revised form.
 
 ## Outcome
 
@@ -35,17 +37,19 @@ system to read a schedule against.
 011 gives the timeline **one continuous wall-clock axis** and lets the axis carry the time. The
 horizontal axis becomes a single linear map from wall-clock instant to position across the visible
 week; the seven days become *segments of that axis* (equal, adjacent, separated by a drawn
-boundary rather than by a gutter); a visible, multi-granularity time ruler rides on it; and the
-vertical axis stops carrying time and starts carrying the item's identity. Drag and resize then
-work on the same coordinate system the user reads: the time follows the pointer, the duration does
-not change.
+boundary rather than by a gutter); the vertical axis stops carrying time and starts carrying the
+item's identity; and the time becomes a **grid you adjust on** rather than a ruler you read — the
+tick tiers are the drag/resize snapping grid, at a zoom the user chooses, and (per the human's
+decision on 2026-10-22) they are deliberately NOT drawn. Drag and resize then work on the same
+coordinate system the user reads: the time follows the pointer, the duration does not change.
 
 **Two decisions the human settled on 2026-10-22** (questionnaire `ask_439ae8183b007857c9b3b336`):
 
 1. **挂钟拖拽 (wall-clock drag)** — dragging a timed bar moves its *start instant* to follow the
    pointer; the duration is preserved.
-2. **1h / 30min / 15min three tiers, default 30min** — the time ruler's granularity is
-   switchable, and the finer tiers are what make fine adjustment of a block possible.
+2. **1h / 30min / 15min three tiers, default 30min** — the tiers are the granularity you adjust
+   blocks on, and the finer tiers are what make fine adjustment possible. (Per the Contract Gate
+   decision below, they are a snapping grid rather than a drawn ruler.)
 
 ## Why a new slice and not a reopened 010
 
@@ -98,32 +102,48 @@ what the user *does* with it (and is the only unit that writes item data).
     band (00:00 → 24:00 of its date); a timed block renders as the proportional share of its
     duration; a multi-day span renders as ONE bar from its start instant to its end instant,
     clipped to the visible week, keeping today's squared continuation ends and their markers.
-  - **The time ruler.** The axis carries labeled time ticks (`HH:mm`) at the selected tier, and the
-    date labels (the existing `周X M/D` format, `web/app/components/timeline-view.tsx:198-201`)
-    sit on the day boundaries. The axis therefore shows the week dates *and* the times, which is
-    what "时间刻度隐式附加到横轴" asks for.
-  - **The scale.** Fixed per tier, not adaptive: all seven day segments have the same width, and a
-    bar's pixel width equals `durationHours × (dayWidth / 24)`. The legibility floor is **one tick
-    interval ≥ 40 CSS pixels** at every tier, so a tick's `HH:mm` label is never truncated or
-    overlapped. The tiers are 1h / 30min / 15min (the human's decision); at the default 30min
-    tier one hour is 80px, at 1h it is 40px, at 15min it is 160px.
+  - **The time grid is a grid you ADJUST on, not a ruler you read.** The human's decision on
+    2026-10-22: "我不需要可视的刻度，只要可拖拽的刻度即可" — the tiers are the **snapping grid** for
+    dragging and resizing, and they are deliberately **not drawn**. No `HH:mm` tick marks, no tick
+    labels, no ruler. What stays visible on the axis is the **week dates**: the existing
+    `周X M/D` labels (`web/app/components/timeline-view.tsx:198-201`) sit on the day boundaries, and
+    those boundaries are the axis's only markers. This is mainstream rule 4 applied literally —
+    sub-hour precision is an EDITING precision, not an axis layer.
+  - **The tier is also the zoom, and it has to be.** If the scale were fixed, the three tiers would
+    put their grid steps 8px / 4px / 2px apart at the week's natural width, and the 15-minute tier
+    would be impossible to aim at. So the tier drives **both** the snap step and the scale, with one
+    invariant: **the grid step is a constant 8 CSS pixels at every tier.** The scale therefore
+    doubles per tier, and the finer tier is simply a closer look at the same week:
+    - 1h tier → 8px per hour → the week is 1344px wide (it fits a viewport: the overview tier)
+    - 30min tier (default) → 16px per hour → the week is 2688px (about two screens)
+    - 15min tier → 32px per hour → the week is 5376px (about four screens)
+    The scale is uniform within a tier — all seven day segments have the same width, and a bar's
+    pixel width equals `durationHours × (dayWidth / 24)`, so the 1/168 property below holds at every
+    tier.
   - **The horizontal space comes from scrolling.** The track scrolls horizontally; its scroll width
-    is the whole week and exceeds its client width at every tier. The row-label column stays
-    fixed (sticky) on the left while the axis scrolls, and the header's date labels and tick ruler
-    scroll in lockstep with the rows, so a tick is always above the bar it measures. This follows
-    the repo's existing precedent — the matrix scrolls horizontally today
-    (`web/app/globals.css:169-177`, `overflow-x: auto` at `:174`).
+    is the whole week, and at the 30min and 15min tiers it exceeds the client width. The row-label
+    column stays fixed (sticky) on the left while the axis scrolls, and the header's date labels
+    scroll in lockstep with the rows. This follows the repo's existing precedent — the matrix
+    scrolls horizontally today (`web/app/globals.css:169-177`, `overflow-x: auto` at `:174`).
   - **The view opens on today.** The axis is scrolled so the current day is at the left edge of
-    the viewport on load. A Gantt that opens on an empty Monday 00:00 is worse than useless, and
-    the week is 10080 minutes wide at every tier.
+    the viewport on load. A Gantt that opens on an empty Monday 00:00 is worse than useless.
 - **The vertical axis stops carrying time.** The row label shows **the item's title**, not a date
   and not a time (`web/app/components/timeline-view.tsx:312` renders `rowLabel(shown)` today). The
   label column is at least 120 CSS pixels wide — a zh-CN title must be legible — and it is sticky
   while the axis scrolls. The 006.UAT R4 patch is retired with its reason: the row label stops
   being a workaround for an invisible axis.
-- **The bar carries its own time.** A bar's accessible name carries the item's **time range**
-  (`HH:mm–HH:mm`), its title, its kind and its status, and the same range is in its tooltip — so a
-  user who needs the exact time of one block does not have to read it off the ruler.
+- **The bar keeps its title; the time moves into its tooltip and its accessible name.** The bar
+  shows the item's title (as today), so a narrow bar may clip it; the bar's accessible name carries
+  the item's **time range** (`HH:mm–HH:mm`), its title, its kind and its status, and the same range
+  is in its tooltip. With the grid undrawn, the tooltip and the inspector are where an exact time is
+  read — and the repo's week agenda is where a time is placed against an hour ruler.
+- **The 56px readability floor shrinks, because its reason moved.** The floor exists so a bar can
+  show "状态 glyph + 约 4 个汉字" (`web/app/globals.css:1600-1603` — `--timeline-bar-min: 56px`);
+  the title now lives in the left column, so a bar no longer has to hold text to be identifiable.
+  The floor therefore drops to what the status glyph needs, and **a bar's width is its duration** —
+  the one property the whole change exists to deliver. The truth layer's "Readable width floor
+  (56px)" scenario (`openspec/specs/timeline-view/spec.md:48-51`) is reversed by this unit's change
+  proposal, with that reason recorded in it.
 - **What must NOT move.** No schema change and no `schemaVersion` bump — the item model already
   carries `startsAt`/`endsAt`/`endsDate` (`packages/core/src/domain/item.ts:105-123`) and the
   wall-clock validation is untouched (`packages/core/src/wall-clock.ts:7-15`). No new dependency.
@@ -138,16 +158,19 @@ what the user *does* with it (and is the only unit that writes item data).
   does not exist yet: a 60-minute bar's share of the week is exactly 1/168; a 23:30 → 00:30
   next-day span crosses exactly one day boundary; a date-level item occupies exactly one day; a
   span that starts before the visible week clips to 0 and keeps its continuation marker. RED 2
-  (e2e) — the rendered axis: seven equal, adjacent day segments with no gutter between them, a
-  labeled tick at the default tier, and a row label that shows the title and no time. GREEN — the
-  geometry module, the view, and the CSS rework. Plus mutation proofs: a bar still sized by
-  `barFraction` (per day cell) turns the 1/168 pin red, and a restored 4px gutter turns the
-  "equal and adjacent segments" pin red.
+  (e2e) — the rendered axis: seven equal, adjacent day segments with no gutter between them, the
+  row label showing the title and no time, **no time tick marks rendered**, and the tier control
+  switching the axis's scale (the 1h tier's week is half the 30min tier's). GREEN — the geometry
+  module, the view, and the CSS rework. Plus mutation proofs: a bar still sized by `barFraction`
+  (per day cell) turns the 1/168 pin red; a restored 4px gutter turns the "equal and adjacent
+  segments" pin red; a 56px floor left in place turns the "a 30-minute bar is exactly its
+  duration" pin red.
 - **The truth layer changes with the read side.** `openspec/specs/timeline-view/spec.md` carries
-  five requirements today, and three of their scenarios describe the geometry this unit replaces:
-  "Timed bar is proportionally clipped" (`:44-46`), "Readable width floor (56px)" (`:48-51`) and
-  "Week column layout — exactly seven day columns" (`:13-17`). They are updated through the
-  repo's change-proposal → archive route (`openspec/changes/<name>/` with a `proposal.md` and the
+  five requirements today, and four of their scenarios describe the geometry this unit replaces:
+  "Week column layout — exactly seven day columns" (`:13-17`), "Timed bar is proportionally
+  clipped" (`:44-46`), "Readable width floor (56px)" (`:48-51`, **reversed**) and — with 011.2 —
+  "Time blocks offer no resize handles" (`:53-55`). They are updated through the repo's
+  change-proposal → archive route (`openspec/changes/<name>/` with a `proposal.md` and the
   capability's spec delta, archived under a date-prefixed directory, as `2026-10-21-…` did), so
   the truth files are updated exactly once.
 
@@ -166,9 +189,10 @@ what the user *does* with it (and is the only unit that writes item data).
   - **挂钟拖拽 (the human's decision).** Dragging a **timed** item moves its start instant to
     follow the pointer: the pointer's horizontal displacement is converted to wall-clock minutes
     and the item's start moves with it, **the duration is preserved** (the end moves by the same
-    amount). The new start snaps to the current tier's tick interval (30min by default) — the
+    amount). The new start snaps to the current tier's **grid step** (30min by default) — the
     house's own snapping rule (`web/app/components/week-agenda.tsx:22-24`, and
-    `web/app/lib/time-track.ts:21-23`).
+    `web/app/lib/time-track.ts:21-23`). The grid is not drawn; it is the step the pointer's
+    position is quantized to.
   - **The drop target becomes an instant.** The pointer hit-test resolves a *date and a minute*
     against the axis — never dnd-kit's stale `over`. The existing rule stays and is extended:
     "the target is resolved by hit-testing the pointer against the axis, never from a stale
@@ -176,10 +200,10 @@ what the user *does* with it (and is the only unit that writes item data).
   - **A date-level item (no times) keeps its day-granularity drag** — it gains no time of day.
     A multi-day span shifts as a whole: both endpoints move by the same wall-clock delta, so the
     span's length in days *and* its time of day are preserved.
-  - **Edge resize becomes tick-granular for timed items.** A timed item exposes edge handles —
+  - **Edge resize becomes grid-granular for timed items.** A timed item exposes edge handles —
     **including a `time_block`**, which today has none. Dragging an edge moves that edge along
-    the wall clock, snapped to the current tier, with a **minimum duration of one tick** (a block
-    cannot be shortened to nothing).
+    the wall clock, snapped to the current tier, with a **minimum duration of one grid step** (a
+    block cannot be shortened to nothing).
   - **The bounds are the model's own.** A same-day timed block stays inside its own day: a
     `time_block` may not carry `endsDate` (`packages/core/src/domain/item.ts:83-87`) and a
     same-day range requires `endsAt` after `startsAt` (`:61-64`). A timed multi-day span's start
@@ -213,10 +237,11 @@ than an omission:
 
 | Item | Why deferred |
 | --- | --- |
-| Virtualizing the ruler | At the finest tier the week carries 672 ticks (168 h × 4 per hour). That is a lot of small nodes but not a problem; virtualizing the axis would add a scroll/resize measurement surface for no user-visible gain at this scale. |
-| A "fit the week to the viewport" mode | The scale is fixed per tier so that a bar's pixel width is a deterministic function of its duration — that is what makes "width = duration" a pinnable property rather than a viewport-dependent approximation. A fit mode would reintroduce the ambiguity 011 removes. |
+| A day-scoped axis level (Nextedy's `D` / `H` levels, where the axis domain becomes one day or a few hours) | This is the mainstream alternative to 011's shape: the domain changes with the level instead of the scale. It was not chosen because it changes the ROW SET per level (a day scope shows a different set of items), which is a different view with a different contract — while 011 keeps ONE domain (the week) and ONE row set, and only the scale and the snap step change. It also duplicates what the repo's week agenda already is (a day-scale hour ruler). |
+| A "fit the week to the viewport" mode | The 1h tier already IS the fit tier: at 8px per hour the week is 1344px and fits a viewport, and it is the coarsest snap. A separate fit mode would add a scale that is not tied to a snap step, and the snap grid would then be a different pixel size at every scale — which is the thing 011's constant 8px grid step exists to prevent. |
+| Drawing the grid (tick marks, tick labels, an `HH:mm` ruler) | The human's decision on 2026-10-22: "我不需要可视的刻度，只要可拖拽的刻度即可". Drawing it would also force the label-legibility constraint back onto the scale, which is what made the first draft's scale so wide. |
 | Cross-midnight `time_block`s | The model forbids `endsDate` on a `time_block` (`packages/core/src/domain/item.ts:83-87`); supporting one is a data-model change, not a view change. |
-| Pinch-zoom / dragging the ruler to pan | The tier selector plus horizontal scrolling cover the need; a gesture model is a separate product decision. |
+| Pinch-zoom / dragging the axis to pan | The tier control plus horizontal scrolling cover the need; a gesture model is a separate product decision. |
 | The week agenda's own axis | The agenda has its own 06:00–24:00 vertical axis (`web/app/components/week-agenda.tsx:18-20`). It is a different view with a different purpose; 011 changes the timeline only. |
 | The matrix, month calendar and table views | Not in scope: 011 is the timeline's coordinate system. |
 | 010's deferred items (the `aiWritePolicy`/`defaultTimeZone` controls, the CLI flag, the fresh-workspace defaults, the PRD §12 capability gaps, the suspended `nested-interactive` finding, the three unpinned truth-layer scenarios) | Unchanged from 010's Deferred table — none of them is a timeline-geometry question. |
@@ -254,19 +279,23 @@ than an omission:
   (`定制日程管理 Web 站产品规划-v0.1.md`) is historical and does not exist on this machine;
   nothing here depends on it.
 - **Assumption — "one coordinate system"** means the horizontal axis is the only place a time is
-  read from; the vertical axis carries the item's identity. This is the reading that makes the
+  positioned; the vertical axis carries the item's identity. This is the reading that makes the
   row-label patch unnecessary.
-- **Assumption — the horizontal space comes from scrolling**, not from shrinking the week to fit.
-  A week that fits the viewport is ~7px per hour, which cannot carry a legible `HH:mm` label; the
-  finer tiers would be unreadable, which defeats their purpose. The matrix's own
-  `overflow-x: auto` is the repo's precedent for a horizontally scrolling surface.
-- **Assumption — the scale is fixed per tier, not adaptive**, for the reason given in Deferred.
+- **Assumption — the horizontal space is bought for the DRAG, not for a ruler.** The human's
+  decision on 2026-10-22 removed the visible ticks, so the label-legibility constraint is gone and
+  the only thing the scale has to buy is a grid the pointer can be aimed at. That is why the tier
+  drives the scale: with a fixed scale the 15-minute grid would be 2px apart and unusable. The
+  matrix's own `overflow-x: auto` is the repo's precedent for a horizontally scrolling surface.
+- **Assumption — the scale is uniform within a tier, and the grid step is a constant 8 CSS pixels
+  across tiers**, so the drag feels the same at every granularity and a bar's pixel width stays a
+  deterministic function of its duration (that is what makes "width = duration" a pinnable
+  property rather than a viewport-dependent approximation).
 - **Assumption — the Gantt has no 06:00 lower bound.** The week agenda's `AXIS_START_MIN = 06:00`
   is the agenda's own rule; the Gantt's own comment says a block may start before 06:00 with "no
   axis clamping" (`web/app/lib/timeline-layout.ts:127-131`). The domain is the full 00:00–24:00
   day, and `24:00` stays a valid `endsAt` (`packages/core/src/wall-clock.ts:12-15`).
 - **Assumption — the tier is view-local.** It is not workspace configuration, it is not in the
-  schema, and it is not persisted. A user who wants 15-minute ticks gets them for the session.
+  schema, and it is not persisted. A user who wants a 15-minute grid gets it for the session.
 - **Assumption — no tree-empty clause.** 010's acceptance item 9's tree-empty clause was WAIVED
   by the human on 2026-10-21 because another line's untracked `docs/prd/` drafts live in this
   worktree. The same condition holds for 011, so 011's acceptance uses the always-applicable
@@ -279,21 +308,24 @@ than an omission:
 1. **One axis.** The timeline's horizontal axis is a single continuous wall-clock axis over the
    visible week: the seven days are equal, adjacent segments of it (no gutter between them), and a
    bar's width equals its duration's share of the week — a 60-minute bar is 1/168 of the axis
-   width — independent of the day it sits on. (A bar below the 006.UAT R4 56px readability floor
-   renders at 56px with its left edge clamped so it cannot overflow the track; that existing rule
-   survives and is the only exception.)
-2. **A visible time scale.** The axis shows labeled `HH:mm` ticks at the selected tier, and the
-   tier is switchable between 1h / 30min / 15min with **30min as the default**. Switching the
-   tier changes both the tick interval and the scale; one tick interval is at least 40 CSS pixels
-   wide at every tier.
+   width — independent of the day it sits on. The 006.UAT R4 56px readability floor is **reversed**
+   (its reason — fitting a status glyph plus ~4 Chinese characters inside the bar — moved to the
+   left column), so a bar's width is its duration, with only the status glyph's own width as a
+   floor, and its left edge still clamped so it cannot overflow the track.
+2. **A tiered grid, deliberately not drawn.** The tier is switchable between 1h / 30min / 15min with
+   **30min as the default**; it sets the drag/resize snap step AND the scale, and the grid step is
+   a constant 8 CSS pixels at every tier (so the 1h tier's week is 1344px, the 30min tier's 2688px
+   and the 15min tier's 5376px). **No time tick marks and no tick labels are rendered** — the
+   visible markers on the axis are the week dates alone. Switching the tier changes the scale, and
+   a drag lands on the tier's grid.
 3. **The whole week is reachable.** The axis scrolls horizontally and its scroll width exceeds its
-   client width at every tier; the seven day segments are exactly equal in width; the header's
-   date labels and the tick ruler scroll in lockstep with the rows; and the view opens scrolled to
-   the current day.
+   client width at the 30min and 15min tiers; the seven day segments are exactly equal in width;
+   the header's date labels scroll in lockstep with the rows; and the view opens scrolled to the
+   current day.
 4. **A vertical axis without time.** The row label shows the item's title and shows **no date and
    no time**; the label column is at least 120 CSS pixels wide and stays fixed while the axis
-   scrolls; the item's time is readable from the axis and from the bar's accessible name and
-   tooltip.
+   scrolls; the bar keeps its title, and the item's time is read from the bar's accessible name
+   and tooltip (and set precisely in the inspector).
 5. **Wall-clock drag.** Dragging a timed bar moves its start instant to follow the pointer,
    snapped to the current tier, with the **duration preserved**; the change is persisted and
    undoable; the drop target is resolved by pointer hit-testing against the axis (an instant),
@@ -321,21 +353,24 @@ than an omission:
     `web/next-env.d.ts` still imports `./.next/dev`; 3210 is untouched (the human UAT dev server)
     and 3211 is free afterwards.
 13. **Accessibility:** the timeline keeps its region and grid roles and its **seven day
-    columnheaders with their existing accessible names** ("周X M/D"); the tick ruler is decorative
-    (`aria-hidden`); every bar keeps an accessible name carrying the item's time range, title,
-    kind and status; and the timeline view passes the axe scan at critical/serious severity (the
-    scan exists today — `web/e2e/a11y.spec.ts:153`).
-14. **Localization:** every new string (the tier names, any axis label) comes from
-    `web/app/lib/strings.ts` in zh-CN; no hardcoded user-facing literal.
+    columnheaders with their existing accessible names** ("周X M/D"); every bar keeps an accessible
+    name carrying the item's time range, title, kind and status; the tier control has an accessible
+    name and is keyboard-operable; and the timeline view passes the axe scan at critical/serious
+    severity (the scan exists today — `web/e2e/a11y.spec.ts:153`).
+14. **Localization:** every new string (the tier names) comes from `web/app/lib/strings.ts` in
+    zh-CN; no hardcoded user-facing literal.
 
 ## RED/TDD Plan (unit order)
 
 - **011.1** RED (unit: the axis geometry function does not exist — a 60-minute bar's share of the
   week is 1/168; a 23:30 → 00:30 span crosses exactly one day boundary; a date-level item occupies
   exactly one day; a span starting before the week clips to 0 and keeps its continuation marker)
-  → GREEN (the geometry module + the view + the CSS rework) → mutation proof (a bar still sized by
-  `barFraction` turns the 1/168 pin red; a restored 4px gutter turns the "equal and adjacent
-  segments" pin red) → the truth file updated through a change proposal → archive.
+  → GREEN (the geometry module + the view + the CSS rework) → RED (e2e: the rendered axis — seven
+  equal adjacent segments with no gutter, the row label showing the title and no time, no time tick
+  marks rendered, and the tier control switching the scale) → GREEN → mutation proofs (a bar still
+  sized by `barFraction` turns the 1/168 pin red; a restored 4px gutter turns the "equal and
+  adjacent segments" pin red; a 56px floor left in place turns the "a 30-minute bar is exactly its
+  duration" pin red) → the truth file updated through a change proposal → archive.
 - **011.2** RED (e2e: dragging a timed bar changes `startsAt` and `endsAt` together, snapped to the
   tier, persisted and undoable) → GREEN (the instant-based drag path) → RED (e2e: a `time_block`
   exposes edge handles and its edge resize snaps to the tier) → GREEN (the handles + the
@@ -414,21 +449,26 @@ below, not decoration.
    30-minute snap with Alt for 15 minutes, `web/app/components/week-agenda.tsx:18-24` and
    `web/app/prototype/workspace.tsx:977`) places things in time-of-day.
 
-**What this means for 011's tick design.** The three rules the contract carries — a layered
-axis (dates above, times below), a tier that sets both the tick interval and the scale, and a
-minimum of 40 CSS pixels per labelled tick — are mainstream rule 1 and rule 2 applied. Rule 3
-(the label-frequency lever) and rule 5 (the day-view split) are the two ways to avoid the cost
-that rule 2 imposes, and they are the alternatives the human is choosing between at the Contract
-Gate.
+**What this means for 011's tick design — and what the human decided.** The human read this
+research and answered: "我不需要可视的刻度，只要可拖拽的刻度即可" — **the ticks do not have to be
+visible; they only have to be draggable.** That answer picks mainstream rule 4 (sub-hour precision
+is an EDITING precision, not an axis layer) and it dissolves the geometric conflict that the first
+draft was built around: the label-legibility constraint is gone, so the scale no longer has to buy
+40 CSS pixels per label. What the scale has to buy instead is a grid the pointer can be aimed at —
+which is why the tier drives both the snap step and the scale, with a constant 8 CSS pixel grid
+step. The tiered scale ladder (rule 2) is kept; the layered two-row header (rule 1) is reduced to
+its date layer, because the time layer is now a grid rather than a ruler; and the day-view split
+(rule 5) is not needed, because the Gantt now places things in time-of-day itself.
 
 ## Contract Gate decisions
 
-The Contract Gate was opened on 2026-10-22 with four questions. **Three are settled** and are
-written into this contract as the human's decisions:
+The Contract Gate was opened on 2026-10-22. **All four of its decisions are the human's and
+settled**; the contract carries them as written:
 
 1. **The vertical axis carries the item's title.** The row label shows the item's title — not a
    date and not a time — and the label column is at least 120 CSS pixels wide and stays fixed while
-   the axis scrolls. (This is the mainstream Gantt left column: the task list.)
+   the axis scrolls. (This is the mainstream Gantt left column: the task list.) The bar keeps its
+   title too, so a narrow bar may clip it.
 2. **The view opens on today.** The axis is scrolled so the current day is at the left edge of the
    viewport on load. (Mainstream Gantts do not do this automatically — Jira has to ship a "Scroll
    to Task" button — but a Gantt that opens on an empty Monday 00:00 is worse than useless.)
@@ -436,10 +476,7 @@ written into this contract as the human's decisions:
    (tracked-clean + no stray artifacts in the source/test paths) and **not** the STRICT
    tree-empty form, for the same reason the human waived 010's item 9: another line's unaccepted
    `docs/prd/` drafts are in this worktree and this line does not touch them.
-
-**One is still open: the horizontal space strategy** — how the axis gets the room that a legible
-sub-hour ruler needs. The contract currently carries *a week-long axis with horizontal scrolling
-and a fixed scale per tier*; the mainstream alternatives are to keep the whole week on screen and
-thin the labels instead (mainstream rule 3), or to leave intra-day placement to the day view
-(mainstream rule 5). The human asked how mainstream products divide their ticks before choosing,
-so the question is re-opened with the researched answer above attached.
+4. **The ticks are a drag grid, not a ruler.** No time tick marks and no tick labels are drawn;
+   the tier is the snapping grid for dragging and resizing, and it also sets the scale, with a
+   constant 8 CSS pixel grid step (1h → the week is 1344px, 30min → 2688px, 15min → 5376px). The
+   week dates stay visible on the axis as the only markers.

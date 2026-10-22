@@ -118,11 +118,11 @@ accepts the contract at the Contract Gate.** Until then the write guard is close
 `specs/011-gantt-time-axis/spec.md`; the evidence ledger is `specs/011-gantt-time-axis/tasks.md`.
 
 011 gives the timeline one continuous wall-clock axis: the seven day columns become equal, adjacent
-segments of a week-long axis (the 4px gutter goes), a labeled `HH:mm` ruler rides the axis at a
-switchable tier (1h / 30min / 15min, default 30min, view-local and not persisted), the row label
-carries the item's title instead of a mixed `HH:mm`/`M/D`, and the drag and resize work on the same
-coordinate system the user reads (挂钟拖拽: the time follows the pointer, the duration does not
-change; edge handles are tick-granular, including on `time_block`s).
+segments of a week-long axis (the 4px gutter goes), the tier is an undrawn snapping grid that also
+sets the scale (1h / 30min / 15min, default 30min, a constant 8 CSS pixel grid step, view-local and
+not persisted), the row label carries the item's title instead of a mixed `HH:mm`/`M/D`, and the
+drag and resize work on the same coordinate system the user reads (挂钟拖拽: the time follows the
+pointer, the duration does not change; edge handles are grid-granular, including on `time_block`s).
 
 | Status | Purpose | Command |
 |---|---|---|
