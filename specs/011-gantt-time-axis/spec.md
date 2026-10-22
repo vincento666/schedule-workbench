@@ -374,16 +374,72 @@ never deleted silently.
   `timeline-view` truth update — so the capability-truth layer carries the delivered behavior
   instead of describing the old truth.
 
-## Open decisions for the human at the Contract Gate
+## How mainstream products divide the ticks (researched 2026-10-22)
 
-1. **The horizontal space strategy.** This contract takes *a week-long axis with horizontal
-   scrolling and a fixed scale per tier*. The alternative — an adaptive scale that shrinks the
-   week to fit the viewport — cannot carry legible sub-hour ticks, so the finer tiers would be
-   unreadable and the drag precision they exist for would be lost. This is the one genuine design
-   fork in the contract.
-2. **The vertical axis carries the item's title** (the left column widens to ≥120px and the
-   006.UAT R4 "row label shows HH:mm" pin is replaced by a "row label shows the title and no
-   time" pin).
-3. **The view opens scrolled to the current day**, not to the week's start.
-4. **No tree-empty clause** in acceptance item 12, for the same reason 010's was waived (another
-   line's untracked `docs/prd/` drafts are in this worktree).
+The human asked how mainstream products of this kind divide their ticks before choosing 011's tick
+design, so the answer is recorded here with its sources — it is the evidence behind the tick rules
+below, not decoration.
+
+1. **The horizontal axis is a LAYERED timescale, not one set of ticks.** Nextedy's Gantt renders
+   **two header rows** per zoom level — an upper row and a lower row — and the pair changes with
+   the zoom level: `H` (finest) = *Day over hours*, `DD` = *Week over 2-Day groups*, `D` = *Week
+   over days*, `W` (the default) = *Month over weeks*, `M` = *Year over months* (`Zoom and Scale
+   Levels Reference`, learn.nextedy.com/gantt/reference/zoom-scale-levels). Microsoft Project
+   allows up to **three** timescale layers and states that when you pick the unit for the base
+   layer it "automatically adjusts the top and middle layers" ("在 Project 電腦版中變更 Project
+   視圖中的時幅", support.office.com). VTable's Gantt models the same thing as data:
+   `timelineHeader.scales` is an array of scale layers, and `zoomScale.levels` is an array of
+   *combinations* — level 0 = [month, week], level 1 = [month, week, day], level 2 = [day, hour]
+   (visactor.com/vtable/guide/gantt/gantt_zoom_scale).
+   → 011's "the week dates with the time scale attached to the same axis" is exactly this
+   mainstream shape: an upper date layer and a lower time layer.
+2. **The zoom level is "how much time per pixel", not a fixed set of steps.** VTable names the core
+   quantity `millisecondsPerPixel`: smaller → finer grain but a **smaller visible span** (1000
+   ms/px shows 13.3 minutes in an 800px axis; 3600000 ms/px shows 33.3 days); larger → a longer
+   span with less detail. Microsoft Project's zoom slider switches the base unit between years and
+   minutes, with `Ctrl+/` and `Ctrl+*` as the keyboard shortcuts; Nextedy exposes eight levels
+   (`H`, `DD`, `D`, `W`, `M`, `Q`, `Y`, `YY`).
+3. **Tick spacing and label frequency are decoupled.** Microsoft Project gives every layer a
+   "count" field (unit = weeks, count = 2 → two-week segments) and a "size" field for the spacing
+   between units; VTable's hour layer uses `step: 6` (a label every six hours). → A week-long axis
+   CAN carry a 15-minute grid in mainstream products — the grid lines get dense and the LABELS are
+   thinned. That is the lever this contract did not originally use.
+4. **Sub-hour precision is usually an EDITING precision, not an axis layer.** Nextedy's finest
+   axis level is *hours*, and it only renders accurately when "Duration Precision" is set to High
+   (Hours); Jira's Gantt offers weekly/monthly time scales, not intra-day ones. → The mainstream way
+   to place a task at 10:30 is to drag on a coarse axis and let the snap land it exactly, or to
+   type the time — not to give the axis a 15-minute ruler.
+5. **The coarse-view-plus-day-view split is the mainstream division of labour.** Week/month views
+   plan; the day view (this repo's 周议程 — a vertical 06:00–24:00 hour axis, 1px per minute, a
+   30-minute snap with Alt for 15 minutes, `web/app/components/week-agenda.tsx:18-24` and
+   `web/app/prototype/workspace.tsx:977`) places things in time-of-day.
+
+**What this means for 011's tick design.** The three rules the contract carries — a layered
+axis (dates above, times below), a tier that sets both the tick interval and the scale, and a
+minimum of 40 CSS pixels per labelled tick — are mainstream rule 1 and rule 2 applied. Rule 3
+(the label-frequency lever) and rule 5 (the day-view split) are the two ways to avoid the cost
+that rule 2 imposes, and they are the alternatives the human is choosing between at the Contract
+Gate.
+
+## Contract Gate decisions
+
+The Contract Gate was opened on 2026-10-22 with four questions. **Three are settled** and are
+written into this contract as the human's decisions:
+
+1. **The vertical axis carries the item's title.** The row label shows the item's title — not a
+   date and not a time — and the label column is at least 120 CSS pixels wide and stays fixed while
+   the axis scrolls. (This is the mainstream Gantt left column: the task list.)
+2. **The view opens on today.** The axis is scrolled so the current day is at the left edge of the
+   viewport on load. (Mainstream Gantts do not do this automatically — Jira has to ship a "Scroll
+   to Task" button — but a Gantt that opens on an empty Monday 00:00 is worse than useless.)
+3. **No tree-empty clause.** 011's acceptance carries the always-applicable write-isolation forms
+   (tracked-clean + no stray artifacts in the source/test paths) and **not** the STRICT
+   tree-empty form, for the same reason the human waived 010's item 9: another line's unaccepted
+   `docs/prd/` drafts are in this worktree and this line does not touch them.
+
+**One is still open: the horizontal space strategy** — how the axis gets the room that a legible
+sub-hour ruler needs. The contract currently carries *a week-long axis with horizontal scrolling
+and a fixed scale per tier*; the mainstream alternatives are to keep the whole week on screen and
+thin the labels instead (mainstream rule 3), or to leave intra-day placement to the day view
+(mainstream rule 5). The human asked how mainstream products divide their ticks before choosing,
+so the question is re-opened with the researched answer above attached.

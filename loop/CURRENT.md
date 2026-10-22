@@ -101,24 +101,31 @@ goal_gate: **WAITING_HUMAN — the 011 Contract Gate (2026-10-22).** Slice 010 c
   its ledger at `specs/011-gantt-time-axis/tasks.md` and its gate set drafted in
   `loop/VERIFIERS.md`'s 011 section; **nothing has been executed**: there is no builder output, no
   checker verdict, no reviewer audit, and the product write surface is closed (`status: draft`).
-  **Four decisions are the human's to make at the Contract Gate** (the contract's last section): the
-  horizontal space strategy (the contract takes a week-long axis with horizontal scrolling and a
-  fixed scale per tier, because a week that fits the viewport cannot carry legible sub-hour ticks),
-  the vertical axis carrying the item's title, the view opening scrolled to the current day, and the
-  absence of a tree-empty clause in acceptance item 12 (the same condition that made the human waive
-  010's item 9). **On acceptance:** the contract's `status` becomes `accepted` with `accepted_on`,
+  **The Contract Gate was opened on 2026-10-22 (`ask_642c37d616c69eb973f9291b`) and THREE of its four
+  decisions are the human's, settled:** the vertical axis carries the item's title (left column
+  ≥120px and sticky), the view opens scrolled to the current day, and 011 carries NO tree-empty
+  clause in acceptance item 12 (the same condition that made the human waive 010's item 9). **ONE
+  decision is still open: the horizontal space strategy** — the contract takes a week-long axis with
+  horizontal scrolling and a fixed scale per tier, because a week that fits the viewport cannot carry
+  legible sub-hour ticks; the human asked how mainstream products divide their ticks before
+  choosing, and that research is recorded in the contract's "How mainstream products divide the
+  ticks" section (layered timescale, zoom = time per pixel, tick spacing decoupled from label
+  frequency, sub-hour precision as an editing precision, coarse-view + day-view division of
+  labour). **On acceptance:** the contract's `status` becomes `accepted` with `accepted_on`,
   the ledger's 011.0 row records the acceptance, the 011 section of `loop/VERIFIERS.md` turns ACTIVE,
   and `base` advances to the acceptance commit in the pointer commit that follows it (the 010
   precedent: a commit cannot contain its own hash).
 next: **The next bounded action is the human's Contract Gate on 011 — accept the drafted contract or
-  amend it.** The human asked for this work directly ("先解决这个作为010的补充规格") and the
-  questionnaire settled the two behavioral forks; what remains is the gate itself, with the four
-  decisions listed above. **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's
-  ordering on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate,
-  and its PRD proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted
-  proposal in another line's untracked directory, which this line must not touch. Until the human
-  accepts, this line writes NOTHING to the product source: the write guard is closed (`status:
-  draft`).
+  amend it.** The human asked for this work directly ("先解决这个作为010的补充规格"), the
+  questionnaire settled the two behavioral forks, and a second questionnaire
+  (`ask_642c37d616c69eb973f9291b`) settled three of the four gate decisions; what remains is **one**
+  decision — the horizontal space strategy — which was re-opened after the human asked how mainstream
+  products divide their ticks (the researched answer is in the contract). **Direction 2
+  (team-project-workbench) comes AFTER 011**, per the human's ordering on 2026-10-22: it needs its own
+  product-intent conversation and its own Contract Gate, and its PRD proposal
+  (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in another
+  line's untracked directory, which this line must not touch. Until the human accepts, this line
+  writes NOTHING to the product source: the write guard is closed (`status: draft`).
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

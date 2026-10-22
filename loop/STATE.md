@@ -71,17 +71,28 @@
 - **The 002 baseline does not move.** The capture asserts the **matrix** grid
   (`web/e2e/screenshots.spec.ts:13`) and never opens the timeline, so the captured view is untouched
   and no re-capture is justified.
-- **Remaining gates / risks.** (1) **The Contract Gate** — four decisions are the human's: the
-  horizontal space strategy (the contract takes a week-long axis with horizontal scrolling and a
-  fixed scale per tier, because a week that fits the viewport cannot carry legible sub-hour ticks),
-  the vertical axis carrying the item's title, the view opening scrolled to the current day, and the
-  absence of a tree-empty clause. (2) On acceptance: the contract's `status` → `accepted` with
-  `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 VERIFIERS section turns
-  ACTIVE, and `base` advances to the acceptance commit in the pointer commit that follows it (a
-  commit cannot contain its own hash — the 010 precedent). (3) `docs/prd/` stays untracked,
-  unstaged, uncommitted and untouched by this line. (4) Direction 2 (team-project-workbench) comes
-  **after** 011 per the human's ordering; it needs its own product-intent conversation and its own
-  Contract Gate.
+- **Remaining gates / risks.** (1) **The Contract Gate** — opened 2026-10-22
+  (`ask_642c37d616c69eb973f9291b`); **three of four decisions are settled**: the vertical axis carries
+  the item's title (left column ≥120px, sticky), the view opens scrolled to the current day, and 011
+  carries no tree-empty clause. **One is open: the horizontal space strategy.** The contract takes a
+  week-long axis with horizontal scrolling and a fixed scale per tier; the human asked how mainstream
+  products divide their ticks before choosing, and the researched answer is recorded in the
+  contract's "How mainstream products divide the ticks" section — (1) the axis is a LAYERED timescale
+  (Nextedy's `H` level is *Day over hours*; Project's base unit auto-adjusts the layers above;
+  VTable's `zoomScale.levels` are layer COMBINATIONS); (2) the zoom level is *time per pixel*
+  (VTable's `millisecondsPerPixel`: 1000 ms/px shows 13.3 minutes in an 800px axis, 3600000 ms/px
+  shows 33.3 days); (3) **tick spacing and label frequency are decoupled** (Project's per-layer
+  "count", VTable's `step: 6`) — so a week-long axis CAN carry a 15-minute grid with thinned labels;
+  (4) sub-hour precision is usually an EDITING precision, not an axis layer (Nextedy's finest axis
+  level is hours; Jira offers weekly/monthly only); (5) the mainstream division of labour is a
+  coarse view plus a day view — which this repo's 周议程 already is (vertical 06:00–24:00 hour axis,
+  1px per minute, 30-minute snap with Alt for 15 minutes). (2) On acceptance: the contract's `status`
+  → `accepted` with `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 VERIFIERS
+  section turns ACTIVE, and `base` advances to the acceptance commit in the pointer commit that
+  follows it (a commit cannot contain its own hash — the 010 precedent). (3) `docs/prd/` stays
+  untracked, unstaged, uncommitted and untouched by this line. (4) Direction 2 (team-project-workbench)
+  comes **after** 011 per the human's ordering; it needs its own product-intent conversation and its
+  own Contract Gate.
 - **Harness facts on record.** `loop/hooks/pretool.sh`'s write guard reads a `status` field from
   `loop/CURRENT.md` — the house had only ever written `state`, so the guard refused EVERY
   product-source write and the check was inert; `status` is now written too, and `status`,
