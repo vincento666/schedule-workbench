@@ -64,11 +64,10 @@
   write-isolation form was OBSERVED to pass after the closure commit**: `git diff --exit-code` exit 0
   and `git diff --cached --exit-code` exit 0, with `git status --porcelain` showing only `?? docs/` —
   so the STRICT form still fails on exactly the waived cause and nothing else. That was the state at
-  `d4882a5`. **The PRD-storage write-back (2026-10-22) is a new tracked change on top of it**,
-  so the tree is dirty again by exactly its own paths until its commit lands; the pointer commit
-  after it re-observes the form and records what it observes, and advances `base` to the write-back
-  commit, so `review_fingerprint` is recomputed in that same commit (`base` is not stripped from the
-  fingerprint stream).
+  `d4882a5`. **The PRD-storage write-back (2026-10-22) was a new tracked change on top of it**
+  and landed as `f68f126` (eight record paths; `docs/` still unstaged, uncommitted and untouched);
+  the pointer commit after it re-observed the form, advanced `base` to that commit and recomputed
+  `review_fingerprint` in the same commit (`base` is not stripped from the fingerprint stream).
 - **Deferred, deliberately NOT closed:** the slice Reviewer's F-3 (the unchecked `Object.entries`
   downcast), F-4 (the shared error line's cross-clear) and F-5 (the controlled-revert dependency), all
   recorded in the ledger's 010.2 row; the carried-forward 007/009 open points (the FilePanel

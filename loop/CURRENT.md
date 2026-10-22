@@ -20,7 +20,7 @@ state: SLICE_CLOSED
 status: closed-loop
 checker: ALL GREEN
 reviewer: PASS
-review_fingerprint: b99234a3d4a8be74b44c664dc07013c968f20ec0afb6f79ad0b8b1516803ec82
+review_fingerprint: 802b36445e2f990a8995dd68267940ba79f8b7f47b64b6ee3139554751b4faed
 verifier: loop/VERIFIERS.md
 verifier_anchor: 010-week-start-reachability
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -47,7 +47,7 @@ budget_policy: Slice 8 (010) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 1e89c34
+base: f68f126
 merge_target: main
 frozen_scope: per the accepted 010 contract; exactly one core setter, one route field, one adapter
   method, one field in the EXISTING settings popover, plus their pins; no schema change and no
@@ -165,12 +165,15 @@ next: **Slice 010 is CLOSED** (SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN). T
   newest lessons; the slice's closure raised it to 16000 B (the section is ~14700 B) and recorded a
   prune rule as a deferred capability. This pointer advance moved `base` to `94ecbae`, the parent of the
   010.2 content commit `cace228`, so the 010.2 reviewer's change surface was 010.2's own work (the 008
-  precedent, `00a9672`). **The slice's own pointer advance** is the commit that follows this one: it
-  advances `base` to the closure commit `1e89c34` and rewrites `review_fingerprint` with the value
-  recomputed over that new base, in the same commit — necessary because `base` is not stripped from
-  the fingerprint stream, and convergent because `review_fingerprint` is stripped. The tracked
-  write-isolation form was OBSERVED after the closure commit: `git diff --exit-code` exit 0 and
-  `git diff --cached --exit-code` exit 0, with `git status --porcelain` showing only `?? docs/`.
+  precedent, `00a9672`). **The slice's own pointer advance** was the commit after the closure
+  commit: it advanced `base` to `1e89c34` and rewrote `review_fingerprint` over the new base in
+  the same commit — necessary because `base` is not stripped from the fingerprint stream, and
+  convergent because `review_fingerprint` is stripped. **The PRD-storage write-back** (`f68f126`,
+  2026-10-22) was a separate, human-authorized records change made after the slice closed; this
+  pointer commit advances `base` to it and rewrites the fingerprint the same way. The tracked
+  write-isolation form was OBSERVED after each of the two commits: `git diff --exit-code` exit 0
+  and `git diff --cached --exit-code` exit 0, with `git status --porcelain` showing only
+  `?? docs/`.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

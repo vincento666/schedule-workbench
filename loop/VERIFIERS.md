@@ -29,7 +29,10 @@ ran** — the dirt was exactly the paths this closure write changed, the gate's 
 snapshots were IDENTICAL (`GATE_SNAPSHOT_EQUAL_EXIT=0`, so the gate itself changed nothing), and the
 closure commit (`1e89c34`) has now cleared the form: AFTER it, `git diff --exit-code` and
 `git diff --cached --exit-code` were OBSERVED to return exit 0, with `git status --porcelain` showing
-only `?? docs/` — the waived cause and nothing else. The STRICT form is the one
+only `?? docs/` — the waived cause and nothing else. **The same observation was taken again after
+the PRD-storage write-back (`f68f126`), the human-authorized records change that followed the slice
+(2026-10-22): `git diff --exit-code` exit 0, `git diff --cached --exit-code` exit 0, and
+`git status --porcelain` still only `?? docs/`.** The STRICT form is the one
 waived clause, and it is recorded as WAIVED, never as met. Evidence:
 `specs/010-week-start-reachability/tasks.md`. **The strict form stays the standing expectation for
 slices that carry no such waiver.** Note the coupling for whoever pushes next: the human's waiver
