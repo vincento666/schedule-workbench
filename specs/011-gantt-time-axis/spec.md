@@ -192,6 +192,22 @@ what the user *does* with it (and is the only unit that writes item data).
 
 ### 011.2 Wall-clock drag, tick-granular resize, and handles on timed blocks
 
+> **Orchestrator note (2026-10-23, at 011.1's closure).** 011.2's pinned scope carries ONE
+> addition, recorded here because the contract is the behavior authority and a unit's scope may
+> never grow silently: the **deferred F-1 repair from the 011.1 trust audit** — the ARIA
+> ownership of the timeline's rows. 011.1 moved the header row inside `.timeline-body` (the
+> scrollport), so the chain is now `columnheader → row → div[roleless] → grid`, where before
+> 011.1 the `role="row"` was a DIRECT child of `role="grid"`; under strict ARIA ownership the
+> generic wrapper breaks the columnheaders' required row/grid ancestry, while axe walks past a
+> roleless parent and the repo's gate reads only serious/critical violations, so no gate sees it.
+> The standards-correct fix is `role="rowgroup"` on `.timeline-body` **with the empty state
+> (`.timeline-empty`) moved out of it** — a rowgroup holding no rows trips
+> `aria-required-children`. 011.2's Builder applies it and its Checker verifies both the
+> rowgroup/empty-state interaction and the timeline's axe scan. **Acceptance item 13's wording is
+> unchanged** — this repair makes the delivered structure match what item 13 already requires
+> ("the timeline keeps its region and grid roles and its seven day columnheaders"), it does not
+> add a criterion.
+
 - **The gap.** The timeline can move a bar between days, but it cannot move a bar *within a day*:
   the drop target is resolved by hit-testing `.timeline-day-col` and returns a **date**
   (`web/app/prototype/workspace.tsx:124-138`), and the commit writes only `plainDate` /

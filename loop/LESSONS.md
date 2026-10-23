@@ -234,6 +234,25 @@ that confirmed 284/284 on the final tree. (That first run's own log artifact was
 script's own re-run — see `loop/TODO.md` — so the durable anchors are the two guard lines, not the log.)
 ```
 
+```text
+A truth-layer correction must travel the change route, and that route has two sharp edges: revert the
+truth file to its PRE-change state FIRST (otherwise `openspec archive` aborts with `RENAMED failed for
+header "…" - source not found` and changes nothing), and the `## Purpose` preamble survives only
+because a human re-applies it by hand — the CLI preserves the preamble as it stands and cannot
+regenerate it. The committed tree is therefore not a state the route can be re-run from: the archive is
+a ONE-SHOT artifact. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2 (the abort reproduced),
+011.1 Checker round-2 audit (the re-archive came out byte-identical).
+```
+
+```text
+A structural "nothing unexpected is painted here" assertion must enumerate EVERY instance of its
+container, not the first: a `.first()` locator turns "nothing unexpected anywhere" into "nothing
+unexpected in row one", and a defect drawn only on the later rows passes. Create enough rows for the
+strengthening to be non-vacuous (assert the instance count) and enumerate them inside the browser in
+one `evaluateAll`, not one call per instance. Evidence: 011.1 Checker N-1 (a tick drawn on every row
+except the first slipped through the no-ticks pin).
+```
+
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,
@@ -276,6 +295,29 @@ Next use: if a controlled control ever has to restore a value on a refused commi
 value directly (the 005.6 capacity path already does this for an INVALID value with
 `input.value = String(capacity)`) or key the control on the committed value, rather than relying on a
 state change to force a re-render. Reproduce first, then promote.
+Promotion candidate: none
+Status: inbox
+```
+
+```text
+Date: 2026-10-23
+Context: Slice 011, unit 011.1 — the acceptance clause "every new string comes from
+`web/app/lib/strings.ts` in zh-CN; no hardcoded user-facing literal" (acceptance 14), and the e2e
+pin written to cover it.
+Observation: pinning the VALUE of a string by its zh-CN literal does not satisfy a clause that names
+its SOURCE. The pin added in this round compares the rendered accessible name with
+`strings.timelineView.tierNames[tier]` read from the module — so a component that hardcodes a
+label and leaves it DRIFTED from the module fails the pin, but a component that hardcodes the very
+same literal passes it. The pin therefore asserts VALUE EQUALITY, not provenance, and the repo has
+no lint that scans components for hardcoded user-facing literals.
+Evidence: 011.1 Checker round 2, unpinned-claim 3 ("the zh-CN values are pinned, the 'comes from
+strings.ts' half has no gate"); 011.1 Reviewer F-3 (the same pin's comment overstated what the
+assertion delivers — the comment was corrected in this round).
+Source roles: Checker (round 2), Reviewer (trust audit), Orchestrator.
+Next use: when a contract clause names a source of truth, either (a) import that module in the spec
+and compare, and say plainly in the comment that this catches DRIFT but not duplication, or (b) add
+the lint that scans the component for the literal. Do not let a comment claim provenance that the
+assertion cannot deliver.
 Promotion candidate: none
 Status: inbox
 ```

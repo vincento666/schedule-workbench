@@ -331,3 +331,33 @@ test("011.1 barTimeRange: a timed bar carries its HH:mm–HH:mm range; a date-le
     ),
   ).toBe("12:00–18:00");
 });
+
+test("011.1 axis: an endsAt of 24:00 lands flush on the day's right edge", () => {
+  // The successor to the deleted "barFraction: endsAt 24:00 lands flush on the
+  // right edge" pin — the Reviewer's F-2 (011.1 trust audit): that pin was
+  // dropped together with the API it tested, and "24:00" is a LEGAL `endsAt`
+  // (`packages/core/src/wall-clock.ts:12-15`), so the edge must be pinned on
+  // the new API rather than left uncovered.
+  const week = weekDates("2026-07-22");
+  const axis = timelineAxis(week, "30min");
+  const lastDay = week[6]!;
+
+  // 22:00 → 24:00 on the week's LAST day: the bar's right edge is the axis's
+  // right edge, and its width is its two hours' share of the week.
+  const evening = axisBar(
+    node({ id: "t", kind: "time_block", date: lastDay, startsAt: "22:00", endsAt: "24:00" }),
+    axis,
+  )!;
+  expect(evening.leftPx + evening.widthPx).toBeCloseTo(axis.widthPx, 6);
+  expect(evening.widthPx / axis.widthPx).toBeCloseTo(2 / 168, 8);
+  // The day's end is inside the week — the bar does not continue past it.
+  expect(evening.continuesAfter).toBe(false);
+
+  // A full-day timed bar (00:00 → 24:00) occupies exactly that day's segment.
+  const fullDay = axisBar(
+    node({ id: "t", kind: "time_block", date: lastDay, startsAt: "00:00", endsAt: "24:00" }),
+    axis,
+  )!;
+  expect(fullDay.leftPx).toBeCloseTo(6 * axis.dayWidthPx, 6);
+  expect(fullDay.widthPx).toBeCloseTo(axis.dayWidthPx, 6);
+});

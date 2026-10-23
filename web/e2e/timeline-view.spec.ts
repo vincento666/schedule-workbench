@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dragTo, seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
-// 011.1 acceptance 14: the tier labels come from the shared copy module, and
-// this pin is where that PROVENANCE is asserted (the zh-CN values were already
-// pinned by name; where they come from was not).
+// 011.1 acceptance 14: the tier labels are compared against the shared copy
+// module here (the zh-CN values were already pinned by name; this pins the
+// source they must agree with).
 import { strings } from "../app/lib/strings";
 
 // 006.2 timeline view (week Gantt). Like week-agenda.spec.ts, all dates are
@@ -512,9 +512,13 @@ test("011.1 timeline: the tier control switches the scale (1h is half of 30min)"
   await expect(control).toBeVisible();
 
   // 011.1 localization (acceptance 14): the tier names and the control's
-  // label come from `web/app/lib/strings.ts` (zh-CN). The VALUES were pinned
-  // by name; their PROVENANCE was not — a hardcoded literal in the component
-  // would have passed every other pin in this suite.
+  // label are read from `web/app/lib/strings.ts` (zh-CN) and the RENDERED
+  // labels are compared against that module here. The values were already
+  // pinned by name; this pins the source they must agree with — a label
+  // hardcoded in the component and left DRIFTED from the module now fails
+  // this pin. What it cannot catch: a component that hardcodes the very same
+  // literal the module holds. Strict provenance needs a lint the repo does
+  // not have — a disclosed residual, not something this pin claims.
   await expect(
     page.getByRole("group", { name: strings.timelineView.tierLabel }),
   ).toBeVisible();

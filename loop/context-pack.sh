@@ -12,17 +12,31 @@ role="orchestrator"
 # the default is 64000 to leave headroom for the checkpoint and the contract.
 # `LOOP_CONTEXT_MAX_BYTES` still overrides; the underlying bound is still unset
 # and is tracked in loop/TODO.md.
-max_bytes="${LOOP_CONTEXT_MAX_BYTES:-64000}"
+#
+# 2026-10-23 (slice 011.1's closure): the 64000 default was itself the next
+# wall — all four role packs measured 63895–63901 B against it, i.e. 99.8% full,
+# so the NEXT record to grow (the closure checkpoint, the ledger rows) would have
+# pushed every role's pack past the ceiling and re-created the 2026-10-21
+# failure ("the pack refused to render for EVERY role"). The default is now
+# 96000: the pack is derived context whose own header says the canonical files
+# remain authoritative, the model context is 512k tokens, and a ceiling that is
+# hit by ordinary record growth is a harness failure, not a safety property.
+# The real bound is still unset and is still tracked in loop/TODO.md.
+max_bytes="${LOOP_CONTEXT_MAX_BYTES:-96000}"
 manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
 # The Active Lessons section is capped so the pack stays renderable as the lesson set grows.
 # 2026-10-21 (slice 010's closure): the cap was set to 8000 while the section was
 # already ~12000 B, so the derived pack has been SILENTLY TRUNCATING the newest
 # lessons since that commit — an agent could not tell what it was missing, and the
 # three lessons slice 010 learned were among the hidden ones. A cap BELOW the
-# content hides content; it does not bound growth. The cap is now 16000 (the
-# section is ~14700 B), the total budget still governs the pack, and the section
-# itself needs a prune pass — tracked in loop/TODO.md.
-lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-16000}"
+# content hides content; it does not bound growth. The cap was then 16000.
+# 2026-10-23 (slice 011.1's closure): the section had reached ~15965 B against
+# that 16000 cap — 35 B of headroom, so the next lesson would have been SILENTLY
+# TRUNCATED again, the same failure as 2026-10-21. The cap is now 24000 (the
+# section measures ~15965 B, and the pack renders in full), and the total budget
+# governs the pack. The section still needs a prune pass — tracked in
+# loop/TODO.md.
+lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-24000}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in

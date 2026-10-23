@@ -8,8 +8,8 @@ contract: specs/011-gantt-time-axis/spec.md
 contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
-current_unit: 011.1
-state: CONTRACT_ACCEPTED
+current_unit: 011.2
+state: UNIT_011_2_READY
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -89,7 +89,24 @@ frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous w
   drafts — 010's contract forbade touching them and the human ruled on 2026-10-21 to keep them);
   no OpenSpec backfill of slices 001–007; no mobile/AI/sync/deploy/push.
 evidence_location: specs/011-gantt-time-axis/tasks.md
-goal_gate: **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23 (as revised), and the
+goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 011.2.** The unit's Goal Gate
+  inputs: the candidate (BUILT `af13a4f`, REPAIRED `7461fe6`, the contract annotation `ddaf555`, the human's
+  snap ruling written back and the Checker's round-2 Minors disposed of `632acd8`, and the closure write);
+  the Checker evidence (round 1 SATISFIED_CANDIDATE with 2 Major / 5 Minor → the repair round closed exactly
+  those → **round 2 ALL GREEN**, F-1…F-7 each re-derived by the Checker itself); the Reviewer trust review
+  (**PASS**, risk medium, over `f4e7bf6` → `632acd8`, fingerprint
+  `24c35a4d66ddb6fac6a726a8e4aeb163cd5f1085fc67c69048148c4b72875a31`, plus the closure's **incremental
+  Reviewer PASS**, risk low, over `632acd8` → the working tree, fingerprint
+  `0a689774545fb93d9e294df6fc67c525af37ff7a1571f6adef593b2cf772e37a`); and the limits (two Checker rounds
+  against `max_attempts: 3` per failing behavior, TTL = the current turn, budget = "Slice 9 (011) only" —
+  respected: no schema change, no `schemaVersion` bump, no new dependency, no new view, no change to the item
+  model, the wall-clock predicates, the week-start rule, the matrix, the month grid, the table view or the
+  week agenda; the tier stayed view-local and unpersisted; no drawn ticks; the 002 baseline PNGs
+  byte-identical). The gates on the final tree: root vitest 32 files / 206 tests, three typechecks exit 0, the
+  full Playwright suite 293 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, no stray
+  artifacts, the distDir restored, 3210 = PID 53795 untouched and 3211 free. **The SLICE is not closed — 011.2
+  remains.** The earlier slice-level decision, for provenance:
+  **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23 (as revised), and the
   slice enters the Closed Loop for unit 011.1.** Slice 010 closed on 2026-10-21 as **SATISFIED WITH
   ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause waived, NOT met; the rest
   of item 9 verified: root vitest 32 files / 212 tests, three typechecks exit 0, the full Playwright
@@ -118,19 +135,23 @@ goal_gate: **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23
   (interaction — the wall-clock drag, the grid-granular edge resize, the handles on timed blocks).
   **On completion of each unit:** Builder -> Checker -> Reviewer, with the ledger carrying the
   evidence; the Builder may not approve its own completion.
-next: **Close unit 011.1** — the unit is BUILT (`af13a4f`), REPAIRED (`7461fe6`), and the
-independent Checker's second round returned **ALL GREEN** (F-1…F-7 all CLOSED, each re-derived
-by the Checker itself). The Orchestrator then disposed of that round's four Minor findings
-(N-1…N-4) and pinned the three acceptance claims the Checker found unpinned, touching no product
-source: the timeline spec is 27 passed and the web typecheck exits 0. **The next step is the
-Reviewer's trust audit** — whether the diff, the evidence and the claim are trustworthy — over
-`base..HEAD`; then the **Compound Gate**, then the **Goal Gate**, then the closure record, and an
-**incremental Reviewer** if the Compound Gate writes a learning artifact. **011.2 follows** (the
-wall-clock drag snapped to the selected tier with the duration preserved, the tier-granular edge
-resize, the handles on timed blocks) under the human's post-acceptance ruling that the snap step
-follows the currently selected tier (1h → whole hours, 30min → half hours, 15min → quarter hours),
-recorded in the contract's "Post-acceptance ruling" section. **Direction 2 (team-project-workbench)
-comes AFTER 011**, per the human's ordering
+next: **Execute unit 011.2 under the accepted contract** — the Builder prefights and invokes the
+  `tdd` skill, produces an observable RED (the drop target still resolves to a DATE, the edge
+  handles are day-granular, and a `time_block` has no handles at all), implements the GREEN (the
+  drop target resolves to an INSTANT by pointer hit-testing against the axis, a timed bar's start
+  follows the pointer with the duration preserved, the edge resize is tier-granular, timed blocks
+  gain handles, and the deferred F-1 ARIA repair rides along), and collects the evidence; then the
+  independent Checker proves the acceptance and the Reviewer audits the diff and the claim.
+  **011.2's rules, all settled:** the snap step follows the CURRENTLY SELECTED TIER (the human's
+  post-acceptance ruling — 1h → whole hours, 30min → half hours, 15min → quarter hours; every 8px
+  is one grid step), the drag moves the START instant with the DURATION preserved, a date-level
+  item keeps its day-granularity drag, a multi-day span shifts as a whole, a timed item exposes
+  edge handles with a one-tick minimum duration, and the model`'s own bounds hold. **The one
+  thing the human still owes a word on:** the F-1 ARIA repair (`role="rowgroup"` on
+  `.timeline-body` and the empty state moved out) was added to 011.2`'s scope by an orchestrator
+  note AFTER the human accepted the contract, and the incremental Reviewer asked for it to be
+  surfaced before 011.2 starts — the Orchestrator has surfaced it; the default is to fold it in.
+  **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
   on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
   proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in
   another line's untracked directory, which this line must not touch.

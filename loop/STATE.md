@@ -4,121 +4,72 @@
 
 - **Objective/contract:** Slice 9 (**011 Gantt Time Axis**) under
   `specs/011-gantt-time-axis/spec.md` — **ACCEPTED by the human on 2026-10-23, as revised.** State:
-  **CONTRACT_ACCEPTED** — the slice is in the Closed Loop for unit 011.1, the product write surface
-  is open (`loop/CURRENT.md` `status: contracted`), and the 011 section of `loop/VERIFIERS.md` is
-  ACTIVE. The accepted form is the one whose ticks are a DRAG grid and not a drawn ruler and whose
-  56px readability floor is reversed; all four Contract Gate decisions are the human's and settled.
-- **What 011 is for.** The timeline (Gantt) view has two time axes that do not agree: the row axis
-  carries a time (`rowLabel` → `HH:mm` for a timed block, `M/D` for a date-level item,
-  `web/app/lib/timeline-layout.ts:110-114` — a patch written because the axis was invisible), and the
-  column axis is seven separate cells with 4px gutters (`web/app/globals.css:1572-1577`), so a bar's
-  width is NOT its duration (`barFraction` at `:132` maps 00:00–24:00 into one day cell's
-  percentage; `trackOffsetCss`/`trackWidthCss` at `:188-202` add the gutters back). 011 gives the
-  view **one continuous wall-clock axis** over the visible week: equal adjacent day segments, a
-  undrawn tiered snapping grid (the human's decision: the ticks are draggable, not visible), a
-  title-bearing vertical axis, and drag/resize on the
-  same coordinate system the user reads.
-- **The human's decisions (2026-10-22).** From questionnaire `ask_439ae8183b007857c9b3b336`:
-  **(1) 挂钟拖拽** — dragging a timed bar moves its start instant to follow the pointer and the
-  **duration is preserved**; **(2) 1h / 30min / 15min tiers, default 30min** — the tier drives both
-  the snapping grid and the scale (a constant 8 CSS pixel grid step), so the finer tiers are what
-  make fine adjustment possible. The
-  intent source is the human's own statements (the vertical axis mixes a date and a time; there is
-  no unified coordinate system; the time scale should ride the horizontal axis that carries the week
-  dates), not a PRD — the human directed the spec form directly, and `docs/prd/` belongs to another
-  line.
-- **Why 011 is a new slice and not a reopened 010.** 010 is **CLOSED** with a recorded verdict —
-  SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN, 2026-10-21 — and its frozen scope excludes view
-  changes, so reopening it would rewrite the surface its verdict was measured against. 011 carries
-  `parent_contract: specs/010-week-start-reachability/spec.md` for provenance and does not touch
-  010's contract, verdict, ledger or baseline.
-- **What 010 delivered (for provenance; its evidence lives in its own ledger).** 010.1 — the
-  workspace **write path** for `weekStart` (core `setWeekStart` mirroring `setDailyCapacityMinutes`,
-  `PATCH /api/workspace` accepting `weekStart`, an adapter method, the prototype's `commitWeekStart`
-  — deliberately NOT on the undo stack). 010.2 — the **周起始 field** in the settings popover (a
-  native controlled `<select>` 周一/周日, the client re-reading the server's answer, the zh-CN
-  strings, the `.popover-field select` rule, five e2e pins, an axe scan over the open popover, and
-  the `workspace-settings` truth layer updated through change-proposal → archive). Verdicts: 010.1
-  and 010.2 Checker `ALL GREEN` / `SATISFIED_CANDIDATE`; slice Reviewer `PASS` / risk low /
-  **Goal trust: PASS** (7 low findings: F-1/F-2/F-6 fixed, F-7 fixed with its own mutation proof,
-  F-3/F-4/F-5 deferred with their reasons); the closure write then went to an incremental Reviewer
-  (round 1 BLOCK → round 2 PASS).
-- **The one 010 waiver (2026-10-21, "豁免该项").** Acceptance item 9's clause "the final `git status
-  --porcelain` is empty" is **WAIVED, not met** — it cannot hold while another line's live,
-  still-unaccepted `docs/prd/` drafts stay in the tree, and 010's contract forbids touching them. The
-  criterion text was NOT re-written; the waiver is recorded in 010's ledger, `loop/CURRENT.md`,
-  `loop/STATE.md` and `loop/VERIFIERS.md`'s 010 section — deliberately NOT in the OpenSpec truth
-  layer, which carries BEHAVIOR truth. The rest of item 9 is MET and verified: root vitest 32 files
-  / 212 tests, three typechecks exit 0, the full Playwright suite 284 passed, `build:gate` exit 0,
-  `web/next-env.d.ts` still importing `./.next/dev/types/routes.d.ts`, 3210 untouched (PID 53795) and
-  3211 free. **011 therefore carries NO tree-empty clause** (the same condition holds); the
-  always-applicable forms — tracked-clean and no stray artifacts in the source/test paths — are its
-  gate.
-- **What exists for 011 (records only — no product source yet).**
-  `specs/011-gantt-time-axis/spec.md` (the ACCEPTED contract, with the mainstream tick research and
-  the four gate decisions in it), `specs/011-gantt-time-axis/tasks.md` (the ledger: the 011.0
-  acceptance row ACCEPTED 2026-10-23, the human's decisions recorded, the two units NOT STARTED,
-  and the **map of the existing pins and truth-layer scenarios that 011 replaces or reverses**), and
-  the 011 section of `loop/VERIFIERS.md` (drafted with the contract so the pointer's
-  `verifier_anchor` resolves, turned ACTIVE at acceptance).
-- **The pin map that matters at review.** `web/e2e/timeline-view.spec.ts:240-264` (the row-label
-  `HH:mm`/`M/D` pin) and `:368-401` ("dragging a timed bar to another day keeps its time range")
-  are **replaced** — the second one is the pin that directly conflicts with the human's 挂钟拖拽
-  decision; `:674-690` ("a time_block bar has no timeline resize handles") is **reversed** by 011.2;
-  `:170-195`, `:197-238`, `:266-278` and the three span-geometry pins are re-pointed from day cells
-  to axis instants. A replaced pin is updated **in place** with a comment naming the requirement it
-  now serves — never deleted silently, never weakened without a stated reason. The pins that must
-  stay green because they do not assert the removed geometry:
-  `web/e2e/week-start-consistency.spec.ts:124-149` and the timeline's axe scan
-  (`web/e2e/a11y.spec.ts:153`).
-- **The 002 baseline does not move.** The capture asserts the **matrix** grid
-  (`web/e2e/screenshots.spec.ts:13`) and never opens the timeline, so the captured view is untouched
-  and no re-capture is justified.
-- **Remaining gates / risks.** (1) **The Contract Gate** - opened 2026-10-22
-  (`ask_642c37d616c69eb973f9291b` + `ask_c1fcb8819d8970e9f77c3374`); **all four decisions are the
-  human's and settled**: the vertical axis carries the item's title (left column >=120px, sticky);
-  the view opens scrolled to the current day; 011 carries no tree-empty clause; and **the ticks are
-  a DRAG grid, not a ruler** - "我不需要可视的刻度，只要可拖拽的刻度即可". No time tick marks and no tick
-  labels are drawn; the tier is the snapping grid AND the zoom, with a constant 8 CSS pixel grid
-  step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px); the week dates stay visible as
-  the axis's only markers; and the 006.UAT R4 56px readability floor is REVERSED (its reason moved
-  to the left column), so a bar's width is its duration. That answer dissolved the geometric conflict
-  the first draft was built around: the label-legibility constraint is gone, so the scale now buys
-  aimable drag precision instead of label room. The researched mainstream answer behind it is
-  recorded in the contract's "How mainstream products divide the ticks" section - (1) the axis is a
-  LAYERED timescale (Nextedy's `H` level is *Day over hours*; Project's base unit auto-adjusts the
-  layers above; VTable's `zoomScale.levels` are layer COMBINATIONS); (2) the zoom level is *time per
-  pixel* (VTable's `millisecondsPerPixel`: 1000 ms/px shows 13.3 minutes in an 800px axis, 3600000
-  ms/px shows 33.3 days); (3) **tick spacing and label frequency are decoupled** (Project's
-  per-layer "count", VTable's `step: 6`); (4) sub-hour precision is usually an EDITING precision,
-  not an axis layer (Nextedy's finest axis level is hours; Jira offers weekly/monthly only) - which
-  is the rule the human picked; (5) the mainstream division of labour is a coarse view plus a day
-  view, which this repo's 周议程 already is. (2) On acceptance: the contract's `status`
-  → `accepted` with `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 VERIFIERS
-  section turns ACTIVE, and `base` advances to the acceptance commit in the pointer commit that
-  follows it (a commit cannot contain its own hash — the 010 precedent). (3) `docs/prd/` stays
-  untracked, unstaged, uncommitted and untouched by this line. (4) Direction 2 (team-project-workbench)
-  comes **after** 011 per the human's ordering; it needs its own product-intent conversation and its
-  own Contract Gate.
-- **Harness facts on record.** `loop/hooks/pretool.sh`'s write guard reads a `status` field from
-  `loop/CURRENT.md` — the house had only ever written `state`, so the guard refused EVERY
-  product-source write and the check was inert; `status` is now written too, and `status`,
-  `checker`, `reviewer` and `review_fingerprint` are stripped from the diff fingerprint, so writing
-  them never invalidates a reviewed surface. `status: draft` is the value that CLOSES the surface
-  pre-acceptance. The context pack's derived **Active Lessons cap had been set BELOW the section's
-  own size** (8000 B against ~12000 B) and silently truncated the newest lessons; it is now 16000 B
-  (the section is ~14700 B) and the pack renders about 57 KB of its 64000 budget — a deliberately
-  APPROXIMATE figure, because the records that state it also change the pack's size; the "re-measure
-  on every pointer advance" rule is in `loop/TODO.md`, and a prune rule for the section is a deferred
-  capability. The `split_scope` manifest defect (the git pathspecs match nothing, so
-  `changed_path_count` is 0 regardless of `base`) stays a deferred capability in `loop/TODO.md`.
-  `loop/spec-flow.md`'s PRD-storage convention was written back on 2026-10-22 and is no longer
-  missing.
-- **Process notes.** Fingerprints are handoff-carried and are not written into the evidence file —
-  the Checker's independent recomputation disagreed with the Builder's, so a recorded fingerprint is
-  not evidence; and `cmd | tail && echo OK` takes tail's exit code — gate commands get an explicit
-  `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`. One Orchestrator per
-  worktree writes `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning artifacts; a parallel session
-  acted as Orchestrator on this worktree on 2026-10-20 and was rolled back by the human.
+  **UNIT 011.1 SATISFIED AND CLOSED; the slice CONTINUE with unit 011.2.** The product write surface is
+  open (`loop/CURRENT.md` `status: contracted`) and the 011 section of `loop/VERIFIERS.md` is ACTIVE. The
+  accepted form is the one whose ticks are a DRAG grid and not a drawn ruler and whose 56px readability
+  floor is reversed; all four Contract Gate decisions are the human's and settled, and a fifth
+  post-acceptance question (011.2's snap step) was ruled on 2026-10-23.
+- **What 011 is for.** The timeline (Gantt) view had two time axes that did not agree: the row axis
+  carried a time (`rowLabel` → `HH:mm` / `M/D`) and the column axis was seven separate cells with 4px
+  gutters, so a bar's width was not its duration. 011 gives the view **one continuous wall-clock axis**
+  over the visible week: equal adjacent day segments, an undrawn tiered snapping grid, a title-bearing
+  vertical axis, and drag/resize on the same coordinate system the user reads.
+- **What 011.1 delivered (independently verified).** One continuous wall-clock axis over the visible week
+  (seven equal, adjacent segments, the gutter gone); the tier (1h / 30min / 15min, default 30min) as BOTH
+  an undrawn snapping grid AND the zoom, with a constant 8 CSS px grid step (1344 / 2688 / 5376 px weeks);
+  the row label carrying the item's title (>=120px, sticky) instead of a mixed date/time; the bar's time
+  range in its accessible name and tooltip; the 56px floor reversed to 16px, with its measured bound
+  annotated in the contract (a bar below the floor is stretched; a bar at or above it is exact); the tier
+  view-local and unpersisted; the truth layer rebuilt through an archived change proposal.
+- **The verdict chain (all four roles, in order).** Builder `af13a4f` → Checker round 1
+  **SATISFIED_CANDIDATE** (2 Major / 5 Minor) → repair `7461fe6` → contract annotation `ddaf555` →
+  the human's snap ruling written back and the Checker's round-2 Minors disposed of `632acd8` → Checker
+  round 2 **ALL GREEN** (F-1…F-7 all CLOSED, each re-derived by the Checker itself) → Reviewer trust
+  audit **PASS** (risk medium, over `f4e7bf6` → `632acd8`, fingerprint
+  `24c35a4d66ddb6fac6a726a8e4aeb163cd5f1085fc67c69048148c4b72875a31`) → Compound Gate (2 Active Lessons
+  promoted, 3 harness gaps routed to `loop/TODO.md`, 1 candidate held) → closure write → incremental
+  Reviewer **PASS** (risk low, over `632acd8` → the working tree, fingerprint
+  `0a689774545fb93d9e294df6fc67c525af37ff7a1571f6adef593b2cf772e37a`) → **Goal Gate: the unit SATISFIED**.
+  Evidence: `specs/011-gantt-time-axis/tasks.md`.
+- **Governing decisions (the human's).** 挂钟拖拽 — a drag moves the START instant with the DURATION
+  preserved; three tiers 1h / 30min / 15min, default 30min, the tier drives both the snap grid and the
+  scale; the vertical axis carries the item's title; the view opens on today; **no tree-empty clause** in
+  011's acceptance (the same condition that made the human waive 010's item 9); the ticks are a drag grid
+  and NOT a drawn ruler ("我不需要可视的刻度，只要可拖拽的刻度即可"); and — post-acceptance — **the snap
+  step follows the currently selected tier** (1h → whole hours, 30min → half hours, 15min → quarter hours),
+  which coincides with the constant 8px grid step by construction.
+- **Remaining problems, risks and gates.** (1) **F-1 (medium, deferred to 011.2):** 011.1 moved the header
+  row inside `.timeline-body`, so the ARIA chain is `columnheader → row → div[roleless] → grid`; under
+  strict ARIA ownership the generic wrapper breaks the columnheaders' grid ancestry, while axe walks past
+  a roleless parent and the repo's gate reads only serious/critical violations, so no gate sees it. The fix
+  is `role="rowgroup"` on `.timeline-body` with the empty state moved out — it was added to 011.2's scope by
+  an orchestrator note AFTER the human's acceptance and has been surfaced to the human. (2) The
+  strings-provenance residual: a component that hardcodes the very same literal as `strings.ts` is not
+  distinguishable — a Candidate Inbox entry, not a criterion. (3) A tier switch re-anchors the scroll on
+  today — recorded as the delivered behavior. (4) 011 carries NO tree-empty clause; the always-applicable
+  write-isolation forms are the gate, and another line's untracked `docs/` stays untouched.
+- **Harness facts on record (updated 2026-10-23).** The context pack's total budget was raised
+  64000 → 96000 B and the Active Lessons cap 16000 → 24000 B: all four role packs measured 63895–63901 B
+  against the old default (99.8% full) and with the old default ALL FOUR now fail ("context pack is 65219
+  bytes; budget is 64000") — the 2026-10-21 failure was one record away. The Active Lessons section had
+  reached ~15965 B against the old 16000 B cap, i.e. the next lesson would have been SILENTLY TRUNCATED.
+  The underlying bound is still unset and stays a deferred row in `loop/TODO.md`. The `split_scope`
+  manifest defect (the git pathspecs match nothing) also stays deferred. `loop/spec-flow.md`'s PRD-storage
+  convention was written back on 2026-10-22.
+- **Process notes.** Fingerprints are handoff-carried and are NOT written into the evidence file — a
+  recorded fingerprint is not evidence, and a reviewer's own recomputation can disagree with the
+  dispatcher's. Gate commands get an explicit `set -o pipefail`, an untruncated log, and
+  `PATH="/opt/homebrew/bin:$PATH"`; `cmd | tail && echo OK` takes tail's exit code and is banned. One
+  Orchestrator per worktree writes `CURRENT.md` / `STATE.md` / `VERIFIERS.md` / learning artifacts. A
+  background child turn can end WITHOUT its verdict while reporting `succeeded` — the Orchestrator must
+  check for the report block itself, not the task's status flag.
+- **Evidence location:** `specs/011-gantt-time-axis/tasks.md` (the 011.1 row, the Reviewer trust audit row,
+  the Compound Gate row, the closure incremental Reviewer row and the Goal Gate row).
+- **Next bounded action:** **execute unit 011.2** under the accepted contract — the Builder preflights and
+  invokes the `tdd` skill, produces an observable RED (the drop target still resolves to a date, the edge
+  handles are day-granular, a `time_block` has no handles), implements the GREEN (the drop target resolves
+  to an instant, the drag moves the start instant with the duration preserved and snaps to the selected
+  tier, the edge resize is tier-granular, timed blocks gain handles, the F-1 ARIA repair rides along), and
+  collects the evidence; then the independent Checker and the Reviewer.
 
 Replace this checkpoint rather than appending a progress log.

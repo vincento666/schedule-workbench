@@ -151,6 +151,42 @@ place** with a comment naming the requirement they now serve — never deleted s
 weakened without a stated reason. The full map (pin → replacement, and the truth-layer scenarios
 that are reversed) is the ledger's "011 replaced pins and truth-layer scenarios" row.
 
+**Unit 011.1 is CLOSED (2026-10-23) — SATISFIED at the Goal Gate.** The gates above were green on the final
+candidate: root vitest **32 files / 206 tests**, the three typechecks exit 0, the full Playwright suite **293
+passed** (the focused timeline spec 27), `build:gate` exit 0, `openspec validate --specs` 4 passed, 0 stray
+artifacts in the source/test paths, `web/next-env.d.ts` and `web/tsconfig.json` unchanged with the distDir
+still importing `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, 3210 = PID 53795
+untouched and 3211 free. **011.2 has NOT started** — the UNIT is closed, the SLICE is not. Evidence:
+`specs/011-gantt-time-axis/tasks.md` — the "011.1 …" row, the "011.1 Reviewer trust audit" row, the "011.1
+Compound Gate" row, the "011.1 closure incremental Reviewer" row and the "011.1 Goal Gate" row.
+
+**The unit's review basis and its two verdicts.** The **Reviewer's trust audit** ran over base `f4e7bf6` →
+target `632acd8` (diff fingerprint `24c35a4d66ddb6fac6a726a8e4aeb163cd5f1085fc67c69048148c4b72875a31`) and
+returned **PASS** (risk medium; 4 findings, none blocking — F-2 and F-3 fixed in the closure write, F-1
+deferred to 011.2 with an orchestrator note in the contract and surfaced to the human, F-4 recorded as the
+delivered behavior). The **closure write** — the F-2 pin, the F-3 comment, the learning writes, the harness
+budget fix and the contract's orchestrator note — changed the reviewed surface, so it went to an
+**incremental Reviewer** over base `632acd8` → the working tree (diff fingerprint
+`0a689774545fb93d9e294df6fc67c525af37ff7a1571f6adef593b2cf772e37a`): **PASS** (risk low; 3 low findings, all
+dispositioned). Both reviews re-derived the load-bearing fact independently: the `## Objective Acceptance`
+block is **byte-identical** to the accepted text, so neither contract write narrowed a criterion.
+
+**Two things the closure changed in the harness, and why.** (1) The context pack's total budget was raised
+64000 → 96000 B and the Active Lessons cap 16000 → 24000 B: all four role packs measured 63895–63901 B
+against the old 64000 B default (99.8% full), and with the old default **all four roles now FAIL** ("context
+pack is 65219 bytes; budget is 64000") — the 2026-10-21 failure was one record away. The budget bounds
+DERIVED context, not a verification gate, so no gate was weakened; the underlying bound stays an open row in
+`loop/TODO.md`. (2) The Active Lessons section had reached ~15965 B against the 16000 B cap — 35 B of headroom,
+i.e. the next lesson would have been SILENTLY TRUNCATED (the same failure as 2026-10-21). The cap is now
+24000 B and the section renders in full (measured 15946 B, no truncation marker).
+
+**The pointer commit that follows this closure** advances `loop/CURRENT.md`'s `base` to the closure commit and
+starts unit 011.2. It **CLEARS** `checker` / `reviewer` / `review_fingerprint` — the documented unit
+transition (010 → 011 did the same): those fields describe the CURRENT unit's reviewed surface, 011.2 has no
+verdict yet, and the write guard refuses product writes while a stale fingerprint is present. **011.1's two
+review verdicts and both diff fingerprints are recorded in this section and in the ledger**, not in the
+pointer.
+
 ## 009-view-consistency-completion (closed)
 
 Active gates for the accepted 009 contract
