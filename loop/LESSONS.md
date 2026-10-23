@@ -265,11 +265,11 @@ A truth-layer correction must travel the change route, and that route has two sh
 truth file to its PRE-change state FIRST (otherwise `openspec archive` aborts with `RENAMED failed for
 header "…" - source not found` and changes nothing), and the `## Purpose` preamble survives only
 because a human re-applies it by hand — the CLI preserves the preamble as it stands and cannot
-regenerate it. The committed tree is therefore not a state the route can be re-run from: the archive is
-a ONE-SHOT artifact. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2 (the abort reproduced),
+regenerate it. Each archived artifact is one-shot — the CLI cannot re-apply a delta to the file it already
+produced — and the route is not re-runnable IN PLACE. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2 (the abort reproduced),
 011.1 Checker round-2 audit (the re-archive came out byte-identical).
 
-The route is nevertheless RE-RUNNABLE from the committed tree — `git mv` the archived change back,
+It is, however, RE-RUNNABLE from the committed tree — `git mv` the archived change back,
 revert the truth file, correct the DELTA, validate, re-archive, re-paste the preamble — and 011.2 ran
 it twice more on the same artifact (the span carve-out, then the date-level scoping). Two
 consequences: a re-archive CHANGES the archived delta's bytes, so every earlier byte-diff proof over

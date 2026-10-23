@@ -613,11 +613,12 @@ The Reviewer's trust audit of 011.2 measured a user-visible consequence of accep
 required the human to rule on it explicitly (questionnaire `ask_46540e78a0d137e7074c076e`, option
 **a**). Acceptance item 6 **requires** a timed item — a `time_block` included — to expose edge
 handles. The handles are 8 CSS pixels wide, absolutely positioned at the bar's edges with
-`z-index:1` and no `pointer-events:none`, so on the **narrowest** bar (the 16px floor) they take
-the outer 8 pixels at each end out of the bar's MOVE target: 011.1 offered a 16px move target on a
-same-day `time_block` (it had no handles at all), and 011.2 leaves **2 CSS px** between them. The
-affected population is every bar shorter than 60 minutes at the default 30min tier (120 minutes at
-the 1h tier, 30 minutes at the 15min tier). The bar is still draggable — a pointer-down inside that
+`z-index:1` and no `pointer-events:none`, so on the **narrowest** bar (the 16px floor) each of them covers
+7 of the bar's 16 pixels (it overhangs the edge by 1 pixel), so 011.1's 16px move target on a
+same-day `time_block` (it had no handles at all) becomes a **2 CSS px** free strip in 011.2. The
+affected population is every bar of **60 minutes or less** at the default 30min tier (120 minutes or less
+at the 1h tier, 30 minutes or less at the 15min tier) — a bar exactly at the threshold is at the floor
+too, and has the same 2px strip. The bar is still draggable — a pointer-down inside that
 strip commits a wall-clock move — so **no acceptance item fails**.
 
 **The human's ruling: WAIVED, NOT MET.** The 2px strip is accepted as the necessary consequence of

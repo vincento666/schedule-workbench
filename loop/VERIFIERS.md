@@ -156,11 +156,19 @@ candidate: root vitest **32 files / 206 tests**, the three typechecks exit 0, th
 passed** (the focused timeline spec 27), `build:gate` exit 0, `openspec validate --specs` 4 passed, 0 stray
 artifacts in the source/test paths, `web/next-env.d.ts` and `web/tsconfig.json` unchanged with the distDir
 still importing `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, 3210 = PID 53795
-untouched and 3211 free. **011.2 is BUILT and has passed THREE independent Checker rounds; the Reviewer's trust
-audit returned PASS WITH FINDINGS (risk medium) and the Goal Gate has not yet been taken** — the UNIT 011.1 is
-closed, the SLICE is not. Evidence:
-`specs/011-gantt-time-axis/tasks.md` — the "011.1 …" row, the "011.1 Reviewer trust audit" row, the "011.1
-Compound Gate" row, the "011.1 closure incremental Reviewer" row and the "011.1 Goal Gate" row.
+untouched and 3211 free. **SLICE 9 (011) IS CLOSED at the Goal Gate (2026-10-23) — UNIT 011.2 SATISFIED WITH TWO HUMAN WAIVERS.**
+011.2's gates on its final tree: root vitest **32 files / 217 tests**, the three typechecks exit 0, the full
+Playwright suite **296 passed**, `build:gate` exit 0, `openspec validate --specs` 4 passed, the write
+isolation clean for every path the unit owns, 0 stray artifacts in the source/test paths, the distDir restored,
+the 002 baseline PNGs byte-identical, 3210 = PID 53795 untouched and 3211 free. Its acceptance items 1–14 are
+MET and were never narrowed — the Objective Acceptance block is byte-identical
+(`2e9716f74f2d2810beab49f757b0aa4c`) from `ddaf555` onward. **TWO HUMAN WAIVERS (2026-10-23):** the
+narrowest bar's 2 CSS px grab affordance is **WAIVED, NOT MET** as the necessary consequence of acceptance
+item 6 (which REQUIRES the edge handles and is itself MET), and the house rule that a diff fingerprint never
+lives in the evidence file is **WAIVED for 011.1's two closed rows only**. Both are recorded in the contract's
+section "Post-acceptance waiver — the narrowest bar's grab affordance (2026-10-23)". The slice's evidence
+lives in the ledger's "011.2 …" rows; the UNIT 011.1 is closed and so is the SLICE. Evidence:
+`specs/011-gantt-time-axis/tasks.md` — the "011.1 One continuous wall-clock axis, and a vertical axis without time" row (it carries 011.1's build, both Checker rounds, the Reviewer trust audit, the closure's incremental Reviewer and the Goal Gate in its own cells), plus the "011.1 Compound Gate" and "011.1 Goal Gate" rows.
 
 **The unit's review basis and its two verdicts.** The **Reviewer's trust audit** ran over base `f4e7bf6` →
 target `632acd8` (diff fingerprint `24c35a4d66ddb6fac6a726a8e4aeb163cd5f1085fc67c69048148c4b72875a31`) and

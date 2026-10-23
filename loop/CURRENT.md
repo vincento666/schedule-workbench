@@ -9,7 +9,7 @@ contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
 current_unit: 011.2
-state: UNIT_011_2_CLOSURE_REVIEW
+state: SLICE_011_CLOSED
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -28,7 +28,7 @@ state: UNIT_011_2_CLOSURE_REVIEW
 # `review_fingerprint` stay ABSENT until a unit has a verdict and a reviewed
 # surface — the guard blocks a write while a stale fingerprint is present, so
 # they must be cleared at every unit transition.
-status: closed-loop
+status: draft
 verifier: loop/VERIFIERS.md
 verifier_anchor: 011-gantt-time-axis
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -75,7 +75,7 @@ review_context: standard
 branch: main
 base: 3ca9191
 merge_target: main
-frozen_scope: per the ACCEPTED 011 contract (2026-10-23, as revised) — 011.1 is CLOSED and its scope is
+frozen_scope: **SLICE 9 (011) IS CLOSED AND ITS SCOPE IS SPENT** (per the ACCEPTED 011 contract, 2026-10-23, as revised) — 011.1 is CLOSED and its scope is
   spent (read/geometry: one continuous wall-clock axis over
   the visible week, equal adjacent day segments, the tier as an undrawn snapping grid plus zoom with
   a constant 8px grid step, the
@@ -97,96 +97,54 @@ frozen_scope: per the ACCEPTED 011 contract (2026-10-23, as revised) — 011.1 i
   drafts — 010's contract forbade touching them and the human ruled on 2026-10-21 to keep them);
   no OpenSpec backfill of slices 001–007; no mobile/AI/sync/deploy/push.
 evidence_location: specs/011-gantt-time-axis/tasks.md
-goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 011.2.** The unit's Goal Gate
-  inputs: the candidate (BUILT `af13a4f`, REPAIRED `7461fe6`, the contract annotation `ddaf555`, the human's
-  snap ruling written back and the Checker's round-2 Minors disposed of `632acd8`, and the closure write);
-  the Checker evidence (round 1 SATISFIED_CANDIDATE with 2 Major / 5 Minor → the repair round closed exactly
-  those → **round 2 ALL GREEN**, F-1…F-7 each re-derived by the Checker itself); the Reviewer trust review
-  (**PASS**, risk medium, over `f4e7bf6` → `632acd8`, fingerprint
-  `24c35a4d66ddb6fac6a726a8e4aeb163cd5f1085fc67c69048148c4b72875a31`, plus the closure's **incremental
-  Reviewer PASS**, risk low, over `632acd8` → the working tree, fingerprint
-  `0a689774545fb93d9e294df6fc67c525af37ff7a1571f6adef593b2cf772e37a`); and the limits (two Checker rounds
-  against `max_attempts: 3` per failing behavior, TTL = the current turn, budget = "Slice 9 (011) only" —
-  respected: no schema change, no `schemaVersion` bump, no new dependency, no new view, no change to the item
-  model, the wall-clock predicates, the week-start rule, the matrix, the month grid, the table view or the
-  week agenda; the tier stayed view-local and unpersisted; no drawn ticks; the 002 baseline PNGs
-  byte-identical). The gates on the final tree: root vitest 32 files / 206 tests, three typechecks exit 0, the
-  full Playwright suite 293 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, no stray
-  artifacts, the distDir restored, 3210 = PID 53795 untouched and 3211 free. **The SLICE is not closed — 011.2
-  remains.** The earlier slice-level decision, for provenance:
-  **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23 (as revised), and the
-  slice enters the Closed Loop for unit 011.1.** Slice 010 closed on 2026-10-21 as **SATISFIED WITH
-  ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause waived, NOT met; the rest
-  of item 9 verified: root vitest 32 files / 212 tests, three typechecks exit 0, the full Playwright
-  suite 284 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, the 002 baseline PNGs
-  byte-identical, 3210 = PID 53795 untouched and 3211 free). That verdict, its evidence and its
-  waivers live in `specs/010-week-start-reachability/tasks.md` and in `loop/VERIFIERS.md`'s 010
-  section. **011 is a supplement to 010, not a reopening of it:** 010's frozen scope excludes view
-  changes and its verdict was reached under that freeze, so 011 carries `parent_contract` pointing at
-  010's contract for provenance and does not touch 010's contract, verdict, ledger or baseline. The
-  human's own 2026-10-22 statements are 011's intent source, and ALL FOUR Contract Gate decisions
-  are the human's and settled: the vertical axis carries the item's title (left column >=120px and
-  sticky), the view opens scrolled to the current day, 011 carries NO tree-empty clause in
-  acceptance item 12 (the same condition that made the human waive 010's item 9), and **the ticks
-  are a DRAG grid rather than a drawn ruler** ("我不需要可视的刻度，只要可拖拽的刻度即可") — no time
-  tick marks and no tick labels are drawn, the tier is the snapping grid AND the zoom with a
-  constant 8 CSS pixel grid step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px), and
-  the 006.UAT R4 56px readability floor is REVERSED because its reason moved to the left column, so
-  a bar's width is its duration. The researched mainstream answer behind that decision is recorded
-  in the contract's "How mainstream products divide the ticks" section (layered timescale, zoom = time
-  per pixel, tick spacing decoupled from label frequency, sub-hour precision as an editing
-  precision, coarse-view + day-view division of labour). **The accepted contract is
-  `specs/011-gantt-time-axis/spec.md` (`status: accepted`, `accepted_on: 2026-10-23`); its ledger is
-  `specs/011-gantt-time-axis/tasks.md`; the 011 section of `loop/VERIFIERS.md` is ACTIVE.** The
-  slice's unit order is 011.1 (read/geometry — a pure presentation change: the continuous axis, the
-  one geometry function, the title row label, the tier control and its scale ladder) then 011.2
-  (interaction — the wall-clock drag, the grid-granular edge resize, the handles on timed blocks).
-  **On completion of each unit:** Builder -> Checker -> Reviewer, with the ledger carrying the
-  evidence; the Builder may not approve its own completion.
-  **UNIT 011.2 (2026-10-23): the first independent Checker round returned SATISFIED_CANDIDATE with
-  ONE Major (F-1) and FOUR Minors (F-2...F-5) — the unit is in its REPAIR round, NOT closed.** The
-  Checker re-derived every gate itself (root vitest 32 files / 217 tests, three typechecks exit 0,
-  Playwright 296 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, the distDir
-  restored, the 002 baseline byte-identical, 3210 = PID 53795 untouched, 3211 free) and re-derived
-  BOTH RED logs and SIX mutations, two of which it added itself: M4 (the undo stack no longer
-  pushes) reddens `timeline-view.spec.ts:1000` and M5 (the server write skipped) reddens `:982`, so
-  the undo pin and the persistence pin each bear load alone; M6 (the grid step 8 -> 16px) leaves
-  011.2's e2e pins green, because they derive their drop x from live geometry — the pins that
-  depend on 8px are 011.1's. **The human ruled on F-1 and F-3 on 2026-10-23** (questionnaire
-  `ask_8308b58da10214a31fdaeace`, option a on both): a timed item that spans multiple days shifts as
-  a whole BY WHOLE DAYS (acceptance item 7 governs every multi-day span, item 5 governs a
-  single-day timed bar), and the empty-timeline axe violation is DEFERRED out of 011.2. The
-  Orchestrator's ruling is written into the contract's "Post-acceptance ruling — the multi-day span
-  carve-out (2026-10-23)" section; the Objective Acceptance items 1-14 are byte-identical
-  (`2e9716f74f2d2810beab49f757b0aa4c`) and **011.2's product code does not change**.
-next: **Incremental Reviewer over the post-audit surface, then the Goal Gate.** The Reviewer's trust
-  audit (PASS WITH FINDINGS, risk medium) landed over `3ca9191` -> `847166e`; everything after it is
-  the post-audit surface, and it must be audited too before the Goal Gate: the Reviewer's own
-  dispositions (`95dbe8f` — the ledger's round-3 and trust-audit rows, the contract's ruling
-  precision, the corrected grab-strip provenance, `loop/VERIFIERS.md`'s stale narrative), **the two
-  human waivers** (2026-10-23, questionnaire `ask_46540e78a0d137e7074c076e`, option a on both — the
-  2 CSS px grab strip on the narrowest bar is **WAIVED, NOT MET** as the necessary consequence of
-  acceptance item 6, which itself is MET, and the affordance is deferred to a later unit; and the
-  house rule that a diff fingerprint never lives in the evidence file is **WAIVED for 011.1's two
-  closed rows only**, not extending to any row this unit wrote), and **the Compound Gate's learning
-  writes** (`loop/LESSONS.md` — 6 Active Lessons promoted, 4 existing lessons extended, 1 Candidate
-  Inbox entry, NO solution document; `loop/TODO.md` — 4 rows added, 3 updated; the ledger's
-  Compound Gate row). The incremental Reviewer's range is `847166e` -> the closure surface. Then the
-  Goal Gate, whose inputs are the candidate, the Checker's three rounds, the Reviewer's trust audit
-  plus this incremental review, and the limits (`max_attempts: 3` per failing behavior — 011.2 used
-  three Checker rounds and two repair rounds; the TTL is the current turn; the budget is slice 9
-  only, and it held: no schema change, no `schemaVersion` bump, no new dependency, no new view, no
-  change to the item model, the wall-clock predicates, the week-start rule, the matrix, the month
-  grid, the table view or the week agenda, the tier stayed view-local and unpersisted, no drawn
-  ticks, the 002 baseline byte-identical).
-  **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by
-  whole days (its length in days and its time of day are unchanged, 007.2's behavior); acceptance
-  item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's
-  exact times stay editable through the tier-granular edge handles.
-  **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
-  on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
-  proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in
-  another line's untracked directory, which this line must not touch.
+goal_gate: **SLICE 9 (011 Gantt Time Axis) SATISFIED AND CLOSED (2026-10-23) — UNIT 011.2 SATISFIED WITH TWO
+  HUMAN WAIVERS.** 011.2 was the slice's LAST unit, so the slice closes with it. The unit's inputs: the
+  candidate (BUILT `acf74e4`, REPAIRED `f6a4c53` and `f100638` — the truth layer and the ledger only, **zero
+  product code**: `git diff acf74e4 HEAD -- web/ tests/ packages/ src/` is 0 bytes); the Checker evidence
+  (three independent rounds, each SATISFIED_CANDIDATE — round 1's single Major was a genuine conflict
+  between two of the contract's own clauses, closed by the HUMAN'S RULING with no code change; rounds 2 and
+  3 returned 0 Major, and round 2 MEASURED the ruled behaviour on the real UI); the Reviewer trust review
+  (the main audit **PASS WITH FINDINGS**, risk medium, 7 findings, over `3ca9191` -> `847166e`, plus TWO
+  incremental reviews over the post-audit surface, risk low, whose findings are all dispositioned); and the
+  limits (`max_attempts: 3` per failing behavior — three Checker rounds and two repair rounds used; the TTL
+  is the turn; the budget "Slice 9 (011) only" HELD: no schema change, no `schemaVersion` bump, no new
+  dependency, no new view, no change to the item model, the wall-clock predicates, the week-start rule, the
+  matrix, the month grid, the table view or the week agenda, the tier view-local and unpersisted, no drawn
+  ticks, the 002 baseline byte-identical). **Acceptance items 1-14 are MET and were never narrowed** — the
+  Objective Acceptance block is byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`) from `ddaf555` onward,
+  and both human rulings are recorded as a post-acceptance RULING and a post-acceptance WAIVER, never as a
+  change to a criterion. **TWO WAIVERS (2026-10-23, questionnaire `ask_46540e78a0d137e7074c076e`, option a
+  on both):** (a) the narrowest bar's 2 CSS px grab affordance is **WAIVED, NOT MET** — the necessary
+  consequence of acceptance item 6, which REQUIRES the edge handles and is itself MET; the affordance is
+  deferred to a later unit; (b) the house rule that a diff fingerprint never lives in the evidence file is
+  **WAIVED for 011.1's two closed rows only**. **The gates on the final tree:** root vitest 32 files / 217
+  tests, three typechecks exit 0, the full Playwright suite 296 passed, `build:gate` exit 0,
+  `openspec validate --specs` 4 passed, the write isolation clean for every path the unit owns, no stray
+  artifacts, the distDir restored, the 002 baseline byte-identical, 3210 = PID 53795 untouched, 3211 free
+  before and after every run. **For provenance:** slice 010 closed on 2026-10-21 as SATISFIED WITH ONE
+  CLAUSE WAIVED BY THE HUMAN, and 011 was a SUPPLEMENT to 010, not a reopening of it. The accepted contract
+  is `specs/011-gantt-time-axis/spec.md` (`status: accepted`, `accepted_on: 2026-10-23`) and is now CLOSED
+  with its verdict; its ledger is `specs/011-gantt-time-axis/tasks.md`; the 011 section of
+  `loop/VERIFIERS.md` is ACTIVE for the closed slice.
+next: **The Product Re-entry Review for slice 9's close, then Direction 2.** Slice 9 (011) is CLOSED at
+  its Goal Gate (see `goal_gate`), and **no product write is authorized** — the product write surface is
+  CLOSED (`status: draft`) until a new contract is accepted. The next bounded action is the **Product
+  Re-entry Review**: read the accepted roadmap/PRD, the delivery evidence (`specs/011-gantt-time-axis/tasks.md`),
+  the known risks and the unresolved opportunities, and either recommend a candidate or state
+  `no recommendation`. **The human's ordering is already on record (2026-10-22): Direction 2
+  (team-project-workbench) comes after 011.** It needs its own product-intent conversation and its own
+  Contract Gate — it is NOT a continuation of 011's contract and it does not inherit 011's scope. Its PRD
+  proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in another
+  line's untracked directory, which this line must not touch; the Product Re-entry Review and the human's
+  product-intent conversation decide whether this line adopts that draft or writes its own. **Also on the
+  backlog for the next slice, from the closures just made:** the narrowest bar's grab affordance (the 2px
+  strip the human WAIVED as a consequence of acceptance item 6), an empty-timeline axe scan, a standing e2e
+  pin for a timed multi-day span's edge resize, the truth layer's wording for a date-level item that has only
+  one edge handle, and the Active Lessons prune rule (the section is at 22505 B against the 24000 B cap).
+  **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by whole days
+  (its length in days and its time of day are unchanged, 007.2's behavior); acceptance item 5 governs a
+  SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's exact times stay editable
+  through the tier-granular edge handles.
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
 the grid that actually rendered; derive dates from the surface under test, or freeze the clock in the
