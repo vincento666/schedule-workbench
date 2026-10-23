@@ -9,7 +9,7 @@ contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
 current_unit: 011.2
-state: UNIT_011_2_READY
+state: UNIT_011_2_CHECKER_ROUND_2
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -28,7 +28,7 @@ state: UNIT_011_2_READY
 # `review_fingerprint` stay ABSENT until a unit has a verdict and a reviewed
 # surface — the guard blocks a write while a stale fingerprint is present, so
 # they must be cleared at every unit transition.
-status: contracted
+status: closed-loop
 verifier: loop/VERIFIERS.md
 verifier_anchor: 011-gantt-time-axis
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -140,22 +140,48 @@ goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 
   (interaction — the wall-clock drag, the grid-granular edge resize, the handles on timed blocks).
   **On completion of each unit:** Builder -> Checker -> Reviewer, with the ledger carrying the
   evidence; the Builder may not approve its own completion.
-next: **Execute unit 011.2 under the accepted contract** — the Builder prefights and invokes the
-  `tdd` skill, produces an observable RED (the drop target still resolves to a DATE, the edge
-  handles are day-granular, and a `time_block` has no handles at all), implements the GREEN (the
-  drop target resolves to an INSTANT by pointer hit-testing against the axis, a timed bar's start
-  follows the pointer with the duration preserved, the edge resize is tier-granular, timed blocks
-  gain handles, and the deferred F-1 ARIA repair rides along), and collects the evidence; then the
-  independent Checker proves the acceptance and the Reviewer audits the diff and the claim.
-  **011.2's rules, all settled:** the snap step follows the CURRENTLY SELECTED TIER (the human's
-  post-acceptance ruling — 1h → whole hours, 30min → half hours, 15min → quarter hours; every 8px
-  is one grid step), the drag moves the START instant with the DURATION preserved, a date-level
-  item keeps its day-granularity drag, a multi-day span shifts as a whole, a timed item exposes
-  edge handles with a one-tick minimum duration, and the model`'s own bounds hold. **The one
-  **The F-1 ARIA repair is 011.2's work — the human confirmed it on 2026-10-23** (questionnaire
-  `ask_05c0669435175d4e93dc4087`: fold it INTO 011.2): `role="rowgroup"` on `.timeline-body` and the
-  empty state moved out of it, with the Checker verifying the rowgroup/empty-state interaction and the
-  timeline's axe scan.
+  **UNIT 011.2 (2026-10-23): the first independent Checker round returned SATISFIED_CANDIDATE with
+  ONE Major (F-1) and FOUR Minors (F-2...F-5) — the unit is in its REPAIR round, NOT closed.** The
+  Checker re-derived every gate itself (root vitest 32 files / 217 tests, three typechecks exit 0,
+  Playwright 296 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, the distDir
+  restored, the 002 baseline byte-identical, 3210 = PID 53795 untouched, 3211 free) and re-derived
+  BOTH RED logs and SIX mutations, two of which it added itself: M4 (the undo stack no longer
+  pushes) reddens `timeline-view.spec.ts:1000` and M5 (the server write skipped) reddens `:982`, so
+  the undo pin and the persistence pin each bear load alone; M6 (the grid step 8 -> 16px) leaves
+  011.2's e2e pins green, because they derive their drop x from live geometry — the pins that
+  depend on 8px are 011.1's. **The human ruled on F-1 and F-3 on 2026-10-23** (questionnaire
+  `ask_8308b58da10214a31fdaeace`, option a on both): a timed item that spans multiple days shifts as
+  a whole BY WHOLE DAYS (acceptance item 7 governs every multi-day span, item 5 governs a
+  single-day timed bar), and the empty-timeline axe violation is DEFERRED out of 011.2. The
+  Orchestrator's ruling is written into the contract's "Post-acceptance ruling — the multi-day span
+  carve-out (2026-10-23)" section; the Objective Acceptance items 1-14 are byte-identical
+  (`2e9716f74f2d2810beab49f757b0aa4c`) and **011.2's product code does not change**.
+next: **Independent Checker, SECOND round, over the repaired surface.** The repair round landed as
+  `f6a4c53` — the truth layer's span carve-out, produced through 011.2's OWN archived change
+  proposal (move it back, revert the truth file to `4faad38` FIRST, correct the delta, validate,
+  re-archive, re-paste the `## Purpose`), plus the ledger's dispositions of F-1...F-5 — and the
+  Orchestrator's contract note rides alongside it. The Checker must re-derive, for itself: (1) that
+  the truth layer no longer contradicts itself and that the carve-out states exactly the human's
+  ruled semantics (a timed item spanning MULTIPLE DAYS shifts as a whole BY WHOLE DAYS; acceptance
+  item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; the span's exact
+  times stay editable through the tier-granular edge handles); (2) that the archive route left
+  exactly ONE archived proposal for 011.2, that `openspec validate --specs` passes and
+  `openspec list` is empty; (3) that `git diff acf74e4 HEAD -- openspec/specs/timeline-view/spec.md`
+  shows ONLY the carve-out, with the `## Purpose` and the paired "Whole-bar drag preserves span
+  length" scenario byte-identical; (4) that the Objective Acceptance items 1-14 are still
+  byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`); (5) that the repair round changed NO
+  product code; (6) that the ledger's new row and the F-5 pin-map update are accurate against the
+  ACTUAL pins and the ACTUAL truth-layer scenarios — the Builder flagged that the round-1 briefing
+  MIS-DESCRIBED the 007.2 resize pins (they keep their "011.1: day-granular resize, unchanged"
+  comment, because they exercise an untimed span and a date-level item, which keep the day-granular
+  branch), so the ledger records the truth and names the old claim wrong; (7) the full gate set,
+  independently; and (8) that F-2 and F-3 are recorded as DISCLOSED LEGACY and routed to
+  `loop/TODO.md` rather than silently dropped. Then the Reviewer trust audit over the whole unit
+  (`3ca9191` -> the closure), the Compound Gate and the Goal Gate.
+  **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by
+  whole days (its length in days and its time of day are unchanged, 007.2's behavior); acceptance
+  item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's
+  exact times stay editable through the tier-granular edge handles.
   **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
   on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
   proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in

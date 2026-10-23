@@ -557,3 +557,47 @@ which is what 011's tick design intends.
 `web/app/components/week-agenda.tsx:22-24`, `web/app/lib/time-track.ts:21-23`,
 `web/app/prototype/workspace.tsx:977`) stays the agenda's rule and is **not** the timeline's:
 011's timeline snaps to the selected tier, so the two views deliberately differ.
+
+## Post-acceptance ruling — the multi-day span carve-out (2026-10-23)
+
+011.2's independent Checker returned **SATISFIED_CANDIDATE** with one **Major** finding (F-1):
+**two of this contract's own clauses genuinely conflict for a timed item that also spans multiple
+days** — an item that carries a time range AND an `endsDate` (legal, `packages/core/src/domain/item.ts:40-46`):
+
+- Acceptance item 5 says a **timed bar's** start instant follows the pointer, snapped to the tier.
+- Acceptance item 7 says a **multi-day span** shifts both endpoints by the same wall-clock delta,
+  preserving its length in days **and** its time of day.
+
+Only a 24-hour multiple preserves a span's time of day, so the two clauses cannot both govern a
+timed multi-day span — reading item 5 over item 7 would make the two criteria mutually exclusive,
+and item 7's "preserving its time of day" could not survive it. The Orchestrator put the reading to
+the human (questionnaire `ask_8308b58da10214a31fdaeace`, option **a**, 2026-10-23) and the human
+ruled:
+
+> **A timed item that spans multiple days shifts as a whole, by whole days.** Its `plainDate` and
+> `endsDate` move by the same number of days, so its length in days and its time of day are
+> unchanged (007.2's behavior). Acceptance item 5 governs a **single-day** timed bar; acceptance
+> item 7 governs **every** multi-day span, timed or not. A timed span's exact times stay editable
+> through the tier-granular edge handles.
+
+**Nothing is narrowed by this ruling.** The Objective Acceptance items 1–14 are unchanged by it:
+`sed -n '/^## Objective Acceptance/,/^## RED\/TDD Plan/p' specs/011-gantt-time-axis/spec.md | md5 -q`
+= `2e9716f74f2d2810beab49f757b0aa4c` at `ddaf555` (where 011.1's non-narrowing floor annotation
+was recorded), at `632acd8` (the snap ruling above) and at this unit's head — the block has not
+been touched since that annotation. This ruling **reads two clauses together** (the specific span
+clause governs spans); it adds no criterion, removes none and weakens none, and **011.2's code does
+not change**.
+
+**What it changes.** Only the truth layer. `openspec/specs/timeline-view/spec.md`'s scenario "A
+timed item's drag follows the pointer on the wall clock" carried no span carve-out, so it
+contradicted the same file's "Whole-bar drag preserves span length". The carve-out is added through
+011.2's **own archived change proposal** (the delta is corrected and re-archived, so the unit keeps
+exactly one archived proposal), and the capability truth then states the delivered behavior exactly.
+
+**The finding this ruling does not touch.** The Checker's F-3 — an **empty** timeline carries a
+serious `scrollable-region-focusable` axe violation, because the scrollport has no focusable
+content — is a **pre-existing defect from 011.1** (restoring 011.1's structure reproduces it), not
+a 011.2 regression, and the repo's axe gate has never scanned an empty timeline. The human ruled
+on 2026-10-23 (the same questionnaire) that it is **deferred**: acceptance item 13 still points at
+the existing scan (`web/e2e/a11y.spec.ts:153`), and an empty-timeline scan plus the fix are queued
+as deferred work.
