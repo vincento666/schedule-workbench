@@ -3,11 +3,11 @@
 ## Current Checkpoint
 
 - **Objective/contract:** Slice 9 (**011 Gantt Time Axis**) under
-  `specs/011-gantt-time-axis/spec.md` — **DRAFT, awaiting the human's Contract Gate (2026-10-22)**.
-  State: **CONTRACT_DRAFT** — nothing executed, no builder output, no checker verdict, no reviewer
-  audit, and the product write surface is closed on purpose (`loop/CURRENT.md` `status: draft`; the
-  guard's allow-list is `contracted|active|implementing|closed-loop|repairing`,
-  `loop/hooks/pretool.sh:293-296`).
+  `specs/011-gantt-time-axis/spec.md` — **ACCEPTED by the human on 2026-10-23, as revised.** State:
+  **CONTRACT_ACCEPTED** — the slice is in the Closed Loop for unit 011.1, the product write surface
+  is open (`loop/CURRENT.md` `status: contracted`), and the 011 section of `loop/VERIFIERS.md` is
+  ACTIVE. The accepted form is the one whose ticks are a DRAG grid and not a drawn ruler and whose
+  56px readability floor is reversed; all four Contract Gate decisions are the human's and settled.
 - **What 011 is for.** The timeline (Gantt) view has two time axes that do not agree: the row axis
   carries a time (`rowLabel` → `HH:mm` for a timed block, `M/D` for a date-level item,
   `web/app/lib/timeline-layout.ts:110-114` — a patch written because the axis was invisible), and the
@@ -54,12 +54,13 @@
   3211 free. **011 therefore carries NO tree-empty clause** (the same condition holds); the
   always-applicable forms — tracked-clean and no stray artifacts in the source/test paths — are its
   gate.
-- **What was written for 011 on 2026-10-22 (records only, no product source).**
-  `specs/011-gantt-time-axis/spec.md` (the draft contract), `specs/011-gantt-time-axis/tasks.md`
-  (the ledger: the 011.0 acceptance row PENDING, the human's decisions recorded, the two units NOT
-  STARTED, and the **map of the existing pins and truth-layer scenarios that 011 replaces or
-  reverses**), and the 011 section of `loop/VERIFIERS.md` (drafted with the contract so the
-  pointer's `verifier_anchor` resolves; every row turns ACTIVE at the Contract Gate).
+- **What exists for 011 (records only — no product source yet).**
+  `specs/011-gantt-time-axis/spec.md` (the ACCEPTED contract, with the mainstream tick research and
+  the four gate decisions in it), `specs/011-gantt-time-axis/tasks.md` (the ledger: the 011.0
+  acceptance row ACCEPTED 2026-10-23, the human's decisions recorded, the two units NOT STARTED,
+  and the **map of the existing pins and truth-layer scenarios that 011 replaces or reverses**), and
+  the 011 section of `loop/VERIFIERS.md` (drafted with the contract so the pointer's
+  `verifier_anchor` resolves, turned ACTIVE at acceptance).
 - **The pin map that matters at review.** `web/e2e/timeline-view.spec.ts:240-264` (the row-label
   `HH:mm`/`M/D` pin) and `:368-401` ("dragging a timed bar to another day keeps its time range")
   are **replaced** — the second one is the pin that directly conflicts with the human's 挂钟拖拽

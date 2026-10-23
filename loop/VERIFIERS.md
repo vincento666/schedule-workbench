@@ -112,9 +112,8 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
 ## 011-gantt-time-axis
 
-**DRAFT — drafted with the contract on 2026-10-22; every row becomes ACTIVE only when the human
-accepts the contract at the Contract Gate.** Until then the write guard is closed
-(`loop/CURRENT.md` `status: draft`) and no product source may be written. The contract is
+**ACTIVE — the human accepted the contract on 2026-10-23 (as revised: the ticks are a drag grid,
+not a drawn ruler, and the 56px readability floor is reversed).** The contract is
 `specs/011-gantt-time-axis/spec.md`; the evidence ledger is `specs/011-gantt-time-axis/tasks.md`.
 
 011 gives the timeline one continuous wall-clock axis: the seven day columns become equal, adjacent
@@ -126,18 +125,18 @@ pointer, the duration does not change; edge handles are grid-granular, including
 
 | Status | Purpose | Command |
 |---|---|---|
-| DRAFT (active after acceptance) | root regression | `pnpm run test` |
-| DRAFT | root typecheck | `pnpm run typecheck` |
-| DRAFT | web typecheck | `pnpm --filter web run typecheck` |
-| DRAFT | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
-| DRAFT | browser E2E | `pnpm --filter web exec playwright test` |
-| DRAFT | focused timeline spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/timeline-view.spec.ts` |
-| DRAFT | web production build | `pnpm --filter web run build:gate` |
-| DRAFT | truth layer | `openspec validate --specs` |
-| DRAFT | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
-| DRAFT | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
-| DRAFT | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
-| DRAFT | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | focused timeline spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/timeline-view.spec.ts` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
+| ACTIVE | truth layer | `openspec validate --specs` |
+| ACTIVE | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
+| ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+| ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **011 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev

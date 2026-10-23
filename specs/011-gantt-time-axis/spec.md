@@ -1,11 +1,27 @@
 # 011 Gantt Time Axis (Slice 9)
 
-status: **draft — PENDING HUMAN ACCEPTANCE (the Contract Gate has not been held)**
+status: accepted
+accepted_on: 2026-10-23
+execution_authority: STARTED 2026-10-23 — the human accepted the contract AS REVISED on 2026-10-23,
+  after the Contract Gate was opened on 2026-10-22 and the human settled all four of its decisions
+  in three questionnaire rounds (`ask_439ae8183b007857c9b3b336` for the two behavioral forks,
+  `ask_642c37d616c69eb973f9291b` for the vertical axis / the landing position / the tree-empty
+  clause, and `ask_c1fcb8819d8970e9f77c3374` for the tick design). The accepted form is the one
+  whose ticks are a DRAG grid and not a drawn ruler, and whose 56px readability floor is reversed.
 proposed: 2026-10-22
 parent_contract: `specs/010-week-start-reachability/spec.md` — 011 is a **supplement to 010's
 intent**, not a reopening of 010 (see "Why a new slice and not a reopened 010" below).
 
-> **Orchestrator note (2026-10-22, at drafting).** This contract is a DRAFT. Nothing in it is
+> **Orchestrator note (2026-10-23, at acceptance).** The human accepted the contract as revised.
+> The revision that changed its shape came from the human's own correction to the fourth gate
+> question — "我不需要可视的刻度，只要可拖拽的刻度即可" — which dissolved the label-legibility
+> constraint the first draft was built around. What the human accepted is recorded verbatim in
+> "Contract Gate decisions" below, and nothing in this contract was narrowed to make it pass: the
+> four decisions are the human's, the research that informed them is recorded with its sources, and
+> the two units, their RED/TDD plans and their objective acceptance are unchanged in substance from
+> the draft that was read.
+>
+> **Orchestrator note (2026-10-22, at drafting).** This contract was a DRAFT. Nothing in it is
 > executed yet: there is no product write, no schema change, no OpenSpec change, and no acceptance
 > evidence — the write guard is deliberately closed (`loop/CURRENT.md` `status: draft`). The human
 > asked for this work directly ("先解决这个作为010的补充规格") and settled the two behavioral forks

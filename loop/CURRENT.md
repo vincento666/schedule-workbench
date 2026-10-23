@@ -8,8 +8,8 @@ contract: specs/011-gantt-time-axis/spec.md
 contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
-current_unit: 011.0
-state: CONTRACT_DRAFT
+current_unit: 011.1
+state: CONTRACT_ACCEPTED
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -19,13 +19,16 @@ state: CONTRACT_DRAFT
 # machine authorization the hook expects. `status`, `checker`, `reviewer` and
 # `review_fingerprint` are all stripped from the diff fingerprint, so writing
 # them never invalidates a reviewed surface.
-# `status: draft` is the value that CLOSES the product write surface: the
-# guard's allow-list is contracted|active|implementing|closed-loop|repairing
-# (`loop/hooks/pretool.sh:293-296`), so anything else — `draft` here — blocks
-# every product-source write. 011 has no accepted contract yet, so the surface
-# is closed on purpose. `checker`, `reviewer` and `review_fingerprint` are
-# ABSENT for the same reason: 011 has no verdict and no reviewed surface yet.
-status: draft
+# `status: draft` was the value that CLOSED the product write surface while 011's contract
+# was unaccepted: the guard's allow-list is
+# contracted|active|implementing|closed-loop|repairing
+# (`loop/hooks/pretool.sh:293-296`), so anything else blocked every
+# product-source write. The contract was ACCEPTED on 2026-10-23, so the status is
+# now `contracted` and the surface is open. `checker`, `reviewer` and
+# `review_fingerprint` stay ABSENT until a unit has a verdict and a reviewed
+# surface — the guard blocks a write while a stale fingerprint is present, so
+# they must be cleared at every unit transition.
+status: contracted
 verifier: loop/VERIFIERS.md
 verifier_anchor: 011-gantt-time-axis
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -86,50 +89,47 @@ frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous w
   drafts — 010's contract forbade touching them and the human ruled on 2026-10-21 to keep them);
   no OpenSpec backfill of slices 001–007; no mobile/AI/sync/deploy/push.
 evidence_location: specs/011-gantt-time-axis/tasks.md
-goal_gate: **WAITING_HUMAN — the 011 Contract Gate (2026-10-22).** Slice 010 closed on 2026-10-21 as
-  **SATISFIED WITH ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause waived,
-  NOT met; the rest of item 9 verified: root vitest 32 files / 212 tests, three typechecks exit 0,
-  the full Playwright suite 284 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed,
-  the 002 baseline PNGs byte-identical, 3210 = PID 53795 untouched and 3211 free). That verdict, its
-  evidence and its waivers live in `specs/010-week-start-reachability/tasks.md` and in
-  `loop/VERIFIERS.md`'s 010 section; this pointer carries only the one-line state. **011 is a
-  supplement to 010, not a reopening of it:** 010's frozen scope excludes view changes and its
-  verdict was reached under that freeze, so 011 is a new slice with `parent_contract` pointing at
-  010's contract for provenance, and it does not touch 010's contract, verdict, ledger or baseline.
-  The human's own 2026-10-22 statements are 011's intent source (the timeline's vertical axis mixes
-  a date and a time, there is no unified coordinate system, and the time scale should ride the
-  horizontal axis that carries the week dates, with multiple granularities for adjusting blocks), and
-  the two behavioral forks are settled by questionnaire `ask_439ae8183b007857c9b3b336`: **挂钟拖拽**
-  (the time follows the pointer, the duration does not change) and **1h / 30min / 15min with 30min as
-  the default**. The contract is drafted at `specs/011-gantt-time-axis/spec.md` (status: draft) with
-  its ledger at `specs/011-gantt-time-axis/tasks.md` and its gate set drafted in
-  `loop/VERIFIERS.md`'s 011 section; **nothing has been executed**: there is no builder output, no
-  checker verdict, no reviewer audit, and the product write surface is closed (`status: draft`).
-  **The Contract Gate was opened on 2026-10-22 and ALL FOUR of its decisions are the human's and
-  settled:** the vertical axis carries the item's title (left column >=120px and sticky); the view
-  opens scrolled to the current day; 011 carries NO tree-empty clause in acceptance item 12 (the
-  same condition that made the human waive 010's item 9); and **the ticks are a DRAG grid, not a
-  ruler** ("我不需要可视的刻度，只要可拖拽的刻度即可") - no time tick marks and no tick labels are drawn,
-  and the tier is the snapping grid AND the zoom, with a constant 8 CSS pixel grid step. That last
-  answer dissolved the geometric conflict the first draft was built around (the label-legibility
-  constraint is gone), and the researched mainstream answer behind it is recorded in the contract's
-  "How mainstream products divide the ticks" section (layered timescale, zoom = time per pixel, tick
-  spacing decoupled from label frequency, sub-hour precision as an editing precision, coarse-view +
-  day-view division of labour). **On acceptance:** the contract's `status` becomes `accepted` with
-  `accepted_on`, the ledger's 011.0 row records the acceptance, the 011 section of
-  `loop/VERIFIERS.md` turns ACTIVE, and `base` advances to the acceptance commit in the pointer
-  commit that follows it (the 010 precedent: a commit cannot contain its own hash).
-next: **The next bounded action is the human's Contract Gate on 011 — accept the drafted contract or
-  amend it.** The human asked for this work directly ("先解决这个作为010的补充规格"), the
-  questionnaire settled the two behavioral forks, and a second questionnaire
-  (`ask_642c37d616c69eb973f9291b`) settled three of the four gate decisions; what remains is **one**
-  decision — the horizontal space strategy — which was re-opened after the human asked how mainstream
-  products divide their ticks (the researched answer is in the contract). **Direction 2
-  (team-project-workbench) comes AFTER 011**, per the human's ordering on 2026-10-22: it needs its own
-  product-intent conversation and its own Contract Gate, and its PRD proposal
-  (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in another
-  line's untracked directory, which this line must not touch. Until the human accepts, this line
-  writes NOTHING to the product source: the write guard is closed (`status: draft`).
+goal_gate: **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23 (as revised), and the
+  slice enters the Closed Loop for unit 011.1.** Slice 010 closed on 2026-10-21 as **SATISFIED WITH
+  ONE CLAUSE WAIVED BY THE HUMAN** (acceptance item 9's tree-empty clause waived, NOT met; the rest
+  of item 9 verified: root vitest 32 files / 212 tests, three typechecks exit 0, the full Playwright
+  suite 284 passed, `build:gate` exit 0, `openspec validate --specs` 4 passed, the 002 baseline PNGs
+  byte-identical, 3210 = PID 53795 untouched and 3211 free). That verdict, its evidence and its
+  waivers live in `specs/010-week-start-reachability/tasks.md` and in `loop/VERIFIERS.md`'s 010
+  section. **011 is a supplement to 010, not a reopening of it:** 010's frozen scope excludes view
+  changes and its verdict was reached under that freeze, so 011 carries `parent_contract` pointing at
+  010's contract for provenance and does not touch 010's contract, verdict, ledger or baseline. The
+  human's own 2026-10-22 statements are 011's intent source, and ALL FOUR Contract Gate decisions
+  are the human's and settled: the vertical axis carries the item's title (left column >=120px and
+  sticky), the view opens scrolled to the current day, 011 carries NO tree-empty clause in
+  acceptance item 12 (the same condition that made the human waive 010's item 9), and **the ticks
+  are a DRAG grid rather than a drawn ruler** ("我不需要可视的刻度，只要可拖拽的刻度即可") — no time
+  tick marks and no tick labels are drawn, the tier is the snapping grid AND the zoom with a
+  constant 8 CSS pixel grid step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px), and
+  the 006.UAT R4 56px readability floor is REVERSED because its reason moved to the left column, so
+  a bar's width is its duration. The researched mainstream answer behind that decision is recorded
+  in the contract's "How mainstream products divide the ticks" section (layered timescale, zoom = time
+  per pixel, tick spacing decoupled from label frequency, sub-hour precision as an editing
+  precision, coarse-view + day-view division of labour). **The accepted contract is
+  `specs/011-gantt-time-axis/spec.md` (`status: accepted`, `accepted_on: 2026-10-23`); its ledger is
+  `specs/011-gantt-time-axis/tasks.md`; the 011 section of `loop/VERIFIERS.md` is ACTIVE.** The
+  slice's unit order is 011.1 (read/geometry — a pure presentation change: the continuous axis, the
+  one geometry function, the title row label, the tier control and its scale ladder) then 011.2
+  (interaction — the wall-clock drag, the grid-granular edge resize, the handles on timed blocks).
+  **On completion of each unit:** Builder -> Checker -> Reviewer, with the ledger carrying the
+  evidence; the Builder may not approve its own completion.
+next: **Execute unit 011.1 under the accepted contract** — the Builder prefights and invokes the
+  `tdd` skill, produces an observable RED (the axis geometry function does not exist; the rendered
+  axis still has gutters, a 56px floor and a mixed row label), implements the GREEN (one continuous
+  wall-clock axis over the visible week, one geometry function, every bar positioned against the
+  axis, the row label carrying the item's title, the tier control with its scale ladder, the
+  horizontal scroll, the view opening on today), and collects the evidence; then the independent
+  Checker proves the acceptance and the Reviewer audits the diff and the claim. **011.2 follows**
+  (the wall-clock drag with the duration preserved, the grid-granular edge resize, the handles on
+  timed blocks). **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
+  on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
+  proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in
+  another line's untracked directory, which this line must not touch.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
