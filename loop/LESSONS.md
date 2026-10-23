@@ -184,6 +184,14 @@ that adds or removes what is being counted silently invalidates it. Restate the 
 composition, or label it with the tree it belongs to. Evidence: 009.1 Checker F3 ("7 new + 3 moved"
 was 6 + 3), 009.2 Checker F6 (the "15 existing 005.x pins" were 12 x 005.x + 3 x 007.4), 009 slice
 Reviewer F2 (the targeted run's "17/17" went stale when the F2 fix added a third pin).
+
+And the SOURCE of a claim can be wrong: a dispatch brief that describes existing pins or scenarios is
+itself a claim about the tree, and a Builder that copies it into the evidence inherits the error. The
+Builder must read the pins off the tree and record the truth — and say so when the brief was wrong.
+Evidence: 011.2's second repair round (the round-1 briefing called the 007.2 resize pins "re-pointed
+at instants"; the Builder read all three, found they still carry their day-granularity comment, and
+the ledger now records the truth and names the old claim wrong); the Checker's third round re-verified
+every line-range citation against the pre-011.1 file.
 ```
 
 ```text
@@ -202,6 +210,17 @@ server, not only a mutation proof. Evidence: 010.1 M3 attempt 1 (a core-side mut
 green for exactly this reason), reproduced independently by the 010.1 Checker; 010.2 M4 (the 010.2
 Checker confirmed 3211 was free BEFORE the run, and the web-side mutation then turned the pin red as
 it should — a stale server would have left it green).
+
+Record WHICH STEP goes red, not merely THAT something did: 011.2's undo pin and its persistence pin
+sit on the same gesture, and only two separate mutations (the undo stack no longer pushing; the
+server write skipped) show that each bears load alone — they redden DIFFERENT lines. A web-side
+mutation can also be run WITHOUT touching the repo: rsync the tree to /tmp (excluding .git, .next*,
+.local-data, test-results), patch the port in BOTH `web/scripts/distdir-guard.mjs` and
+`web/playwright.config.ts` to a spare port (the guard also restores next-env.d.ts / tsconfig.json
+inside the COPY, so the real tree stays clean), run an UNMUTATED baseline first — a red is only
+attributable if the baseline was green — then each mutation, restoring byte-identically (md5).
+Evidence: 011.2 Checker M4/M5 (round 1, re-derived independently by the Reviewer's trust audit), and
+the Reviewer's own out-of-tree mutation runs.
 ```
 
 ```text
@@ -215,6 +234,13 @@ single ledger sentence. Evidence: the 010.1 ledger sentence — `241c3a7`
 draft (escaped pipe, claimed "only week-start.ts:25 plus two prose mentions") → `8bec3e7` F1 (the
 third prose mention `route.ts:41`) → `ed2b748` (scope narrowed from `web/` to `web/app web/e2e`,
 still the escaped pipe) → the 010.1 Reviewer's finding A (escaped → literal pipe).
+
+The same holds for a diff quoted as PROOF: cite the RANGE form (`git diff <a>..<b> -- <path>`), because
+the working-tree form (`git diff HEAD -- <path>`) prints EMPTY once the change is committed — the proof
+stops reproducing the moment the work lands, and a range that later grows stops supporting the claim it
+was written for. Evidence: 011.2 Checker round-3 finding 2 (the cited `git diff HEAD -- …` printed empty
+post-commit); the house form `git diff <a>..<b> -- <path>` is used in
+`specs/010-week-start-reachability/tasks.md`.
 ```
 
 ```text
@@ -242,6 +268,15 @@ because a human re-applies it by hand — the CLI preserves the preamble as it s
 regenerate it. The committed tree is therefore not a state the route can be re-run from: the archive is
 a ONE-SHOT artifact. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2 (the abort reproduced),
 011.1 Checker round-2 audit (the re-archive came out byte-identical).
+
+The route is nevertheless RE-RUNNABLE from the committed tree — `git mv` the archived change back,
+revert the truth file, correct the DELTA, validate, re-archive, re-paste the preamble — and 011.2 ran
+it twice more on the same artifact (the span carve-out, then the date-level scoping). Two
+consequences: a re-archive CHANGES the archived delta's bytes, so every earlier byte-diff proof over
+that file must be labelled with the tree it belongs to (a range that has since grown no longer
+supports the claim it was written for); and the unit keeps exactly ONE archived proposal, so a later
+change is a CORRECTION of the first, never a second file. Evidence: 011.2's two repair rounds; the
+Checker's round-3 finding that a cited range had grown.
 ```
 
 ```text
@@ -251,6 +286,62 @@ unexpected in row one", and a defect drawn only on the later rows passes. Create
 strengthening to be non-vacuous (assert the instance count) and enumerate them inside the browser in
 one `evaluateAll`, not one call per instance. Evidence: 011.1 Checker N-1 (a tick drawn on every row
 except the first slipped through the no-ticks pin).
+```
+
+```text
+A "pre-existing" or "legacy" label in a finding is a CLAIM about the tree, and it must be MEASURED
+before the finding is deferred: 011.2's Checker called the 2 CSS px grab strip on the narrowest bar
+"fiddly, not a gate failure", the Orchestrator recorded it as DISCLOSED LEGACY without measuring where
+it came from, and the Reviewer's audit measured both trees and found it 011.2-INTRODUCED for the
+same-day `time_block` (011.1: no handles at all, a 16px move target; 011.2: both edge handles, a 2px
+strip). A deferred finding whose provenance was never measured can hide a regression the unit
+introduced — and a user-visible consequence of an ACCEPTED criterion has to go to the human for an
+explicit waiver, not into the backlog as "legacy". Evidence: 011.2 Checker round 1 (the label), the
+Orchestrator's deferral, the Reviewer's finding 1 (the measurement that overturned it), and the human's
+waiver `ask_46540e78a0d137e7074c076e`.
+```
+
+```text
+A digest quoted as evidence must carry the COMMAND that reproduces it, and a verdict that a digest is
+"not reproducible" must be re-derived before it is accepted — the fault is usually the EXTRACTOR, not the
+artifact. 011.2's Checker reported the acceptance block's md5 as unreproducible after ~35 variants; the
+Orchestrator reproduced it with one more variant (the extraction must run THROUGH the trailing heading),
+and the Checker's own third round then reproduced it at seven commits. Evidence: 011.2 Checker round-1
+F-4, closed by evidence; the ledger records the pipe-free command `md5 -q <(sed -n '…' file)`, which is
+runnable as written and byte-identical to the piped form.
+```
+
+```text
+Adding a resize handle REMOVES that strip from the bar's MOVE target — measure the grab affordance
+whenever handles are added to a bar. 011.2 gave a timed item two edge handles (8 CSS px wide, absolutely
+positioned at the bar's edges, `z-index:1`, no `pointer-events:none`), and on the 16px floor bar that
+left a 2px move strip where 011.1 had 16px (it had no handles). The bar stayed draggable, so no gate
+failed, but the affordance was quantified only at the Reviewer's stage and it needed the HUMAN's
+waiver, because it is a user-visible consequence of an accepted criterion. Evidence: 011.2 Reviewer
+finding 1 (measured on the same 30-minute `time_block` in both trees).
+```
+
+```text
+A pin that derives its target position from LIVE geometry (e.g. `trackBox.width / 10080`) is
+scale-invariant BY CONSTRUCTION and is the right way to pin a tier SNAP (a time-domain property); a pin
+that hard-codes a pixel constant is not. When a unit changes a scale constant, say which pins move with
+it: 011.2's five e2e pins stayed GREEN when the grid step went 8px -> 16px, and the four that went red
+were 011.1's and 007.2's. Evidence: 011.2 Checker M6 (round 1), independently re-derived by the
+Reviewer's trust audit.
+```
+
+```text
+In the item model only a `time_block` may carry `startsAt`/`endsAt` within a SINGLE day — a same-day task
+with times is rejected (400), because a task that carries times must carry `endsDate > plainDate`. So a
+fixture for "a timed item" is either a `time_block` or a multi-day span; anything else is an invalid
+fixture, not a product defect. Evidence: 011.2 Reviewer's probe (its first fixture was a same-day task
+with times and the API refused it).
+```
+
+```text
+`page.locator(...).boundingBox()` on a possibly-absent element AUTO-WAITS to the test timeout —
+`.catch(() => null)` does not short-circuit the wait. Count the instances first, then measure. Evidence:
+011.2 Reviewer's probe (a missing handle's box waited out the timeout instead of returning null).
 ```
 
 ## Candidate Inbox
@@ -274,6 +365,30 @@ Status: inbox | active | promoted | rejected
 Prefer a solution document for substantial design or debugging knowledge, a verifier/eval for
 repeatable failure signals, RepoWiki for module understanding, and `AGENTS.md` only for stable,
 compressed rules needed in most tasks. A completed scan may produce `NO-PROMOTION` and no entry.
+
+```text
+Date: 2026-10-23
+Context: Slice 011, unit 011.2 — the timeline module's interaction model after 011.1's continuous
+wall-clock axis and 011.2's wall-clock drag, tier-granular resize and handles on timed blocks.
+Observation: the module now carries THREE granularities that a newcomer will conflate — a DATE-LEVEL
+item moves and resizes by whole days; a TIMED item moves and resizes along the wall clock, snapped to
+the selected tier; and a TIMED item that spans multiple days is a third case (the bar shifts by whole
+days, its edges move along the wall clock). The tier is simultaneously the drag grid AND the zoom, with
+a constant 8px grid step. None of this is discoverable from one file: the split lives across
+web/app/lib/timeline-layout.ts, web/app/components/timeline-view.tsx, web/app/prototype/workspace.tsx,
+the truth layer's timeline-view spec and 011's ledger. 011.2 repeatedly paid module-understanding cost
+on exactly these points (the archive route, the rule that only a `time_block` may be same-day timed, the
+2px grab strip, the "derive your target from live geometry" pin design).
+Evidence: 011.2's three Checker rounds and the Reviewer's trust audit; the truth layer's "Span
+interaction" requirement; the contract's 011.1 and 011.2 sections.
+Source roles: Builder, Checker (three rounds), Reviewer, Orchestrator.
+Next use: when the RepoWiki is initialized (its navigation page does not exist yet — loop/README.md
+records RepoWiki as UNRESOLVED), write a "Core Modules/timeline-view.md" page carrying this map, linked
+to the truth layer and 011's ledger. Until then, read the truth layer's timeline-view spec first — it is
+the canonical behavior statement, and 011's contract carries the geometry.
+Promotion candidate: RepoWiki
+Status: inbox
+```
 
 ```text
 Date: 2026-10-21

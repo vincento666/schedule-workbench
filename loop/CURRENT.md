@@ -9,7 +9,7 @@ contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
 current_unit: 011.2
-state: UNIT_011_2_REVIEWER
+state: UNIT_011_2_CLOSURE_REVIEW
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -159,19 +159,26 @@ goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 
   Orchestrator's ruling is written into the contract's "Post-acceptance ruling — the multi-day span
   carve-out (2026-10-23)" section; the Objective Acceptance items 1-14 are byte-identical
   (`2e9716f74f2d2810beab49f757b0aa4c`) and **011.2's product code does not change**.
-next: **Reviewer trust audit for unit 011.2** — over the whole unit, `3ca9191` -> the closure surface
-  (the code, the truth layer, the ledger and the contract's ruling note). The Checker's three rounds
-  are its input: round 1 SATISFIED_CANDIDATE (1 Major + 4 Minor) -> the human's ruling -> repair
-  round 1 `f6a4c53` + the ruling note `e8b94d4` -> round 2 SATISFIED_CANDIDATE (0 Major + 5 Minor,
-  which independently MEASURED the ruled behavior on the real UI) -> the Orchestrator's dispositions
-  `1598205` -> repair round 2 `f100638` (the truth layer's date-level scoping + the pipe-free md5
-  command) -> `839688b` -> round 3 SATISFIED_CANDIDATE (0 Major + 4 Minor). **The Reviewer must
-  re-verify the Orchestrator's two post-verdict citation corrections itself** (the ledger's round-1
-  row's proof is now labelled with its own tree `f6a4c53` because the second repair round changed the
-  range it cited, and the cited `git diff HEAD -- ...` form that printed empty once committed is now
-  the range form `git diff 1598205..HEAD -- ...`). Then the Compound Gate (scan every role's output for
-  reusable signal -> Active Lessons / Candidate Inbox / `loop/TODO.md`), the incremental Reviewer over
-  the learning writes, and the Goal Gate.
+next: **Incremental Reviewer over the post-audit surface, then the Goal Gate.** The Reviewer's trust
+  audit (PASS WITH FINDINGS, risk medium) landed over `3ca9191` -> `847166e`; everything after it is
+  the post-audit surface, and it must be audited too before the Goal Gate: the Reviewer's own
+  dispositions (`95dbe8f` — the ledger's round-3 and trust-audit rows, the contract's ruling
+  precision, the corrected grab-strip provenance, `loop/VERIFIERS.md`'s stale narrative), **the two
+  human waivers** (2026-10-23, questionnaire `ask_46540e78a0d137e7074c076e`, option a on both — the
+  2 CSS px grab strip on the narrowest bar is **WAIVED, NOT MET** as the necessary consequence of
+  acceptance item 6, which itself is MET, and the affordance is deferred to a later unit; and the
+  house rule that a diff fingerprint never lives in the evidence file is **WAIVED for 011.1's two
+  closed rows only**, not extending to any row this unit wrote), and **the Compound Gate's learning
+  writes** (`loop/LESSONS.md` — 6 Active Lessons promoted, 4 existing lessons extended, 1 Candidate
+  Inbox entry, NO solution document; `loop/TODO.md` — 4 rows added, 3 updated; the ledger's
+  Compound Gate row). The incremental Reviewer's range is `847166e` -> the closure surface. Then the
+  Goal Gate, whose inputs are the candidate, the Checker's three rounds, the Reviewer's trust audit
+  plus this incremental review, and the limits (`max_attempts: 3` per failing behavior — 011.2 used
+  three Checker rounds and two repair rounds; the TTL is the current turn; the budget is slice 9
+  only, and it held: no schema change, no `schemaVersion` bump, no new dependency, no new view, no
+  change to the item model, the wall-clock predicates, the week-start rule, the matrix, the month
+  grid, the table view or the week agenda, the tier stayed view-local and unpersisted, no drawn
+  ticks, the 002 baseline byte-identical).
   **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by
   whole days (its length in days and its time of day are unchanged, 007.2's behavior); acceptance
   item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's

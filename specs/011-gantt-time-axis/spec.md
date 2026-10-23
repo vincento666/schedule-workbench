@@ -606,3 +606,27 @@ a 011.2 regression, and the repo's axe gate has never scanned an empty timeline.
 on 2026-10-23 (the same questionnaire) that it is **deferred**: acceptance item 13 still points at
 the existing scan (`web/e2e/a11y.spec.ts:153`), and an empty-timeline scan plus the fix are queued
 as deferred work.
+
+## Post-acceptance waiver — the narrowest bar's grab affordance (2026-10-23)
+
+The Reviewer's trust audit of 011.2 measured a user-visible consequence of acceptance item 6 and
+required the human to rule on it explicitly (questionnaire `ask_46540e78a0d137e7074c076e`, option
+**a**). Acceptance item 6 **requires** a timed item — a `time_block` included — to expose edge
+handles. The handles are 8 CSS pixels wide, absolutely positioned at the bar's edges with
+`z-index:1` and no `pointer-events:none`, so on the **narrowest** bar (the 16px floor) they take
+the outer 8 pixels at each end out of the bar's MOVE target: 011.1 offered a 16px move target on a
+same-day `time_block` (it had no handles at all), and 011.2 leaves **2 CSS px** between them. The
+affected population is every bar shorter than 60 minutes at the default 30min tier (120 minutes at
+the 1h tier, 30 minutes at the 15min tier). The bar is still draggable — a pointer-down inside that
+strip commits a wall-clock move — so **no acceptance item fails**.
+
+**The human's ruling: WAIVED, NOT MET.** The 2px strip is accepted as the necessary consequence of
+acceptance item 6, which the human accepted; the grab affordance is deferred to a later unit
+(`loop/TODO.md`). **Acceptance item 6 itself is MET**, and the Objective Acceptance items 1–14 are
+untouched — the same md5 `2e9716f74f2d2810beab49f757b0aa4c` as at `ddaf555`.
+
+**A second, separate waiver (the same questionnaire, option a).** The house rule that a
+`diff_fingerprint` travels in the handoff and never inside the evidence file it describes was broken
+in **011.1's** closed rows, which still carry two fingerprints. The human **waived** it for those
+two rows only — 011.1's verdicts, texts and conclusions are not reopened, and the exception is
+recorded in `loop/TODO.md`. **It does not extend to any row this unit wrote.**
