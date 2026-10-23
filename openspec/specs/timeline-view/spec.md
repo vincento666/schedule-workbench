@@ -99,14 +99,16 @@ persisted and undoable.
   in days is unchanged
 - **AND** the span's time of day is unchanged
 
-#### Scenario: Edge resize edits the corresponding date
-- **WHEN** a user drags the left edge handle
+#### Scenario: A date-level item's edge resize edits the corresponding date
+- **WHEN** a user drags the left edge handle of a DATE-LEVEL item
 - **THEN** `plainDate` changes and `endsDate` is preserved
 - **AND WHEN** they drag the right edge handle
 - **THEN** `endsDate` changes and `plainDate` is preserved
+- **AND** the resize is day-granular — a TIMED item's edge resize is tick-granular, as "A timed
+  span's edge resize is tick-granular" states
 
-#### Scenario: Shrinking to one day clears the span end
-- **WHEN** an edge resize brings `endsDate` down to `plainDate`
+#### Scenario: Shrinking a date-level span to one day clears the span end
+- **WHEN** an edge resize brings a DATE-LEVEL span's `endsDate` down to its `plainDate`
 - **THEN** the item is returned to a single day and `endsDate` is cleared
 
 #### Scenario: Every timeline change is undoable

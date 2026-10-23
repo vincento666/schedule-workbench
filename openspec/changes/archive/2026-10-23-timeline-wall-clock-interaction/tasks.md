@@ -56,3 +56,6 @@
       MULTIPLE DAYS shifts as a whole by whole days — its `plainDate` and `endsDate` move by the
       same number of days, so its length in days AND its time of day are unchanged — and that its
       exact times stay editable through the tier-granular edge handles
+- [x] 5.5 The two date-level resize scenarios ("Edge resize edits the corresponding date",
+      "Shrinking to one day clears the span end") are SCOPED to a DATE-LEVEL item, so the truth
+      layer no longer contradicts this change's own "A timed span's edge resize is tick-granular"

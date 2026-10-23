@@ -43,6 +43,13 @@ hour, at the 15min tier on a quarter hour.
   interval** and the model's own bounds respected: a same-day timed block stays inside its own day
   (a `time_block` may not carry `endsDate`; a same-day range requires `endsAt` after `startsAt`),
   and a timed span's start stays on its first day and its end on its last day.
+- **The two date-level resize scenarios are SCOPED to a date-level item.** "Edge resize edits the
+  corresponding date" and "Shrinking to one day clears the span end" read as if they governed every
+  item's edge resize, which contradicts this change's own scenario "A timed span's edge resize is
+  tick-granular" — a timed item's edge moves along the wall clock, snapped to the tier, and a timed
+  span never shrinks to one day. Both scenarios now name the date-level item they govern, which is
+  the delivered behaviour: an item that carries no time range keeps the day-granularity resize
+  (`web/app/lib/timeline-layout.ts:386-397`).
 - **The preview is the commit**: the one shared resize result drives both the drag preview and the
   drop — now in instants instead of dates.
 - **Persistence and undo are unchanged**: every change persists across reload and is undoable, and
