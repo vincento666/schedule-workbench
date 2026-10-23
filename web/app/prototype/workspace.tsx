@@ -61,7 +61,15 @@ import { strings } from "../lib/strings";
 import type { WeekStart } from "../lib/week-start";
 import type { MoveItemResult, WorkspaceState } from "../actions";
 import { statusGlyph, type FixtureNode } from "../fixtures";
-import { shiftedSpanEnd } from "../lib/timeline-layout";
+import {
+  minuteInDay,
+  shiftedSpanEnd,
+  timelineDragResult,
+  timelineResizeResult,
+  TIMELINE_DEFAULT_TIER,
+  type TimelineInstant,
+  type TimelineTier,
+} from "../lib/timeline-layout";
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -117,11 +125,12 @@ function resolveWeekGridTarget(pointer: { x: number; y: number } | null): WeekGr
 }
 
 /**
- * 006.2 timeline: the drop target day for a bar drag, resolved by the same
- * pointer hit-testing rule as the week grid (shared between preview and drop;
- * never dnd-kit's `over`, which is one-render-stale in onDragMove).
+ * 011.2: the timeline's drop target is an INSTANT — the date the pointer is
+ * over and the minute it is at inside that day's segment of the axis. The
+ * resolution is still by pointer hit-testing (never dnd-kit's stale `over`),
+ * now against the axis instead of against a day column.
  */
-function resolveTimelineTarget(pointer: { x: number; y: number } | null): string | null {
+function resolveTimelineTarget(pointer: { x: number; y: number } | null): TimelineInstant | null {
   if (!pointer) return null;
   for (const col of document.querySelectorAll<HTMLElement>(".timeline-day-col")) {
     const rect = col.getBoundingClientRect();
@@ -131,10 +140,28 @@ function resolveTimelineTarget(pointer: { x: number; y: number } | null): string
       pointer.y >= rect.top &&
       pointer.y <= rect.bottom
     ) {
-      return col.dataset.date!;
+      return {
+        date: col.dataset.date!,
+        minutes: minuteInDay(pointer.x, rect.left, rect.width),
+      };
     }
   }
   return null;
+}
+
+/**
+ * 011.2: the timeline's current tick tier. The tier is VIEW-LOCAL state
+ * (011.1): it lives in the timeline component, is never written anywhere and
+ * does not survive a reload. The workspace needs it to snap a drop or a
+ * resize to the tier's interval, so it reads the value the view publishes —
+ * the same way it resolves a drop against the timeline's DOM, and never from
+ * a stale drag-overlay state.
+ */
+function readTimelineTier(): TimelineTier {
+  const raw = document
+    .querySelector(".timeline-view")
+    ?.getAttribute("data-timeline-tier");
+  return raw === "1h" || raw === "30min" || raw === "15min" ? raw : TIMELINE_DEFAULT_TIER;
 }
 
 function itemToNode(item: ScheduleItem): FixtureNode {
@@ -839,31 +866,27 @@ export function PrototypeWorkspace() {
   }
 
   /**
-   * 007.2 时间线边缘拖拽:由手柄 id(`tresize:{side}:{nodeId}`)+ 指针所在的
-   * 日格算出提交后的 {date, endsDate}。日粒度;拖回单日即清除 endsDate;
-   * 与现状相同返回 null(预览不闪、drop 不提交)。
+   * 011.2 时间线边缘拖拽:由手柄 id(`tresize:{side}:{nodeId}`)+ 指针所在的
+   * 轴上瞬时点算出提交后的 {date, endsDate, startsAt, endsAt}。定时项沿挂钟
+   * 移动(按刻度吸附),日期级项仍是日粒度(拖回单日即清除 endsDate);与现状
+   * 相同返回 null(预览不闪、drop 不提交)。预览与 drop 共用这一个结果 ——
+   * 所见即所得。
    */
-  function timelineResizeResult(
+  function timelineResizePreview(
     activeIdStr: string,
-    targetDay: string,
+    instant: TimelineInstant | null,
   ): TimelineResizePreview | null {
+    if (!instant) return null;
     const [, side, nodeId] = activeIdStr.split(":");
     const node = nodesRef.current.find((n) => n.id === nodeId);
-    if (!node || !node.date) return null;
-    if (side === "right") {
-      const next =
-        targetDay <= node.date
-          ? { nodeId: node.id, date: node.date }
-          : { nodeId: node.id, date: node.date, endsDate: targetDay };
-      return next.endsDate === node.endsDate ? null : next;
-    }
-    // 左手柄:终点不动,拖起点;拖到/越过终点即缩回终点当天。
-    const end = node.endsDate ?? node.date;
-    const next =
-      targetDay >= end
-        ? { nodeId: node.id, date: end }
-        : { nodeId: node.id, date: targetDay, endsDate: end };
-    return next.date === node.date && next.endsDate === node.endsDate ? null : next;
+    if (!node) return null;
+    const placement = timelineResizeResult(
+      node,
+      side === "left" ? "left" : "right",
+      instant,
+      readTimelineTier(),
+    );
+    return placement ? { nodeId: node.id, ...placement } : null;
   }
 
   function handleDragMove(event: DragMoveEvent) {
@@ -871,12 +894,14 @@ export function PrototypeWorkspace() {
     // 把它提交,所见即所得。
     const activeIdStr = String(event.active.id);
     if (activeIdStr.startsWith("tresize:")) {
-      const targetDay = resolveTimelineTarget(weekPointerFrom(event));
-      const next = targetDay ? timelineResizeResult(activeIdStr, targetDay) : null;
+      const instant = resolveTimelineTarget(weekPointerFrom(event));
+      const next = timelineResizePreview(activeIdStr, instant);
       setTimelineResize((prev) =>
         prev?.nodeId === next?.nodeId &&
         prev?.date === next?.date &&
-        prev?.endsDate === next?.endsDate
+        prev?.endsDate === next?.endsDate &&
+        prev?.startsAt === next?.startsAt &&
+        prev?.endsAt === next?.endsAt
           ? prev
           : next,
       );
@@ -952,17 +977,18 @@ export function PrototypeWorkspace() {
     setDropTarget(null);
     const activeIdStr = String(active.id);
 
-    // 007.2 时间线边缘 resize(日粒度,可撤销 node-edit):目标日由指针命中
-    // `.timeline-day-col` 解析(与预览同一个 resolveTimelineTarget,绝不用
-    // 可能滞后的 `over`);结果与现状相同则不提交。
+    // 007.2/011.2 时间线边缘 resize:目标瞬时点由指针命中 `.timeline-day-col`
+    // 解析(与预览同一个 resolveTimelineTarget,绝不用可能滞后的 `over`);
+    // 结果与现状相同则不提交。
     if (activeIdStr.startsWith("tresize:")) {
-      const targetDay = resolveTimelineTarget(weekPointerFrom(event));
-      if (!targetDay) return;
-      const result = timelineResizeResult(activeIdStr, targetDay);
+      const instant = resolveTimelineTarget(weekPointerFrom(event));
+      const result = timelineResizePreview(activeIdStr, instant);
       if (!result) return;
       void commitNodeEdit(result.nodeId, {
         plainDate: result.date,
         endsDate: result.endsDate ?? null,
+        startsAt: result.startsAt ?? null,
+        endsAt: result.endsAt ?? null,
       });
       return;
     }
@@ -1023,23 +1049,36 @@ export function PrototypeWorkspace() {
       return;
     }
 
-    // 006.2 timeline bar drag: whole-bar move to another day via the month
-    // day-drag seam (applyMove — undoable "move" entry, project kept, any
-    // time range rides along). The target day resolves by pointer hit-testing
-    // (resolveTimelineTarget), never dnd-kit's `over` — same shared-resolution
-    // rule as the week grid (004.UAT R4 item 3). Only already-dated bars move;
-    // an inbox chip over the timeline is a no-op (no create/schedule here).
-    const timelineDate = resolveTimelineTarget(weekPointerFrom(event));
-    if (timelineDate) {
+    // 006.2/011.2 timeline bar drag: the drop target resolves to an INSTANT
+    // by pointer hit-testing against the axis (resolveTimelineTarget), never
+    // dnd-kit's `over` — same shared-resolution rule as the week grid
+    // (004.UAT R4 item 3). Only already-dated bars move; an inbox chip over
+    // the timeline is a no-op (no create/schedule here).
+    const instant = resolveTimelineTarget(weekPointerFrom(event));
+    if (instant) {
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
-      if (!node || !node.date || node.date === timelineDate) return;
+      if (!node || !node.date) return;
+      // 011.2 挂钟拖拽:定时项的起点跟着指针走(按当前刻度吸附),时长不变,
+      // 终点随之平移;undo 还原日期与时间。
+      const placement = timelineDragResult(node, instant, readTimelineTier());
+      if (placement) {
+        void scheduleNode(node.id, {
+          date: placement.date,
+          startsAt: placement.startsAt ?? null,
+          endsAt: placement.endsAt ?? null,
+        });
+        setSelectedNodeId(node.id);
+        return;
+      }
+      // 日期级项(以及整段平移的跨天条)保持日粒度移动:它不获得时刻。
+      if (node.date === instant.date) return;
       // 007.2: 跨天条整体拖拽保长——endsDate 随 date 平移相同天数(共享
       // shiftedSpanEnd 规则)。
-      const targetEndsDate = shiftedSpanEnd(node, timelineDate);
+      const targetEndsDate = shiftedSpanEnd(node, instant.date);
       const result = applyMove(
         activeIdStr,
         node.projectId,
-        timelineDate,
+        instant.date,
         true,
         undefined,
         targetEndsDate,

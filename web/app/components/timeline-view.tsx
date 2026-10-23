@@ -9,6 +9,7 @@ import {
   axisDayIndex,
   barTimeRange,
   isSpanning,
+  isTimedItem,
   localISODate,
   shiftIsoDay,
   timelineAxis,
@@ -30,7 +31,10 @@ export interface TimelineStageView {
 export interface TimelineResizePreview {
   nodeId: string;
   date: string;
-  endsDate?: string;
+  endsDate?: string | undefined;
+  /** 011.2: a timed item's preview carries its time range too. */
+  startsAt?: string | undefined;
+  endsAt?: string | undefined;
 }
 
 function TimelineResizeHandle({ nodeId, side }: { nodeId: string; side: "left" | "right" }) {
@@ -51,9 +55,26 @@ function TimelineResizeHandle({ nodeId, side }: { nodeId: string; side: "left" |
   );
 }
 
-/** 007.2: task/milestone 可调整跨度;time_block 在时间线上不提供手柄。 */
+/**
+ * 011.2: every dated bar is resizable. A TIMED item — a `time_block`
+ * included — resizes along the wall clock, snapped to the tier; a
+ * date-level item keeps the day-granularity resize. (Before 011.2 a
+ * `time_block` was excluded outright.)
+ */
 function canResize(node: FixtureNode): boolean {
-  return node.kind !== "time_block";
+  // A `time_block` without a time range has no edge to move: it may not
+  // carry `endsDate`, and it occupies its whole day.
+  if (node.kind === "time_block") return isTimedItem(node);
+  return Boolean(node.date);
+}
+
+/**
+ * 011.2: the LEFT edge is an edge of a timed item too — a same-day block's
+ * start is an instant the user can move. A date-level single-day item keeps
+ * 007.2's rule: its left edge is the item's own start, not a handle.
+ */
+function hasLeftHandle(node: FixtureNode): boolean {
+  return isSpanning(node) || isTimedItem(node);
 }
 
 /**
@@ -118,9 +139,9 @@ function TimelineBar({
       {...listeners}
       {...attributes}
     >
-      {/* 007.2: only a SPAN has a left edge to resize — on a single-day item
-          the left edge is the item's own start, not a handle. */}
-      {isSpanning(node) ? <TimelineResizeHandle nodeId={node.id} side="left" /> : null}
+      {/* 011.2: a SPAN has a left edge to resize, and so has a TIMED item —
+          its start is an instant on the wall clock. */}
+      {hasLeftHandle(node) ? <TimelineResizeHandle nodeId={node.id} side="left" /> : null}
       <span className="node-status" aria-hidden="true">
         {statusGlyph[node.status]}
       </span>
@@ -243,6 +264,11 @@ export function TimelineView({
       role="region"
       aria-label={strings.timelineView.regionLabel}
       className="timeline-view"
+      // 011.2: the tier is VIEW-LOCAL state (it lives here, not in the
+      // workspace), and the workspace needs it to snap a drop or a resize to
+      // the tier's interval. The view publishes it; the workspace reads it
+      // the same way it resolves a drop against the timeline's DOM.
+      data-timeline-tier={tier}
       style={
         {
           // 011.1: the tier's scale, handed to the CSS as two widths — the
@@ -299,12 +325,16 @@ export function TimelineView({
         </div>
       </div>
       {/* 006.4b a11y: role=grid wrapper gives the day columnheaders their
-          required row/grid ancestors (same pattern as the week agenda). */}
+          required row/grid ancestors (same pattern as the week agenda).
+          011.2 (the F-1 repair): the scrollport is a ROWGROUP, so the
+          columnheaders' ancestry is columnheader → row → rowgroup → grid.
+          The empty state lives OUTSIDE the rowgroup: a rowgroup holding no
+          rows trips `aria-required-children`. */}
       <div role="grid" aria-label={strings.timelineView.regionLabel} className="timeline-grid">
         {/* 011.1: the header lives INSIDE the scrollport, so the week dates
             scroll in lockstep with the rows; the body is the one scroll
             container for both axes. */}
-        <div className="timeline-body" ref={bodyRef}>
+        <div role="rowgroup" className="timeline-body" ref={bodyRef}>
           <div role="row" className="timeline-header-row">
             <div className="week-corner" />
             {dates.map((date) => (
@@ -317,63 +347,72 @@ export function TimelineView({
               </div>
             ))}
           </div>
-          {rows.length === 0 ? (
-            <div className="timeline-empty">
-              <p>{strings.timelineView.empty}</p>
-            </div>
-          ) : (
-            rows.map((node) => {
-              // 007.2 边缘拖拽的实时预览:几何先按预览值渲染,松手后才提交。
-              const shown =
-                resizePreview?.nodeId === node.id
-                  ? { ...node, date: resizePreview.date, endsDate: resizePreview.endsDate }
-                  : node;
-              // 011.1: every bar takes its extent from the axis.
-              const geometry = axisBar(shown, axis);
-              const previewing = resizePreview?.nodeId === node.id;
-              if (!geometry) return null;
-              // The bar lives in its START day's cell (clamped to the week's
-              // first cell when it starts before the week) — one placement
-              // rule for every bar. The cell is the row's own date, not the
-              // previewed one, so the bar's host does not move mid-drag.
-              const hostIndex = Math.min(6, Math.max(0, axisDayIndex(node.date, axis)));
-              return (
-                <div
-                  key={node.id}
-                  role="row"
-                  data-testid="timeline-row"
-                  className="timeline-row"
-                >
-                  {/* 011.1: the vertical axis carries the item's TITLE — no
-                      date and no time (the 006.UAT R4 row-label patch is
-                      retired with its reason). */}
-                  <div className="timeline-row-label">{shown.title}</div>
-                  <div className="timeline-track">
-                    {dates.map((date, index) => (
-                      <TimelineDayCell
-                        key={date}
-                        rowId={node.id}
-                        date={date}
-                        isToday={date === today}
-                      >
-                        {index === hostIndex ? (
-                          <TimelineBar
-                            node={shown}
-                            geometry={geometry}
-                            stage={stageOf(node)}
-                            selected={node.id === selectedNodeId}
-                            preview={previewing}
-                            onSelectNode={onSelectNode}
-                          />
-                        ) : null}
-                      </TimelineDayCell>
-                    ))}
-                  </div>
+          {rows.map((node) => {
+            // 007.2 边缘拖拽的实时预览:几何先按预览值渲染,松手后才提交。
+            // 011.2: the preview carries the item's COMPLETE new placement —
+            // its date, its span end and its time range.
+            const shown =
+              resizePreview?.nodeId === node.id
+                ? {
+                    ...node,
+                    date: resizePreview.date,
+                    endsDate: resizePreview.endsDate,
+                    startsAt: resizePreview.startsAt,
+                    endsAt: resizePreview.endsAt,
+                  }
+                : node;
+            // 011.1: every bar takes its extent from the axis.
+            const geometry = axisBar(shown, axis);
+            const previewing = resizePreview?.nodeId === node.id;
+            if (!geometry) return null;
+            // The bar lives in its START day's cell (clamped to the week's
+            // first cell when it starts before the week) — one placement
+            // rule for every bar. The cell is the row's own date, not the
+            // previewed one, so the bar's host does not move mid-drag.
+            const hostIndex = Math.min(6, Math.max(0, axisDayIndex(node.date, axis)));
+            return (
+              <div
+                key={node.id}
+                role="row"
+                data-testid="timeline-row"
+                className="timeline-row"
+              >
+                {/* 011.1: the vertical axis carries the item's TITLE — no
+                    date and no time (the 006.UAT R4 row-label patch is
+                    retired with its reason). */}
+                <div className="timeline-row-label">{shown.title}</div>
+                <div className="timeline-track">
+                  {dates.map((date, index) => (
+                    <TimelineDayCell
+                      key={date}
+                      rowId={node.id}
+                      date={date}
+                      isToday={date === today}
+                    >
+                      {index === hostIndex ? (
+                        <TimelineBar
+                          node={shown}
+                          geometry={geometry}
+                          stage={stageOf(node)}
+                          selected={node.id === selectedNodeId}
+                          preview={previewing}
+                          onSelectNode={onSelectNode}
+                        />
+                      ) : null}
+                    </TimelineDayCell>
+                  ))}
                 </div>
-              );
-            })
-          )}
+              </div>
+            );
+          })}
         </div>
+        {/* 011.2 (the F-1 repair): the empty state is OUT of the rowgroup —
+            a rowgroup holding no rows trips `aria-required-children`. */}
+        {rows.length === 0 ? (
+          <div className="timeline-empty">
+            <p>{strings.timelineView.empty}</p>
+          </div>
+        ) : null}
       </div>
     </div>
   );

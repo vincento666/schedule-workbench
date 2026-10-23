@@ -192,6 +192,19 @@ function tierControl(page: Page) {
   return page.getByRole("group", { name: "时间刻度" });
 }
 
+/**
+ * 011.2: the x of a wall-clock MINUTE inside a day's segment of the axis —
+ * the drop target of an instant. The axis is one continuous wall-clock line
+ * over the week (011.1), so a minute's position is the day's segment width
+ * times its share of the day.
+ */
+async function minuteX(page: Page, title: string, date: string, minute: number): Promise<number> {
+  const cellBox = (await dayCell(page, title, date).boundingBox())!;
+  const trackBox = (await track(page).boundingBox())!;
+  const pxPerMinute = trackBox.width / 10080;
+  return cellBox.x + minute * pxPerMinute;
+}
+
 const isMovePut = (r: import("@playwright/test").Response) =>
   r.url().includes("/api/items/") && r.request().method() === "PUT";
 
@@ -938,46 +951,74 @@ test("006.2 timeline: dragging a bar to another day moves it (persisted, undoabl
   expect(state.items.find((item) => item.title === "拖拽节点")?.plainDate).toBe(to);
 });
 
-test("006.2 timeline: dragging a timed bar to another day keeps its time range", async ({
+test("011.2 timeline: dragging a timed bar moves its start instant, the duration preserved (persisted, undoable)", async ({
   page,
 }) => {
-  // 011.1 does NOT change the drag's granularity (011.2 owns the wall-clock
-  // drag, and this pin is the one it replaces): the bar moves to another day
-  // and keeps its time range. Only the bar's DOM home changed — every bar
-  // lives in the row's axis track now.
+  // 011.2 REPLACES the 006.2 pin "dragging a timed bar to another day keeps
+  // its time range": the human's 挂钟拖拽 decision — the bar's start follows
+  // the POINTER on the wall clock, snapped to the currently selected tier,
+  // and the DURATION rides along (the end moves by the same delta). The old
+  // pin asserted the day-granularity behaviour this unit reverses.
   await seedFixtures(page);
-  const week = weekDates();
-  const from = week[0]!;
-  const to = week[2]!;
+  const today = todayLocal();
   await apiCreateNode(page, {
-    title: "定时拖拽",
+    title: "挂钟拖拽",
     kind: "time_block",
-    plainDate: from,
-    startsAt: "14:00",
-    endsAt: "15:30",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
   });
   await page.goto("/prototype");
   await openTimeline(page);
+  // The axis opens on the current day; the bar's own day is scrolled into
+  // view so the whole gesture stays on the visible axis.
+  await scrollTimelineDayIntoView(page, today);
 
-  await useOverviewTier(page);
-  await scrollTimelineDayIntoView(page, from);
+  // The drop target: 11:07 on the axis — OFF the 30-minute grid, so the
+  // result proves the tier snap and not a raw pointer reading.
+  const dropX = await minuteX(page, "挂钟拖拽", today, 11 * 60 + 7);
+  const barBox = (await bar(page, "挂钟拖拽").boundingBox())!;
 
   const moved = page.waitForResponse(isMovePut);
   await dragTo(
     page,
-    await barDragPoint(page, "定时拖拽"),
-    await dayDropPoint(page, "定时拖拽", to),
+    // The bar's body — clear of both edge handles.
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2, width: 0, height: 0 },
+    { x: dropX, y: barBox.y + barBox.height / 2, width: 0, height: 0 },
   );
-  await expect(rowBar(page, "定时拖拽")).toBeVisible();
   await moved;
 
-  const state = (await (await page.request.get("/api/state")).json()) as {
-    items: { title: string; plainDate?: string; startsAt?: string; endsAt?: string }[];
-  };
-  const item = state.items.find((entry) => entry.title === "定时拖拽");
-  expect(item?.plainDate).toBe(to);
-  expect(item?.startsAt).toBe("14:00");
-  expect(item?.endsAt).toBe("15:30");
+  let item = await stateItem(page, "挂钟拖拽");
+  expect(item?.plainDate).toBe(today);
+  // The start follows the pointer, snapped to the tier's interval.
+  expect(item?.startsAt).toBe("11:00");
+  // The two-hour duration is preserved — the end moved by the same delta.
+  expect(item?.endsAt).toBe("13:00");
+
+  // It is undoable — the undo restores the dates AND the times. (The undo
+  // stack lives in the page, so this happens BEFORE the reload.)
+  const undoPersisted = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  item = await stateItem(page, "挂钟拖拽");
+  expect(item?.plainDate).toBe(today);
+  expect(item?.startsAt).toBe("09:00");
+  expect(item?.endsAt).toBe("11:00");
+
+  // And the change is canonical: it survives a reload.
+  const dragPersisted = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2, width: 0, height: 0 },
+    { x: dropX, y: barBox.y + barBox.height / 2, width: 0, height: 0 },
+  );
+  await dragPersisted;
+  await page.reload();
+  await openTimeline(page);
+  await expect(rowBar(page, "挂钟拖拽")).toBeVisible();
+  item = await stateItem(page, "挂钟拖拽");
+  expect(item?.startsAt).toBe("11:00");
+  expect(item?.endsAt).toBe("13:00");
 });
 
 test("006.2 timeline: clicking a bar selects it; the inspector shows the item", async ({
@@ -1282,12 +1323,18 @@ test("007.2 timeline: right-edge resize on a single-day date-level item creates 
   await expect(bar(page, "单日扩展")).toHaveCount(1);
 });
 
-test("007.2 timeline: a time_block bar has no timeline resize handles", async ({ page }) => {
-  skipIfNearLocalMidnight();
+test("011.2 timeline: a time_block exposes edge handles and an edge drag snaps to the tier", async ({
+  page,
+}) => {
+  // 011.2 REPLACES the 007.2 pin "a time_block bar has no timeline resize
+  // handles": a TIMED item — a `time_block` included — exposes edge handles,
+  // and an edge drag moves that edge along the wall clock, snapped to the
+  // tier (acceptance 6). The old pin asserted the behaviour this unit
+  // reverses.
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, {
-    title: "块无手柄",
+    title: "块手柄",
     kind: "time_block",
     plainDate: today,
     startsAt: "09:00",
@@ -1295,7 +1342,142 @@ test("007.2 timeline: a time_block bar has no timeline resize handles", async ({
   });
   await page.goto("/prototype");
   await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
 
-  await expect(bar(page, "块无手柄").getByTestId("timeline-resize-left")).toHaveCount(0);
-  await expect(bar(page, "块无手柄").getByTestId("timeline-resize-right")).toHaveCount(0);
+  const target = bar(page, "块手柄");
+  await expect(target.getByTestId("timeline-resize-left")).toBeVisible();
+  await expect(target.getByTestId("timeline-resize-right")).toBeVisible();
+
+  // The right edge dragged to 11:10 — OFF the 30-minute grid, so the result
+  // proves the tier snap.
+  const handleBox = (await target.getByTestId("timeline-resize-right").boundingBox())!;
+  const dropX = await minuteX(page, "块手柄", today, 11 * 60 + 10);
+  const resized = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    handleBox,
+    { x: dropX, y: handleBox.y + handleBox.height / 2, width: 0, height: 0 },
+  );
+  await resized;
+
+  let item = await stateItem(page, "块手柄");
+  expect(item?.startsAt).toBe("09:00");
+  expect(item?.endsAt).toBe("11:00");
+  expect(item?.plainDate).toBe(today);
+
+  // It is undoable — the undo restores the times. (The undo stack lives in
+  // the page, so this happens BEFORE the reload.)
+  const undoPersisted = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undoPersisted;
+  item = await stateItem(page, "块手柄");
+  expect(item?.startsAt).toBe("09:00");
+  expect(item?.endsAt).toBe("10:00");
+
+  // And the change is canonical: it survives a reload.
+  const handleBox2 = (await bar(page, "块手柄").getByTestId("timeline-resize-right").boundingBox())!;
+  const resizedAgain = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    handleBox2,
+    { x: dropX, y: handleBox2.y + handleBox2.height / 2, width: 0, height: 0 },
+  );
+  await resizedAgain;
+  await page.reload();
+  await openTimeline(page);
+  item = await stateItem(page, "块手柄");
+  expect(item?.endsAt).toBe("11:00");
+});
+
+test("011.2 timeline: a date-level item keeps its day-granularity drag", async ({ page }) => {
+  // 011.2 acceptance 5: a date-level item gains no time of day — its drag
+  // stays day-granular, and it keeps no time range at all.
+  await seedFixtures(page);
+  const week = weekDates();
+  const from = week[1]!;
+  const to = week[3]!;
+  await apiCreateNode(page, { title: "日期拖拽", kind: "task", plainDate: from });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, from);
+
+  const moved = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    await barDragPoint(page, "日期拖拽"),
+    await dayDropPoint(page, "日期拖拽", to),
+  );
+  await moved;
+
+  const item = await stateItem(page, "日期拖拽");
+  expect(item?.plainDate).toBe(to);
+  expect(item?.startsAt).toBeUndefined();
+  expect(item?.endsAt).toBeUndefined();
+});
+
+test("011.2 timeline: dragging a multi-day span shifts it as a whole (length in days and time of day preserved)", async ({
+  page,
+}) => {
+  // 011.2 acceptance 7: a span still works — both endpoints move by the same
+  // wall-clock delta, so its length in days AND its time of day are
+  // preserved.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "跨度挂钟",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+    startsAt: "12:00",
+    endsAt: "18:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[2]!);
+  const moved = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    await barDragPoint(page, "跨度挂钟"),
+    await dayDropPoint(page, "跨度挂钟", week[4]!),
+  );
+  await moved;
+
+  const item = await stateItem(page, "跨度挂钟");
+  // Both endpoints moved by the same two days…
+  expect(item?.plainDate).toBe(week[4]);
+  expect(item?.endsDate).toBe(week[6]);
+  // …and the span kept its time of day.
+  expect(item?.startsAt).toBe("12:00");
+  expect(item?.endsAt).toBe("18:00");
+});
+
+test("011.2 a11y: the timeline's rows live in a rowgroup and the empty state sits outside it", async ({
+  page,
+}) => {
+  // 011.2 carries the deferred F-1 ARIA repair from the 011.1 trust audit:
+  // 011.1 moved the header row inside `.timeline-body`, so the columnheaders'
+  // required row/grid ancestry now runs through a roleless wrapper. The
+  // standards-correct fix is `role="rowgroup"` on `.timeline-body` — with the
+  // empty state moved OUT of it, because a rowgroup holding no rows trips
+  // `aria-required-children`.
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "行组目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  const region = await openTimeline(page);
+
+  // The scrollport is a rowgroup, and the rows are inside it.
+  await expect(page.locator(".timeline-body")).toHaveAttribute("role", "rowgroup");
+  await expect(page.locator(".timeline-body [role='row']").first()).toBeVisible();
+
+  // The empty state is a SIBLING of the rowgroup, never a child of it.
+  await region.getByRole("button", { name: "下周" }).click();
+  await expect(page.getByText("本周没有已排期的事项")).toBeVisible();
+  expect(await page.locator(".timeline-body .timeline-empty").count()).toBe(0);
+  await expect(page.locator(".timeline-grid > .timeline-empty")).toBeVisible();
 });

@@ -9,8 +9,13 @@ import {
   diffIsoDays,
   isOverdueBefore,
   isSpanning,
+  minuteInDay,
+  minutesToClock,
   shiftedSpanEnd,
+  snapToTier,
   timelineAxis,
+  timelineDragResult,
+  timelineResizeResult,
   timelineRows,
 } from "../../web/app/lib/timeline-layout.js";
 // 009.1: the week rule moved to `week-start.ts` together with the pins that
@@ -360,4 +365,222 @@ test("011.1 axis: an endsAt of 24:00 lands flush on the day's right edge", () =>
   )!;
   expect(fullDay.leftPx).toBeCloseTo(6 * axis.dayWidthPx, 6);
   expect(fullDay.widthPx).toBeCloseTo(axis.dayWidthPx, 6);
+});
+
+// ── 011.2 the wall-clock drag and the tick-granular resize ──────────────
+//
+// 011.2 turns the timeline's interaction from DAY-granular to wall-clock:
+// the drop target resolves to an INSTANT (a date and a minute on the axis),
+// a timed item's start follows the pointer with its duration preserved, and
+// an edge resize moves that edge along the wall clock, snapped to the tier.
+//
+// The pins below serve 011's acceptance 5 (the wall-clock drag), acceptance 6
+// (the tick-granular resize) and acceptance 7 (a span still shifts as a
+// whole). The pure logic lives in `web/app/lib/timeline-layout.ts` — the axis
+// API module 011.1 built — so the interaction is unit-testable without a
+// browser.
+
+test("011.2 instant: the pointer's position in a day segment is its minute of the day", () => {
+  // One day segment of the 30min tier's axis is 384 CSS pixels wide.
+  expect(minuteInDay(0, 0, 384)).toBe(0);
+  expect(minuteInDay(192, 0, 384)).toBe(720);
+  expect(minuteInDay(384, 0, 384)).toBe(1440);
+  // Outside the segment the minute is clamped to the day.
+  expect(minuteInDay(-40, 0, 384)).toBe(0);
+  expect(minuteInDay(500, 0, 384)).toBe(1440);
+  // A segment with no width resolves to the day's start (no division by zero).
+  expect(minuteInDay(10, 0, 0)).toBe(0);
+});
+
+test("011.2 snap: the tier IS the grid — a minute snaps to the tier's interval", () => {
+  // 09:30 on the axis: the 1h tier's grid is the hour, the finer tiers the
+  // half hour and the quarter hour (the human's post-acceptance ruling).
+  expect(snapToTier(570, "1h")).toBe(600);
+  expect(snapToTier(570, "30min")).toBe(570);
+  expect(snapToTier(570, "15min")).toBe(570);
+  // 09:20: only the 15min tier keeps a quarter-hour grid.
+  expect(snapToTier(560, "1h")).toBe(540);
+  expect(snapToTier(560, "30min")).toBe(570);
+  expect(snapToTier(560, "15min")).toBe(555);
+});
+
+test("011.2 clock: minutes map to HH:mm, and the day's end is 24:00", () => {
+  expect(minutesToClock(0)).toBe("00:00");
+  expect(minutesToClock(90)).toBe("01:30");
+  expect(minutesToClock(1440)).toBe("24:00");
+});
+
+test("011.2 drag: a timed item's start follows the pointer and the duration rides along", () => {
+  const block = node({
+    id: "b",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "10:30",
+  });
+  const moved = timelineDragResult(block, { date: "2026-07-22", minutes: 11 * 60 }, "30min")!;
+  expect(moved.date).toBe("2026-07-22");
+  expect(moved.startsAt).toBe("11:00");
+  // The 90-minute duration is preserved — the end moves by the same delta.
+  expect(moved.endsAt).toBe("12:30");
+  // The start snaps to the tier's interval: 11:07 is 11:00 on the 30min tier.
+  const snapped = timelineDragResult(block, { date: "2026-07-22", minutes: 11 * 60 + 7 }, "30min")!;
+  expect(snapped.startsAt).toBe("11:00");
+  expect(snapped.endsAt).toBe("12:30");
+  // A different day is a different day — the instant carries its date.
+  const otherDay = timelineDragResult(block, { date: "2026-07-23", minutes: 11 * 60 }, "30min")!;
+  expect(otherDay.date).toBe("2026-07-23");
+  expect(otherDay.startsAt).toBe("11:00");
+});
+
+test("011.2 drag: a timed item stays inside its own day", () => {
+  const block = node({
+    id: "b",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "23:00",
+    endsAt: "23:30",
+  });
+  // 23:45 snaps past the day's last grid step — the block's own day holds it
+  // at 23:30, so the block ends exactly at the day's end.
+  const moved = timelineDragResult(block, { date: "2026-07-22", minutes: 23 * 60 + 45 }, "30min")!;
+  expect(moved.startsAt).toBe("23:30");
+  expect(moved.endsAt).toBe("24:00");
+});
+
+test("011.2 drag: a date-level item and a span keep the day-granularity move", () => {
+  const task = node({ id: "d", date: "2026-07-22" });
+  expect(timelineDragResult(task, { date: "2026-07-23", minutes: 600 }, "30min")).toBeNull();
+  // A span shifts as a whole: both endpoints move by the same day delta, so
+  // its length in days AND its time of day are preserved. It is not a
+  // wall-clock drag.
+  const span = node({
+    id: "s",
+    kind: "task",
+    date: "2026-07-22",
+    endsDate: "2026-07-24",
+    startsAt: "12:00",
+    endsAt: "18:00",
+  });
+  expect(timelineDragResult(span, { date: "2026-07-23", minutes: 600 }, "30min")).toBeNull();
+});
+
+test("011.2 resize: an edge drag moves that edge along the wall clock, snapped to the tier", () => {
+  const block = node({
+    id: "b",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  // The right edge at 11:10 snaps to 11:00 on the 30min tier.
+  const right = timelineResizeResult(block, "right", { date: "2026-07-22", minutes: 11 * 60 + 10 }, "30min")!;
+  expect(right.date).toBe("2026-07-22");
+  expect(right.startsAt).toBe("09:00");
+  expect(right.endsAt).toBe("11:00");
+  // The same drop on the 15min tier lands on 11:15.
+  const quarter = timelineResizeResult(block, "right", { date: "2026-07-22", minutes: 11 * 60 + 10 }, "15min")!;
+  expect(quarter.endsAt).toBe("11:15");
+  // The left edge moves the start; the end stays where it was.
+  const left = timelineResizeResult(block, "left", { date: "2026-07-22", minutes: 8 * 60 + 40 }, "30min")!;
+  expect(left.startsAt).toBe("08:30");
+  expect(left.endsAt).toBe("10:00");
+});
+
+test("011.2 resize: the minimum duration is one tier interval", () => {
+  const block = node({
+    id: "b",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  // The right edge dragged onto the start: the block keeps one 30-minute tick.
+  const right = timelineResizeResult(block, "right", { date: "2026-07-22", minutes: 9 * 60 }, "30min")!;
+  expect(right.endsAt).toBe("09:30");
+  expect(right.startsAt).toBe("09:00");
+  // On the 1h tier the tick is an hour: a half-hour block may not be
+  // shortened below it.
+  const half = node({
+    id: "h",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "09:30",
+  });
+  const hourly = timelineResizeResult(half, "right", { date: "2026-07-22", minutes: 9 * 60 + 10 }, "1h")!;
+  expect(hourly.startsAt).toBe("09:00");
+  expect(hourly.endsAt).toBe("10:00");
+  // The left edge may not pass the end either.
+  const left = timelineResizeResult(block, "left", { date: "2026-07-22", minutes: 23 * 60 }, "30min")!;
+  expect(left.startsAt).toBe("09:30");
+  expect(left.endsAt).toBe("10:00");
+});
+
+test("011.2 resize: a same-day timed block stays inside its own day", () => {
+  const block = node({
+    id: "b",
+    kind: "time_block",
+    date: "2026-07-22",
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  // The right edge dragged into the NEXT day clamps at the day's end — a
+  // `time_block` may not carry `endsDate`.
+  const right = timelineResizeResult(block, "right", { date: "2026-07-23", minutes: 9 * 60 }, "30min")!;
+  expect(right.date).toBe("2026-07-22");
+  expect(right.endsAt).toBe("24:00");
+  expect(right.startsAt).toBe("09:00");
+  // The left edge dragged into the PREVIOUS day clamps at the day's start.
+  const left = timelineResizeResult(block, "left", { date: "2026-07-21", minutes: 9 * 60 }, "30min")!;
+  expect(left.date).toBe("2026-07-22");
+  expect(left.startsAt).toBe("00:00");
+  expect(left.endsAt).toBe("10:00");
+});
+
+test("011.2 resize: a timed span's start stays on its first day and its end on its last day", () => {
+  const span = node({
+    id: "s",
+    kind: "task",
+    date: "2026-07-22", // Wednesday
+    endsDate: "2026-07-24", // Friday
+    startsAt: "12:00",
+    endsAt: "18:00",
+  });
+  // The end instant moves along the wall clock: its day becomes the span's
+  // LAST day and its time the end time (the model's own anchoring —
+  // `startsAt` is the first-day start, `endsAt` the last-day end).
+  const right = timelineResizeResult(span, "right", { date: "2026-07-23", minutes: 9 * 60 }, "30min")!;
+  expect(right.date).toBe("2026-07-22");
+  expect(right.startsAt).toBe("12:00");
+  expect(right.endsDate).toBe("2026-07-23");
+  expect(right.endsAt).toBe("09:00");
+  // The start instant moves too: its day becomes the span's FIRST day.
+  const left = timelineResizeResult(span, "left", { date: "2026-07-21", minutes: 9 * 60 }, "30min")!;
+  expect(left.date).toBe("2026-07-21");
+  expect(left.startsAt).toBe("09:00");
+  expect(left.endsDate).toBe("2026-07-24");
+  expect(left.endsAt).toBe("18:00");
+  // The start may not reach the end's day: the model needs plainDate <
+  // endsDate for a timed span.
+  const crossing = timelineResizeResult(span, "left", { date: "2026-07-24", minutes: 9 * 60 }, "30min")!;
+  expect(crossing.date).toBe("2026-07-23");
+  expect(crossing.endsDate).toBe("2026-07-24");
+});
+
+test("011.2 resize: a date-level item keeps its day-granularity resize", () => {
+  const task = node({ id: "d", date: "2026-07-22" });
+  // The right edge creates a span…
+  const extended = timelineResizeResult(task, "right", { date: "2026-07-24", minutes: 0 }, "30min")!;
+  expect(extended.date).toBe("2026-07-22");
+  expect(extended.endsDate).toBe("2026-07-24");
+  // …and shrinking back to the start day clears the span end.
+  const span = node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" });
+  const shrunk = timelineResizeResult(span, "right", { date: "2026-07-22", minutes: 0 }, "30min")!;
+  expect(shrunk.date).toBe("2026-07-22");
+  expect(shrunk.endsDate).toBeUndefined();
+  // The left edge moves the start and keeps the end.
+  const left = timelineResizeResult(span, "left", { date: "2026-07-23", minutes: 0 }, "30min")!;
+  expect(left.date).toBe("2026-07-23");
+  expect(left.endsDate).toBe("2026-07-24");
 });

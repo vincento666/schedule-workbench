@@ -4,9 +4,9 @@
 
 The timeline view's current delivered behavior, consolidated across slices 006 (table, timeline &
 estimates), 007 (multi-day items & true Gantt), 008.2 (the timeline honors the workspace's
-`weekStart`) and 011.1 (one continuous wall-clock axis over the visible week). This is the **current
-truth** store for the capability; slice specs under `specs/` remain the acceptance contracts and
-delivery evidence.
+`weekStart`) and 011 (011.1's one continuous wall-clock axis over the visible week and 011.2's
+wall-clock drag and tick-granular resize). This is the **current truth** store for the capability;
+slice specs under `specs/` remain the acceptance contracts and delivery evidence.
 
 Entry point: `web/app/components/timeline-view.tsx`, geometry in
 `web/app/lib/timeline-layout.ts`.
@@ -49,6 +49,13 @@ starts.
   column — that column covers the axis's own left edge, so the current day is the first segment
   the user can see
 
+#### Scenario: The rows live in a rowgroup
+- **WHEN** the timeline renders its rows
+- **THEN** the scrollport that holds the rows has the `rowgroup` role, so the day columnheaders
+  keep their required row → rowgroup → grid ancestry
+- **AND** the empty state is rendered OUTSIDE that rowgroup — a rowgroup holding no rows trips
+  `aria-required-children`
+
 ### Requirement: Single-day bars
 
 A non-spanning item SHALL render ONE bar placed against the axis — not against a day cell — with
@@ -75,9 +82,11 @@ its extent mapped linearly from its start and end instants.
 - **AND** a bar at or above the floor is exact — a 60-minute bar is exactly 1/168 of the axis at
   the default 30min tier and at the 15min tier
 
-#### Scenario: Time blocks offer no resize handles
-- **WHEN** the item is a `time_block`
-- **THEN** the bar exposes no edge-resize handle
+#### Scenario: A timed item exposes edge handles
+- **WHEN** the item carries a wall-clock time range — a `time_block` included
+- **THEN** its bar exposes an edge-resize handle at both of its edges
+- **AND** a `time_block` WITHOUT a time range exposes none — it may not carry `endsDate`, and it
+  occupies its whole day
 
 ### Requirement: Span interaction
 
@@ -88,6 +97,7 @@ persisted and undoable.
 - **WHEN** a user drags a spanning bar onto another day column
 - **THEN** both `plainDate` and `endsDate` shift by the same number of days, so the bar's length
   in days is unchanged
+- **AND** the span's time of day is unchanged
 
 #### Scenario: Edge resize edits the corresponding date
 - **WHEN** a user drags the left edge handle
@@ -99,19 +109,35 @@ persisted and undoable.
 - **WHEN** an edge resize brings `endsDate` down to `plainDate`
 - **THEN** the item is returned to a single day and `endsDate` is cleared
 
-#### Scenario: Only task and milestone spans are resizable
-- **WHEN** the bar belongs to a `time_block`
-- **THEN** no resize handle is rendered
-
 #### Scenario: Every timeline change is undoable
 - **WHEN** a user drags or resizes a bar
 - **THEN** the change persists across reload and can be reverted through the undo stack, which
   restores both `plainDate` and `endsDate`
+- **AND** for a timed item it restores `startsAt` and `endsAt` as well
 
 #### Scenario: Drag targets resolve by pointer hit-testing
 - **WHEN** a drag preview is shown or a drop is committed
-- **THEN** the target day column is resolved by hit-testing the pointer against the day columns,
-  never from a stale drag-overlay state
+- **THEN** the target is resolved by hit-testing the pointer against the axis, never from a stale
+  drag-overlay state
+- **AND** it resolves to an INSTANT — a date and a minute on the axis — not to a date alone
+
+#### Scenario: A timed item's drag follows the pointer on the wall clock
+- **WHEN** a user drags a timed item
+- **THEN** its start instant moves to follow the pointer, snapped to the currently selected tier
+- **AND** its duration is preserved — the end instant moves by the same delta
+- **AND** the change is persisted and undoable
+
+#### Scenario: A date-level item keeps its day-granularity drag
+- **WHEN** a user drags an item that carries no time range
+- **THEN** the item moves by whole days and gains no time of day
+
+#### Scenario: A timed span's edge resize is tick-granular
+- **WHEN** a user drags the edge handle of a timed item
+- **THEN** that edge moves along the wall clock, snapped to the currently selected tier
+- **AND** the item keeps a minimum duration of one tier interval
+- **AND** a same-day timed block stays inside its own day — a `time_block` may not carry
+  `endsDate`, and a same-day range requires `endsAt` after `startsAt`
+- **AND** a timed multi-day span's start stays on its first day and its end on its last day
 
 ### Requirement: Excluded from the timeline
 
@@ -174,6 +200,11 @@ written to `workspace.json`, is not part of the schema, and does not survive a r
 - **WHEN** a user picks a tier and then reloads the app
 - **THEN** the tier is back at its default
 - **AND** the workspace file and the schema carry no tier
+
+#### Scenario: The tier is the drag and resize snap
+- **WHEN** a user drags or resizes a timed item
+- **THEN** the new time lands on the currently selected tier's interval — at the 1h tier on a whole
+  hour, at the 30min tier on a half hour, at the 15min tier on a quarter hour
 
 ### Requirement: The vertical axis carries the item's title
 

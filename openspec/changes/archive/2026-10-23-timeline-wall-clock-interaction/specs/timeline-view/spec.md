@@ -1,0 +1,157 @@
+## MODIFIED Requirements
+
+### Requirement: Week column layout
+
+The timeline SHALL render the visible week as ONE continuous wall-clock axis — 00:00 on the week's
+first day to 24:00 on the seventh — whose seven days are equal, adjacent segments, with one row per
+dated item whose span intersects that week. The axis SHALL start on the workspace's `weekStart`
+day, so the timeline agrees with the month grid and the week agenda about which day the week
+starts.
+
+#### Scenario: Columns follow the workspace week start
+- **WHEN** the timeline view is shown for any week
+- **THEN** it presents seven columns ordered from the workspace's `weekStart` day
+- **AND** for `weekStart: "monday"` the order is Monday through Sunday
+- **AND** for `weekStart: "sunday"` the order is Sunday through Saturday
+- **AND** a Sunday is the first day of its own week under `weekStart: "sunday"`
+
+#### Scenario: Rows intersect the visible week
+- **WHEN** an item's span is `date` … `endsDate ?? date`
+- **THEN** it gets a row if and only if that range intersects the visible week
+- **AND** undated inbox items get no row
+
+#### Scenario: Row ordering
+- **WHEN** multiple items are dated
+- **THEN** rows are ordered by `plainDate`, then by `startsAt`
+
+#### Scenario: The seven days are equal, adjacent segments of one axis
+- **WHEN** the timeline renders the visible week
+- **THEN** the seven day segments have exactly the same width
+- **AND** no gutter separates two of them — the boundary between two days is drawn on the axis
+- **AND** the seven segments together are the whole axis
+
+#### Scenario: The axis scrolls horizontally
+- **WHEN** the axis is wider than the viewport
+- **THEN** it scrolls horizontally
+- **AND** the header's date labels scroll in lockstep with the rows
+- **AND** the view opens scrolled so the current day starts at the RIGHT EDGE of the fixed label
+  column — that column covers the axis's own left edge, so the current day is the first segment
+  the user can see
+
+#### Scenario: The rows live in a rowgroup
+- **WHEN** the timeline renders its rows
+- **THEN** the scrollport that holds the rows has the `rowgroup` role, so the day columnheaders
+  keep their required row → rowgroup → grid ancestry
+- **AND** the empty state is rendered OUTSIDE that rowgroup — a rowgroup holding no rows trips
+  `aria-required-children`
+
+### Requirement: Single-day bars
+
+A non-spanning item SHALL render ONE bar placed against the axis — not against a day cell — with
+its extent mapped linearly from its start and end instants.
+
+#### Scenario: Undated-time bar fills its day segment
+- **WHEN** an item has no `startsAt`/`endsAt`
+- **THEN** its bar fills exactly one day segment of the axis (00:00 → 24:00 of its date)
+
+#### Scenario: Timed bar is proportionally clipped
+- **WHEN** a `time_block` runs 09:00–10:30
+- **THEN** its bar starts at the 09:00 instant of the axis and ends at the 10:30 instant
+- **AND** its width is its duration's share of the whole week, whatever day it sits on
+
+#### Scenario: Readable width floor (16px)
+- **WHEN** a clipped bar would render narrower than 16 CSS pixels
+- **THEN** it is rendered at 16 pixels — the width the status glyph needs, its reason having moved
+  to the left column — and its `left` is clamped so it cannot overflow the track
+- **AND** a bar wider than the floor keeps exactly its duration's width
+- **AND** the floor is TWO grid steps at every tier, so a bar below it is stretched rather than
+  exact: at the default 30min tier a 30-minute bar is 8 CSS pixels wide and renders at 16 (the
+  width of 60 minutes), and at the 1h tier even a 60-minute bar renders at 16 (1/84 of the axis,
+  not 1/168)
+- **AND** a bar at or above the floor is exact — a 60-minute bar is exactly 1/168 of the axis at
+  the default 30min tier and at the 15min tier
+
+#### Scenario: A timed item exposes edge handles
+- **WHEN** the item carries a wall-clock time range — a `time_block` included
+- **THEN** its bar exposes an edge-resize handle at both of its edges
+- **AND** a `time_block` WITHOUT a time range exposes none — it may not carry `endsDate`, and it
+  occupies its whole day
+
+### Requirement: Span interaction
+
+A spanning bar SHALL be movable as a whole and resizable at both edges, with every change
+persisted and undoable.
+
+#### Scenario: Whole-bar drag preserves span length
+- **WHEN** a user drags a spanning bar onto another day column
+- **THEN** both `plainDate` and `endsDate` shift by the same number of days, so the bar's length
+  in days is unchanged
+- **AND** the span's time of day is unchanged
+
+#### Scenario: Edge resize edits the corresponding date
+- **WHEN** a user drags the left edge handle
+- **THEN** `plainDate` changes and `endsDate` is preserved
+- **AND WHEN** they drag the right edge handle
+- **THEN** `endsDate` changes and `plainDate` is preserved
+
+#### Scenario: Shrinking to one day clears the span end
+- **WHEN** an edge resize brings `endsDate` down to `plainDate`
+- **THEN** the item is returned to a single day and `endsDate` is cleared
+
+#### Scenario: Every timeline change is undoable
+- **WHEN** a user drags or resizes a bar
+- **THEN** the change persists across reload and can be reverted through the undo stack, which
+  restores both `plainDate` and `endsDate`
+- **AND** for a timed item it restores `startsAt` and `endsAt` as well
+
+#### Scenario: Drag targets resolve by pointer hit-testing
+- **WHEN** a drag preview is shown or a drop is committed
+- **THEN** the target is resolved by hit-testing the pointer against the axis, never from a stale
+  drag-overlay state
+- **AND** it resolves to an INSTANT — a date and a minute on the axis — not to a date alone
+
+#### Scenario: A timed item's drag follows the pointer on the wall clock
+- **WHEN** a user drags a timed item
+- **THEN** its start instant moves to follow the pointer, snapped to the currently selected tier
+- **AND** its duration is preserved — the end instant moves by the same delta
+- **AND** the change is persisted and undoable
+
+#### Scenario: A date-level item keeps its day-granularity drag
+- **WHEN** a user drags an item that carries no time range
+- **THEN** the item moves by whole days and gains no time of day
+
+#### Scenario: A timed span's edge resize is tick-granular
+- **WHEN** a user drags the edge handle of a timed item
+- **THEN** that edge moves along the wall clock, snapped to the currently selected tier
+- **AND** the item keeps a minimum duration of one tier interval
+- **AND** a same-day timed block stays inside its own day — a `time_block` may not carry
+  `endsDate`, and a same-day range requires `endsAt` after `startsAt`
+- **AND** a timed multi-day span's start stays on its first day and its end on its last day
+
+### Requirement: The tick tier is the grid and the zoom
+
+The timeline SHALL offer a tier switch between 1h, 30min and 15min, default 30min. The tier SHALL
+set both the snapping grid and the scale, with the grid step a constant 8 CSS pixels at every tier
+(the week is 1344px, 2688px and 5376px respectively). No time tick marks and no tick labels SHALL be
+rendered — the week dates are the axis's only markers. The tier SHALL be view-local: it is not
+written to `workspace.json`, is not part of the schema, and does not survive a reload.
+
+#### Scenario: The tier switches the scale
+- **WHEN** a user picks the 1h tier
+- **THEN** the axis is 1344 CSS pixels wide
+- **AND** the 30min tier's axis is twice that width and the 15min tier's four times that
+
+#### Scenario: The grid is not drawn
+- **WHEN** the timeline is shown
+- **THEN** no time tick mark and no tick label is rendered on the axis
+- **AND** the only markers on the axis are the week dates
+
+#### Scenario: The tier is view-local
+- **WHEN** a user picks a tier and then reloads the app
+- **THEN** the tier is back at its default
+- **AND** the workspace file and the schema carry no tier
+
+#### Scenario: The tier is the drag and resize snap
+- **WHEN** a user drags or resizes a timed item
+- **THEN** the new time lands on the currently selected tier's interval — at the 1h tier on a whole
+  hour, at the 30min tier on a half hour, at the 15min tier on a quarter hour

@@ -254,3 +254,259 @@ export function timeToMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }
+
+// ── 011.2 the wall-clock drag and the tick-granular resize ──────────────
+//
+// 011.1 gave the timeline ONE wall-clock axis. 011.2 lets the user EDIT on
+// that axis: the drop target resolves to an INSTANT (a date and a minute),
+// a timed item's start follows the pointer with its duration preserved, and
+// an edge resize moves that edge along the wall clock, snapped to the tier.
+//
+// The rules that make this safe are the MODEL's own (packages/core/src/
+// domain/item.ts):
+//   - a `time_block` may not carry `endsDate`, and a same-day range requires
+//     `endsAt` after `startsAt` → a same-day timed item stays inside its day;
+//   - a timed multi-day span anchors `startsAt` to its FIRST day and
+//     `endsAt` to its LAST day (the model's own comment) → a timed span's
+//     start stays on its first day and its end on its last day.
+//
+// A DATE-LEVEL item keeps the day-granularity drag and resize (007.2): it
+// gains no time of day, and a span shifts as a whole — both endpoints move by
+// the same wall-clock delta, so its length in days AND its time of day are
+// preserved.
+
+/**
+ * 011.2: a wall-clock instant on the axis — the date it falls on and the
+ * minute since that date's 00:00.
+ */
+export interface TimelineInstant {
+  readonly date: string;
+  readonly minutes: number;
+}
+
+/**
+ * 011.2: where an item sits on the axis after a drag or a resize — its
+ * COMPLETE new placement (the date, the span end and the time range), so the
+ * same value can drive the preview, the commit and the undo.
+ */
+export interface TimelinePlacement {
+  readonly date: string;
+  readonly endsDate?: string | undefined;
+  readonly startsAt?: string | undefined;
+  readonly endsAt?: string | undefined;
+}
+
+/**
+ * 011.2: the minute of the day a pointer resolves to inside ONE day segment
+ * of the axis. The seven days are equal, adjacent segments, so the pointer's
+ * position in a segment is its position in that day.
+ */
+export function minuteInDay(pointerX: number, dayLeftPx: number, dayWidthPx: number): number {
+  if (dayWidthPx <= 0) return 0;
+  const ratio = (pointerX - dayLeftPx) / dayWidthPx;
+  return Math.max(0, Math.min(DAY_MINUTES, Math.round(ratio * DAY_MINUTES)));
+}
+
+/**
+ * 011.2: the tier IS the grid. A minute count snaps to the tier's own
+ * interval: at the 1h tier to a whole hour, at the 30min tier to a half hour,
+ * at the 15min tier to a quarter hour (the human's post-acceptance ruling,
+ * 2026-10-23). The two readings coincide by construction — the tier's
+ * interval is exactly the constant 8 CSS pixel grid step at that tier.
+ */
+export function snapToTier(minutes: number, tier: TimelineTier): number {
+  const step = tierMinutes(tier);
+  return Math.round(minutes / step) * step;
+}
+
+/** 011.2: minutes → HH:mm. 1440 is the day's end ("24:00"), a legal endsAt. */
+export function minutesToClock(minutes: number): string {
+  const clamped = Math.max(0, Math.min(DAY_MINUTES, Math.round(minutes)));
+  return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
+}
+
+/** 011.2: an item that carries a wall-clock time range. */
+export function isTimedItem(node: FixtureNode): boolean {
+  return Boolean(node.startsAt && node.endsAt);
+}
+
+/** The item's time range in minutes, or null when it carries no times. */
+function timeRangeMinutes(node: FixtureNode): { start: number; end: number } | null {
+  if (!node.startsAt || !node.endsAt) return null;
+  return { start: timeToMinutes(node.startsAt), end: timeToMinutes(node.endsAt) };
+}
+
+/** True when the placement says exactly what the item already says. */
+function samePlacement(node: FixtureNode, next: TimelinePlacement): boolean {
+  return (
+    next.date === node.date &&
+    (next.endsDate ?? undefined) === node.endsDate &&
+    (next.startsAt ?? undefined) === node.startsAt &&
+    (next.endsAt ?? undefined) === node.endsAt
+  );
+}
+
+/**
+ * 011.2: the WALL-CLOCK drag — a timed item's start instant follows the
+ * pointer, snapped to the tier, and its DURATION rides along (the end moves
+ * by the same delta). The item stays inside its own day: a `time_block` may
+ * not carry `endsDate`, so its end may not pass 24:00.
+ *
+ * A SPAN is not dragged this way: it shifts as a whole, both endpoints moving
+ * by the same day delta (007.2), so its length in days and its time of day
+ * are preserved. A date-level item keeps the day-granularity move for the
+ * same reason. Both return null here, and the caller keeps its own path.
+ */
+export function timelineDragResult(
+  node: FixtureNode,
+  instant: TimelineInstant,
+  tier: TimelineTier,
+): TimelinePlacement | null {
+  const range = timeRangeMinutes(node);
+  if (!node.date || !range) return null;
+  if (node.endsDate) return null; // a span shifts as a whole
+  const step = tierMinutes(tier);
+  const duration = range.end - range.start;
+  if (duration <= 0) return null;
+  // The latest start that still fits the block inside its own day.
+  const latestStart = Math.floor((DAY_MINUTES - duration) / step) * step;
+  const start = Math.max(0, Math.min(snapToTier(instant.minutes, tier), latestStart));
+  return {
+    date: instant.date,
+    startsAt: minutesToClock(start),
+    endsAt: minutesToClock(start + duration),
+  };
+}
+
+/**
+ * 011.2: the resize — ONE result for the preview and the drop ("the preview
+ * is the commit"). A timed item's edge moves along the wall clock, snapped to
+ * the tier; a date-level item keeps the day-granularity resize (007.2).
+ */
+export function timelineResizeResult(
+  node: FixtureNode,
+  side: "left" | "right",
+  instant: TimelineInstant,
+  tier: TimelineTier,
+): TimelinePlacement | null {
+  if (!node.date) return null;
+  const range = timeRangeMinutes(node);
+  if (!range) return dayResizeResult(node, side, instant.date);
+  return timedResizeResult(node, side, instant, tier, range);
+}
+
+/**
+ * 007.2 (unchanged by 011.2): a DATE-LEVEL item's resize is day-granular —
+ * the right edge creates a span and clears it again at one day, the left edge
+ * moves the start and keeps the end.
+ */
+function dayResizeResult(
+  node: FixtureNode,
+  side: "left" | "right",
+  targetDay: string,
+): TimelinePlacement | null {
+  if (side === "right") {
+    const next: TimelinePlacement =
+      targetDay <= node.date
+        ? { date: node.date, startsAt: node.startsAt, endsAt: node.endsAt }
+        : { date: node.date, endsDate: targetDay, startsAt: node.startsAt, endsAt: node.endsAt };
+    return samePlacement(node, next) ? null : next;
+  }
+  const end = node.endsDate ?? node.date;
+  const next: TimelinePlacement =
+    targetDay >= end
+      ? { date: end, startsAt: node.startsAt, endsAt: node.endsAt }
+      : { date: targetDay, endsDate: end, startsAt: node.startsAt, endsAt: node.endsAt };
+  return samePlacement(node, next) ? null : next;
+}
+
+/**
+ * 011.2: the TICK-GRANULAR resize of a timed item. The dragged edge moves
+ * along the wall clock, snapped to the tier, with a minimum duration of one
+ * tier interval and the model's own bounds:
+ *   - a same-day timed item stays inside its own day;
+ *   - a timed span anchors its start on its first day and its end on its
+ *     last day, and the model needs `plainDate < endsDate` for a timed span.
+ */
+function timedResizeResult(
+  node: FixtureNode,
+  side: "left" | "right",
+  instant: TimelineInstant,
+  tier: TimelineTier,
+  range: { start: number; end: number },
+): TimelinePlacement | null {
+  const step = tierMinutes(tier);
+  const snapped = snapToTier(instant.minutes, tier);
+  // The target's offset from the item's own day, in minutes.
+  const target = diffIsoDays(node.date, instant.date) * DAY_MINUTES + snapped;
+  // The end's own day: a timed span ends on its last day, a same-day item on
+  // its own day.
+  const endDate = node.endsDate ?? node.date;
+  const endDayOffset = diffIsoDays(node.date, endDate);
+  const endAbs = endDayOffset * DAY_MINUTES + range.end;
+  const startAbs = range.start; // the start is on the item's first day
+
+  if (side === "right") {
+    if (endDayOffset === 0) {
+      // A same-day timed item stays inside its own day: the end may reach
+      // 24:00, and the one-tick minimum keeps it after the start.
+      const end = Math.max(startAbs + step, Math.min(DAY_MINUTES, target));
+      const next: TimelinePlacement = {
+        date: node.date,
+        startsAt: minutesToClock(range.start),
+        endsAt: minutesToClock(end),
+      };
+      return samePlacement(node, next) ? null : next;
+    }
+    // A timed span: the end instant moves along the wall clock. Its day
+    // becomes the span's LAST day and its time the end time. The end may not
+    // come within one tick of the start, and it must stay on a later day than
+    // the start (the model needs `plainDate < endsDate`).
+    const minEnd = Math.max(startAbs + step, DAY_MINUTES);
+    if (target >= minEnd) {
+      const next: TimelinePlacement = {
+        date: node.date,
+        endsDate: instant.date,
+        startsAt: node.startsAt,
+        endsAt: minutesToClock(snapped),
+      };
+      return samePlacement(node, next) ? null : next;
+    }
+    const dayOffset = Math.floor(minEnd / DAY_MINUTES);
+    const next: TimelinePlacement = {
+      date: node.date,
+      endsDate: shiftIsoDay(node.date, dayOffset),
+      startsAt: node.startsAt,
+      endsAt: minutesToClock(minEnd - dayOffset * DAY_MINUTES),
+    };
+    return samePlacement(node, next) ? null : next;
+  }
+
+  // The left edge.
+  if (endDayOffset === 0) {
+    // A same-day timed item stays inside its own day.
+    const start = Math.max(0, Math.min(range.end - step, target));
+    const next: TimelinePlacement = {
+      date: node.date,
+      startsAt: minutesToClock(start),
+      endsAt: minutesToClock(range.end),
+    };
+    return samePlacement(node, next) ? null : next;
+  }
+  // A timed span: the start instant moves along the wall clock. Its day
+  // becomes the span's FIRST day, and the model needs that day to stay
+  // before the end's day; the one-tick minimum keeps the start before the
+  // end.
+  const maxStart = Math.min(endAbs - step, (endDayOffset - 1) * DAY_MINUTES + (DAY_MINUTES - 1));
+  const clamped = Math.min(target, maxStart);
+  const dayOffset = Math.floor(clamped / DAY_MINUTES);
+  // The minute stays on the tier's grid.
+  const minute = Math.floor((clamped - dayOffset * DAY_MINUTES) / step) * step;
+  const next: TimelinePlacement = {
+    date: shiftIsoDay(node.date, dayOffset),
+    endsDate: node.endsDate,
+    startsAt: minutesToClock(minute),
+    endsAt: node.endsAt,
+  };
+  return samePlacement(node, next) ? null : next;
+}
