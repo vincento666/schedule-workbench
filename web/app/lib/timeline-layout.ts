@@ -101,102 +101,156 @@ export function timelineRows(nodes: FixtureNode[], week: string[]): FixtureNode[
     });
 }
 
-export interface BarFraction {
-  leftPct: number;
-  widthPct: number;
+// ── 011.1 the wall-clock axis ─────────────────────────────────────────────
+//
+// 011.1 replaces the timeline's three old coordinate systems — the percent of
+// ONE DAY CELL (`barFraction`), the fractional-day span coordinates
+// (`spanGeometry`) and the gutter-aware CSS offsets (`trackOffsetCss` /
+// `trackWidthCss`) — with ONE axis and ONE placement rule.
+//
+// The axis is the visible week as a continuous wall-clock line: 00:00 on the
+// week's first day → 24:00 on the seventh (10080 minutes). The seven days are
+// its equal, adjacent segments (the 4px gutter is gone), so a bar's width is
+// exactly its duration's share of the week — a 60-minute bar is 1/168 of the
+// axis, whatever day it sits on.
+
+/**
+ * 011.1: the axis tiers. The tier is the drag/resize snapping grid AND the
+ * zoom, with one invariant: the grid step is a CONSTANT 8 CSS pixels at every
+ * tier, so the scale doubles per tier — 1h → 8px/hour → a 1344px week,
+ * 30min → 16px/hour → 2688px, 15min → 32px/hour → 5376px.
+ */
+export type TimelineTier = "1h" | "30min" | "15min";
+
+/** The tiers, coarsest first. */
+export const TIMELINE_TIERS: readonly TimelineTier[] = ["1h", "30min", "15min"];
+
+/** The default tier (the human's decision, 2026-10-22). */
+export const TIMELINE_DEFAULT_TIER: TimelineTier = "30min";
+
+/** The grid step in CSS pixels — the same at every tier. */
+export const TIMELINE_GRID_STEP_PX = 8;
+
+/** The tier's length in minutes. */
+export function tierMinutes(tier: TimelineTier): number {
+  return tier === "1h" ? 60 : tier === "30min" ? 30 : 15;
 }
 
-/** 行标签(006.UAT R4):定时块显示开始时间 HH:mm(日期已由所在日列表达),日期级事项保留 M/D。007.2:跨天事项标签取首日的日期/时刻。 */
-export function rowLabel(node: FixtureNode): string {
-  if (isTimed(node) || (isSpanning(node) && node.startsAt)) return node.startsAt!;
-  const d = new Date(`${node.date}T00:00:00Z`);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+/** CSS pixels per hour at the tier: 8 × (60 / tierMinutes) → 8 / 16 / 32. */
+export function tierPxPerHour(tier: TimelineTier): number {
+  return (TIMELINE_GRID_STEP_PX * 60) / tierMinutes(tier);
+}
+
+/**
+ * 011.1: the axis over the visible week. Its width IS the week at the
+ * current tier; the seven day segments are a seventh of it each.
+ */
+export interface TimelineAxis {
+  /** The visible week's seven ISO dates, in axis order. */
+  readonly week: readonly string[];
+  /** The axis domain in minutes (7 × 1440 = 10080). */
+  readonly totalMinutes: number;
+  /** CSS pixels per minute at the tier. */
+  readonly pxPerMinute: number;
+  /** The axis's full width in CSS pixels (the whole week). */
+  readonly widthPx: number;
+  /** One day segment's width in CSS pixels (a seventh of the axis). */
+  readonly dayWidthPx: number;
+}
+
+/** 011.1: build the axis for a visible week at a tier. */
+export function timelineAxis(week: readonly string[], tier: TimelineTier): TimelineAxis {
+  const pxPerMinute = tierPxPerHour(tier) / 60;
+  const totalMinutes = 7 * DAY_MINUTES;
+  return {
+    week,
+    totalMinutes,
+    pxPerMinute,
+    widthPx: totalMinutes * pxPerMinute,
+    dayWidthPx: DAY_MINUTES * pxPerMinute,
+  };
+}
+
+/** The item's wall-clock instants on the axis, in minutes from its origin. */
+export interface AxisInterval {
+  readonly startMinutes: number;
+  readonly endMinutes: number;
+}
+
+/** A bar's extent on the axis, in CSS pixels from the axis's left edge. */
+export interface AxisBar {
+  /** The bar's left edge — its start instant on the axis. */
+  readonly leftPx: number;
+  /** The bar's width — its duration's share of the axis. */
+  readonly widthPx: number;
+  /** The bar's true start is before the visible week (a squared left end). */
+  readonly continuesBefore: boolean;
+  /** The bar's true end is after the visible week (a squared right end). */
+  readonly continuesAfter: boolean;
+}
+
+/** The day index of `date` on the axis (0 = the first day; outside = < 0 / > 6). */
+export function axisDayIndex(date: string, axis: TimelineAxis): number {
+  return diffIsoDays(axis.week[0]!, date);
+}
+
+/**
+ * 011.1: a bar carries a time range when it has BOTH ends. The model lets a
+ * `time_block` carry times on a single day and a task/milestone carry them on
+ * a span, so this ONE rule covers both — the old code had two (the kind-based
+ * `isTimed` for single-day bars, the presence-based rule for spans).
+ */
+function carriesTimeRange(node: FixtureNode): boolean {
+  return Boolean(node.startsAt && node.endsAt);
+}
+
+/**
+ * 011.1: the item's instants on the axis. A date-level item is a full-day
+ * band (00:00 → 24:00 of its date); a timed item starts at its `startsAt` and
+ * ends at its `endsAt` ("24:00" is the day's end — a legal `endsAt`).
+ */
+export function axisInterval(node: FixtureNode, axis: TimelineAxis): AxisInterval | null {
+  if (!node.date) return null;
+  const timed = carriesTimeRange(node);
+  const startMinutes =
+    axisDayIndex(node.date, axis) * DAY_MINUTES + (timed ? timeToMinutes(node.startsAt!) : 0);
+  const endDate = node.endsDate ?? node.date;
+  const endMinutes =
+    axisDayIndex(endDate, axis) * DAY_MINUTES + (timed ? timeToMinutes(node.endsAt!) : DAY_MINUTES);
+  return { startMinutes, endMinutes };
+}
+
+/**
+ * 011.1: ONE placement rule for every bar — single-day timed, date-level and
+ * spanning alike. A bar's extent is [start instant, end instant) mapped
+ * linearly onto the axis, so its width is exactly its duration's share of the
+ * week, and it is clipped to the visible week.
+ */
+export function axisBar(node: FixtureNode, axis: TimelineAxis): AxisBar | null {
+  const interval = axisInterval(node, axis);
+  if (!interval) return null;
+  const left = Math.max(0, Math.min(interval.startMinutes, axis.totalMinutes));
+  const right = Math.max(0, Math.min(interval.endMinutes, axis.totalMinutes));
+  return {
+    leftPx: left * axis.pxPerMinute,
+    widthPx: (right - left) * axis.pxPerMinute,
+    continuesBefore: interval.startMinutes < 0,
+    continuesAfter: interval.endMinutes > axis.totalMinutes,
+  };
+}
+
+/**
+ * 011.1: the bar's time range, for its accessible name and its tooltip. A
+ * date-level item has no times of its own — it occupies the whole day, so
+ * its range is the full band it spans.
+ */
+export function barTimeRange(node: FixtureNode): string {
+  if (!carriesTimeRange(node)) return "00:00–24:00";
+  return `${node.startsAt}–${node.endsAt}`;
 }
 
 /** Wall-clock HH:mm → minutes since 00:00 ("24:00" → 1440, a valid endsAt). */
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
-}
-
-/** A bar is timed only for a time_block with a full range (week-agenda rule). */
-function isTimed(node: FixtureNode): boolean {
-  return node.kind === "time_block" && Boolean(node.startsAt && node.endsAt);
-}
-
-/**
- * Bar geometry inside its day cell. A timed block occupies the proportional
- * share of the full 00:00–24:00 day (a block may start before 06:00 — no
- * axis clamping); date-level items span the whole cell.
- */
-export function barFraction(node: FixtureNode): BarFraction {
-  if (!isTimed(node)) return { leftPct: 0, widthPct: 100 };
-  const start = timeToMinutes(node.startsAt!);
-  const end = timeToMinutes(node.endsAt!);
-  return {
-    leftPct: (start / DAY_MINUTES) * 100,
-    widthPct: (Math.max(0, end - start) / DAY_MINUTES) * 100,
-  };
-}
-
-/** 007.2: 跨天条的可见几何,单位为小数日坐标(0 = 可见周首格左缘,7 = 末格右缘)。 */
-export interface SpanGeometry {
-  /** 可见部分左缘(首日按 startsAt 比例截断;延伸到本周之前则为 0)。 */
-  startDay: number;
-  /** 可见部分右缘(不含;末日按 endsAt 比例截断;延伸到本周之后则为 7)。 */
-  endDay: number;
-  /** 跨度延伸到可见周之前/之后 —— 对应端视觉上方形收边。 */
-  continuesBefore: boolean;
-  continuesAfter: boolean;
-}
-
-/**
- * 007.2 span geometry (Q5): the visible portion of a spanning item in
- * fractional day coordinates over the visible week. Timed spans clip the
- * first day from startsAt and the last day to endsAt; middle days are full;
- * untimed spans cover full cells. Returns null for non-spans and spans with
- * no visible intersection.
- *
- * 008.2: the week is whatever `week` is — monday- or sunday-start. Only the
- * visible window moves; the rules do not.
- */
-export function spanGeometry(node: FixtureNode, week: string[]): SpanGeometry | null {
-  if (!isSpanning(node)) return null;
-  const first = week[0]!;
-  const last = week[6]!;
-  if (node.endsDate! < first || node.date > last) return null;
-  const timed = Boolean(node.startsAt && node.endsAt);
-  const visStart = node.date < first ? first : node.date;
-  const visEnd = node.endsDate! > last ? last : node.endsDate!;
-  // 首日/末日的比例截断只在该日真实落在可见周内时生效。
-  const startClip =
-    timed && node.date >= first ? timeToMinutes(node.startsAt!) / DAY_MINUTES : 0;
-  const endClip =
-    timed && node.endsDate! <= last ? timeToMinutes(node.endsAt!) / DAY_MINUTES : 1;
-  return {
-    startDay: diffIsoDays(first, visStart) + startClip,
-    endDay: diffIsoDays(first, visEnd) + endClip,
-    continuesBefore: node.date < first,
-    continuesAfter: node.endsDate! > last,
-  };
-}
-
-/**
- * 小数日坐标 → 轨道内 CSS 偏移。轨道 = 7 个日格 + 6 个 4px 间距,坐标 x 处
- * 已经过 min(floor(x), 6) 个间距(x=7 是周日格右缘,右侧没有间距)。
- */
-export function trackOffsetCss(x: number): string {
-  const round = (v: number) => Number(v.toFixed(4));
-  const gaps = Math.min(Math.floor(x), 6) * 4;
-  return `calc(${round((x / 7) * 100)}% - ${round((x / 7) * 24)}px + ${gaps}px)`;
-}
-
-/** 小数日坐标区间 [u, v) → 轨道内 CSS 宽度(含区间内经过的完整间距)。 */
-export function trackWidthCss(u: number, v: number): string {
-  const round = (n: number) => Number(n.toFixed(4));
-  // 右缘坐标 v 作为"前一格的右缘"不含其后的间距:v 落在第 k 格时只经过
-  // k 个间距(整数 v = 第 v-1 格右缘,经过 v-1 个)。左缘仍按 floor(u) 计。
-  const gaps = (Math.ceil(v) - 1 - Math.floor(u)) * 4;
-  const w = v - u;
-  return `calc(${round((w / 7) * 100)}% - ${round((w / 7) * 24)}px + ${gaps}px)`;
 }

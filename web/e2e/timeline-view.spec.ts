@@ -70,12 +70,121 @@ function bar(page: Page, title: string) {
   return page.getByTestId("timeline-bar").filter({ hasText: title });
 }
 
+/**
+ * 011.1: every bar lives in the row's axis track (the placement rule is the
+ * axis, not the day cell), so a bar is found through its row.
+ */
+function rowBar(page: Page, title: string) {
+  return page.getByTestId("timeline-row").filter({ hasText: title }).getByTestId("timeline-bar");
+}
+
 /** The day cell of `date` inside the row that renders `title`'s bar. */
 function dayCell(page: Page, title: string, date: string) {
   return page
     .getByTestId("timeline-row")
     .filter({ hasText: title })
     .locator(`.timeline-day-col[data-date="${date}"]`);
+}
+
+/**
+ * 011.1: the axis track — the whole week as one continuous wall-clock line.
+ * Its width IS the axis width (the scale of the current tier).
+ */
+function track(page: Page) {
+  return page.locator(".timeline-track").first();
+}
+
+/**
+ * Scroll the timeline's axis so `date`'s day segment sits `margin` CSS pixels
+ * right of the fixed label column. scrollIntoViewIfNeeded alone can leave the
+ * segment underneath the label, where pointer drags cannot start (the matrix
+ * has the same problem — see scrollMatrixColumnIntoView).
+ */
+async function scrollTimelineDayIntoView(page: Page, date: string, margin = 32): Promise<void> {
+  await page
+    .locator(`.timeline-day-col[data-date="${date}"]`)
+    .first()
+    .waitFor({ state: "attached" });
+  await page.evaluate(
+    ({ iso, gap }) => {
+      const body = document.querySelector(".timeline-body");
+      const cell = document.querySelector(`.timeline-day-col[data-date="${iso}"]`);
+      const label = document.querySelector(".timeline-row-label");
+      if (!body || !cell) return;
+      const bodyRect = body.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const labelWidth = label?.getBoundingClientRect().width ?? 120;
+      body.scrollLeft += cellRect.left - bodyRect.left - labelWidth - gap;
+    },
+    { iso: date, gap: margin },
+  );
+}
+
+/**
+ * Scroll the timeline's axis so `date`'s day segment's RIGHT edge sits `margin`
+ * CSS pixels right of the fixed label column — the closest point of that cell
+ * to something further right on the axis.
+ */
+async function scrollTimelineDayEndIntoView(page: Page, date: string, margin = 8): Promise<void> {
+  await page
+    .locator(`.timeline-day-col[data-date="${date}"]`)
+    .first()
+    .waitFor({ state: "attached" });
+  await page.evaluate(
+    ({ iso, gap }) => {
+      const body = document.querySelector(".timeline-body");
+      const cell = document.querySelector(`.timeline-day-col[data-date="${iso}"]`);
+      const label = document.querySelector(".timeline-row-label");
+      if (!body || !cell) return;
+      const bodyRect = body.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const labelWidth = label?.getBoundingClientRect().width ?? 120;
+      body.scrollLeft += cellRect.right - bodyRect.left - labelWidth - gap;
+    },
+    { iso: date, gap: margin },
+  );
+}
+
+/**
+ * The 1h tier — the overview tier, where a whole week nearly fits on screen,
+ * so a day-granular drag can cross several days. 011.1 does not change the
+ * drag's granularity; this only makes the gesture reachable on the axis.
+ */
+async function useOverviewTier(page: Page): Promise<void> {
+  await tierControl(page).getByRole("button", { name: "1小时" }).click();
+}
+
+/**
+ * The drag start on a bar — near its LEFT edge, clear of the resize handle,
+ * so the gesture and its drop target can both sit on the visible axis.
+ */
+async function barDragPoint(page: Page, title: string) {
+  const box = (await bar(page, title).boundingBox())!;
+  // A timed bar can be as narrow as the 16px floor — the drag point stays
+  // inside it, and clear of the resize handle at the bar's left edge.
+  const offset = Math.min(20, Math.max(8, box.width / 2));
+  return { x: box.x + offset, y: box.y + box.height / 2, width: 0, height: 0 };
+}
+
+/**
+ * The drop target inside `date`'s day cell — near its LEFT edge, so the
+ * pointer lands on the cell even when the cell is wider than the axis
+ * viewport. The drop resolves the day by hit-testing that cell.
+ */
+async function dayDropPoint(page: Page, title: string, date: string, offset = 4) {
+  const box = (await dayCell(page, title, date).boundingBox())!;
+  return { x: box.x + offset, y: box.y + box.height / 2, width: 0, height: 0 };
+}
+
+/** The drop target at the RIGHT edge of `date`'s day cell. */
+async function dayDropEndPoint(page: Page, title: string, date: string) {
+  const box = (await dayCell(page, title, date).boundingBox())!;
+  return { x: box.x + box.width - 4, y: box.y + box.height / 2, width: 0, height: 0 };
+}
+
+/** The tier control (011.1): a named group of three tier buttons. */
+function tierControl(page: Page) {
+  return page.getByRole("group", { name: "时间刻度" });
 }
 
 const isMovePut = (r: import("@playwright/test").Response) =>
@@ -167,36 +276,198 @@ test("006.2 timeline: rows are the week's dated items sorted by date then starts
   await expect(bar(page, "下周任务")).toHaveCount(0);
 });
 
-test("006.2 timeline: a timed block bar is positioned and sized proportionally inside its day cell", async ({
+test("011.1 timeline: a 60-minute bar is exactly 1/168 of the axis width, on any day", async ({
   page,
 }) => {
+  // 011.1 REPLACES the 006.2 pin "a timed block bar is positioned and sized
+  // proportionally inside its day cell": the axis is ONE continuous wall-clock
+  // line over the visible week, so a bar's width is its duration's share of
+  // the WEEK (acceptance 1) — 60 minutes is 1/168 of it, whatever day it sits
+  // on. The old pin could not express that: a day cell is a seventh of the
+  // axis, so "proportional inside the cell" was a different statement.
   await seedFixtures(page);
-  const today = todayLocal();
-  // 006.UAT R4: proportionality is pinned ABOVE the 56px readable min-width
-  // floor — an 06:00–24:00 block is 18/24 of the cell at any e2e viewport.
+  const week = weekDates();
   await apiCreateNode(page, {
-    title: "日间块",
+    title: "周一小时块",
     kind: "time_block",
-    plainDate: today,
-    startsAt: "06:00",
-    endsAt: "24:00",
+    plainDate: week[0]!,
+    startsAt: "10:00",
+    endsAt: "11:00",
+  });
+  await apiCreateNode(page, {
+    title: "周四小时块",
+    kind: "time_block",
+    plainDate: week[3]!,
+    startsAt: "10:00",
+    endsAt: "11:00",
   });
   await page.goto("/prototype");
   await openTimeline(page);
 
-  const cell = dayCell(page, "日间块", today);
-  const cellBox = (await cell.boundingBox())!;
-  const barBox = (await bar(page, "日间块").boundingBox())!;
-  // 06:00–24:00 of the full 00:00–24:00 day: left 6/24, width 18/24.
-  expect((barBox.x - cellBox.x) / cellBox.width).toBeCloseTo(6 / 24, 1);
-  expect(barBox.width / cellBox.width).toBeCloseTo(18 / 24, 1);
-  // Genuinely above the floor: no min-width/clamp distortion in this pin.
-  expect(barBox.width).toBeGreaterThan(56);
+  const axisWidth = (await track(page).boundingBox())!.width;
+  for (const title of ["周一小时块", "周四小时块"]) {
+    const barBox = (await bar(page, title).boundingBox())!;
+    expect(barBox.width / axisWidth).toBeCloseTo(1 / 168, 4);
+  }
 });
 
-test("006.UAT R4 timeline: a short timed bar keeps a readable min width and stays inside its day cell", async ({
+test("011.1 timeline: the axis is seven equal, adjacent day segments with no gutter", async ({
   page,
 }) => {
+  // 011.1: the 4px gutter between the day cells is gone — the seven days are
+  // equal, adjacent segments of ONE axis, and the boundary between two days
+  // is drawn on the axis (acceptance 1).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "分段目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const cells = page.getByTestId("timeline-row").filter({ hasText: "分段目标" }).locator(".timeline-day-col");
+  await expect(cells).toHaveCount(7);
+  const boxes = await Promise.all(
+    (await cells.all()).map(async (cell) => (await cell.boundingBox())!),
+  );
+  // Equal segments.
+  for (const box of boxes) {
+    expect(Math.abs(box.width - boxes[0]!.width)).toBeLessThanOrEqual(1);
+  }
+  // Adjacent: no gutter between two segments.
+  for (let i = 1; i < boxes.length; i += 1) {
+    expect(Math.abs(boxes[i]!.x - (boxes[i - 1]!.x + boxes[i - 1]!.width))).toBeLessThanOrEqual(1);
+  }
+  // And the seven segments make up the whole axis.
+  const axisWidth = (await track(page).boundingBox())!.width;
+  expect(boxes[6]!.x + boxes[6]!.width - boxes[0]!.x).toBeCloseTo(axisWidth, 0);
+});
+
+test("011.1 timeline: no time tick marks and no tick labels are rendered", async ({
+  page,
+}) => {
+  // 011.1: the human's decision — the ticks are a DRAG grid, not a drawn
+  // ruler. The axis's only visible markers are the week dates, so no HH:mm
+  // text may appear anywhere in the timeline (acceptance 2).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "无刻度块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  const region = await openTimeline(page);
+
+  await expect(region.locator("[data-testid='timeline-tick']")).toHaveCount(0);
+  expect(await region.innerText()).not.toMatch(/\d{1,2}:\d{2}/);
+  // The week dates ARE the axis's markers.
+  await expect(region.getByRole("columnheader")).toHaveCount(7);
+});
+
+test("011.1 timeline: the tier control switches the scale (1h is half of 30min)", async ({
+  page,
+}) => {
+  // 011.1: the tier is the grid AND the zoom, with a constant 8 CSS pixel
+  // grid step — 1h → 1344px, 30min → 2688px, 15min → 5376px (acceptance 2).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "刻度目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  const region = await openTimeline(page);
+
+  const defaultWidth = (await track(page).boundingBox())!.width;
+  const control = tierControl(page);
+  await expect(control).toBeVisible();
+
+  // Keyboard-operable: focus the tier button and activate it with Enter.
+  await control.getByRole("button", { name: "1小时" }).focus();
+  await page.keyboard.press("Enter");
+  const hourWidth = (await track(page).boundingBox())!.width;
+  expect(hourWidth).toBeCloseTo(defaultWidth / 2, 0);
+
+  await control.getByRole("button", { name: "15分钟" }).click();
+  const quarterWidth = (await track(page).boundingBox())!.width;
+  expect(quarterWidth).toBeCloseTo(defaultWidth * 2, 0);
+});
+
+test("011.1 timeline: the axis scrolls horizontally and the label column stays fixed", async ({
+  page,
+}) => {
+  // 011.1: the whole week is reachable — the axis scrolls, the row-label
+  // column stays put (acceptance 3).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "滚动目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const body = page.locator(".timeline-body");
+  const metrics = await body.evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
+
+  const label = page.getByTestId("timeline-row").filter({ hasText: "滚动目标" }).locator(".timeline-row-label");
+  const before = (await label.boundingBox())!;
+  await body.evaluate((el) => {
+    el.scrollLeft = 600;
+  });
+  const after = (await label.boundingBox())!;
+  expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+});
+
+test("011.1 timeline: the view opens on the current day", async ({ page }) => {
+  // 011.1: a Gantt that opens on an empty Monday 00:00 is worse than
+  // useless — the axis opens scrolled to the current day (acceptance 3).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "今天目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const label = page.getByTestId("timeline-row").filter({ hasText: "今天目标" }).locator(".timeline-row-label");
+  const labelBox = (await label.boundingBox())!;
+  // The label column is at least 120 CSS pixels wide (acceptance 4).
+  expect(labelBox.width).toBeGreaterThanOrEqual(120);
+  // The current day's segment starts at the left edge of the axis viewport —
+  // right after the fixed label column.
+  const todayCell = (await dayCell(page, "今天目标", today).boundingBox())!;
+  expect(todayCell.x).toBeCloseTo(labelBox.x + labelBox.width, 0);
+});
+
+test("011.1 timeline: the bar's accessible name and tooltip carry its time range", async ({
+  page,
+}) => {
+  // 011.1: with the ticks undrawn, the bar's accessible name and its tooltip
+  // are where an exact time is read (acceptance 4 and 13).
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "带时间块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const target = bar(page, "带时间块");
+  await expect(target).toHaveAttribute("aria-label", /09:00–10:00/);
+  await expect(target).toHaveAttribute("aria-label", /带时间块/);
+  await expect(target).toHaveAttribute("title", /09:00–10:00/);
+});
+
+test("011.1 timeline: a short bar keeps the status-glyph floor and stays inside the track", async ({
+  page,
+}) => {
+  // 011.1 CHANGES the 006.UAT R4 pin: the 56px readability floor is REVERSED
+  // (its reason — fitting a status glyph plus ~4 Chinese characters inside the
+  // bar — moved to the left column), so the floor drops to the status glyph's
+  // own width (16px) and the containment reference becomes the TRACK, not the
+  // day cell (acceptance 1).
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, {
@@ -216,30 +487,56 @@ test("006.UAT R4 timeline: a short timed bar keeps a readable min width and stay
   await page.goto("/prototype");
   await openTimeline(page);
 
-  // 凌晨短块: 30 min ≈ 1/48 of the cell — the 56px floor kicks in, and the
-  // bar starts early enough that the proportional left (4/24) is preserved
-  // (the overflow clamp only bites past (cell − 56px) ≈ 1/3 of the cell).
-  const morningCell = (await dayCell(page, "凌晨短块", today).boundingBox())!;
-  const morningBar = (await bar(page, "凌晨短块").boundingBox())!;
-  expect(Math.abs(morningBar.width - 56)).toBeLessThanOrEqual(1); // exactly the floor
-  expect((morningBar.x - morningCell.x) / morningCell.width).toBeCloseTo(4 / 24, 1);
-  expect(morningBar.x + morningBar.width).toBeLessThanOrEqual(
-    morningCell.x + morningCell.width + 1,
-  );
+  const trackBox = (await track(page).boundingBox())!;
 
-  // 深夜短块: proportional left (22.5/24) + floored width would spill past the
-  // cell — the overflow guard clamps left so the bar ends flush inside.
-  const lateCell = (await dayCell(page, "深夜短块", today).boundingBox())!;
+  // 凌晨短块: 30 minutes is 8px at the 30min tier — the 16px floor applies.
+  const morningBar = (await bar(page, "凌晨短块").boundingBox())!;
+  expect(Math.abs(morningBar.width - 16)).toBeLessThanOrEqual(1);
+  // The bar starts at its own start instant on the axis (04:00) and stays
+  // inside the track.
+  expect(morningBar.x).toBeGreaterThanOrEqual(trackBox.x - 1);
+  expect(morningBar.x + morningBar.width).toBeLessThanOrEqual(trackBox.x + trackBox.width + 1);
+
+  // 深夜短块: the late bar keeps its proportional left and does not spill
+  // past the track's right edge.
   const lateBar = (await bar(page, "深夜短块").boundingBox())!;
-  expect(lateBar.width).toBeGreaterThanOrEqual(55);
-  expect(lateBar.x).toBeGreaterThanOrEqual(lateCell.x - 1);
-  expect(lateBar.x + lateBar.width).toBeLessThanOrEqual(lateCell.x + lateCell.width + 1);
-  expect((lateBar.x - lateCell.x) / lateCell.width).toBeLessThan(22.5 / 24);
+  expect(lateBar.width).toBeGreaterThanOrEqual(15);
+  expect(lateBar.x).toBeGreaterThanOrEqual(trackBox.x - 1);
+  expect(lateBar.x + lateBar.width).toBeLessThanOrEqual(trackBox.x + trackBox.width + 1);
 });
 
-test("006.UAT R4 timeline: the row label shows HH:mm for timed blocks, M/D for date-level items", async ({
+test("011.1 timeline: a 30-minute bar is exactly its duration", async ({ page }) => {
+  // 011.1: a bar's width is its duration (acceptance 1) — the 006.UAT R4 56px
+  // floor is gone, so nothing stretches it. The pin reads the 15min tier,
+  // where 30 minutes is exactly 16 CSS pixels — the status glyph's floor, so
+  // the floor does not distort the bar and the width is the duration itself.
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "三十分块",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "04:00",
+    endsAt: "04:30",
+  });
+  await page.goto("/prototype");
+  const region = await openTimeline(page);
+
+  await tierControl(page).getByRole("button", { name: "15分钟" }).click();
+  const axisWidth = (await track(page).boundingBox())!.width;
+  const barBox = (await bar(page, "三十分块").boundingBox())!;
+  // 30 minutes of a 10080-minute week.
+  expect(barBox.width / axisWidth).toBeCloseTo(30 / 10080, 6);
+  expect(Math.abs(barBox.width - 16)).toBeLessThanOrEqual(1);
+});
+
+test("011.1 timeline: the row label shows the item's title and no date or time", async ({
   page,
 }) => {
+  // 011.1 REPLACES the 006.UAT R4 pin "the row label shows HH:mm for timed
+  // blocks, M/D for date-level items": the vertical axis stops carrying time
+  // — the row label is the item's TITLE (the mainstream Gantt task list),
+  // with no date and no time (acceptance 4).
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, {
@@ -258,12 +555,19 @@ test("006.UAT R4 timeline: the row label shows HH:mm for timed blocks, M/D for d
       .getByTestId("timeline-row")
       .filter({ hasText: title })
       .locator(".timeline-row-label");
-  await expect(rowLabelOf("定时行")).toHaveText("09:30");
-  const d = new Date(`${today}T00:00:00`);
-  await expect(rowLabelOf("日期行")).toHaveText(`${d.getMonth() + 1}/${d.getDate()}`);
+  await expect(rowLabelOf("定时行")).toHaveText("定时行");
+  await expect(rowLabelOf("日期行")).toHaveText("日期行");
+  // No time and no date in the label.
+  await expect(rowLabelOf("定时行")).not.toHaveText(/09:30/);
+  await expect(rowLabelOf("日期行")).not.toHaveText(/\d+\/\d+/);
 });
 
-test("006.2 timeline: date-level items span the full day cell", async ({ page }) => {
+test("011.1 timeline: a date-level item occupies exactly one day segment", async ({
+  page,
+}) => {
+  // 011.1 REPLACES the 006.2 pin "date-level items span the full day cell":
+  // a date-level item is a full-day band (00:00 → 24:00) on the axis, so it
+  // occupies exactly one of the seven equal segments (acceptance 1).
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, { title: "全天任务", kind: "task", plainDate: today });
@@ -273,8 +577,8 @@ test("006.2 timeline: date-level items span the full day cell", async ({ page })
   const cell = dayCell(page, "全天任务", today);
   const cellBox = (await cell.boundingBox())!;
   const barBox = (await bar(page, "全天任务").boundingBox())!;
-  expect(Math.abs(barBox.x - cellBox.x)).toBeLessThan(2);
-  expect(Math.abs(barBox.width - cellBox.width)).toBeLessThan(2);
+  expect(Math.abs(barBox.x - cellBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(barBox.width - cellBox.width)).toBeLessThanOrEqual(1);
 });
 
 test("006.2 timeline: prev/next week navigation changes the visible items; today column highlighted", async ({
@@ -328,21 +632,28 @@ test("006.2 timeline: dragging a bar to another day moves it (persisted, undoabl
   await page.goto("/prototype");
   await openTimeline(page);
 
+  // 011.1: the axis opens scrolled on the current day, so the two days this
+  // drag crosses are scrolled into view first (the drop target is still the
+  // day cell — 011.1 does not change the drag's day granularity).
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, from);
+
   const moved = page.waitForResponse(isMovePut);
   await dragTo(
     page,
-    (await bar(page, "拖拽节点").boundingBox())!,
-    (await dayCell(page, "拖拽节点", to).boundingBox())!,
+    await barDragPoint(page, "拖拽节点"),
+    await dayDropPoint(page, "拖拽节点", to),
   );
-  await expect(dayCell(page, "拖拽节点", to).getByTestId("timeline-bar")).toBeVisible();
-  await expect(dayCell(page, "拖拽节点", from).getByTestId("timeline-bar")).toHaveCount(0);
+  // 011.1: every bar lives in the row's axis track now, so it is found
+  // through the row (the placement rule is the axis, not the day cell).
+  await expect(rowBar(page, "拖拽节点")).toBeVisible();
   await moved;
 
   // Ctrl+Z restores the original day (keyboard, not the toolbar button:
   // dnd-kit suppresses document clicks briefly after a drag ends).
   const undoPersisted = page.waitForResponse(isMovePut);
   await page.keyboard.press("Control+z");
-  await expect(dayCell(page, "拖拽节点", from).getByTestId("timeline-bar")).toBeVisible();
+  await expect(rowBar(page, "拖拽节点")).toBeVisible();
   await undoPersisted;
 
   // Drag again; the move is canonical and survives a reload.
@@ -352,11 +663,11 @@ test("006.2 timeline: dragging a bar to another day moves it (persisted, undoabl
     (await bar(page, "拖拽节点").boundingBox())!,
     (await dayCell(page, "拖拽节点", to).boundingBox())!,
   );
-  await expect(dayCell(page, "拖拽节点", to).getByTestId("timeline-bar")).toBeVisible();
+  await expect(rowBar(page, "拖拽节点")).toBeVisible();
   await dragPersisted;
   await page.reload();
   await openTimeline(page);
-  await expect(dayCell(page, "拖拽节点", to).getByTestId("timeline-bar")).toBeVisible();
+  await expect(rowBar(page, "拖拽节点")).toBeVisible();
 
   // The date move is canonical too.
   const state = (await (await page.request.get("/api/state")).json()) as {
@@ -368,6 +679,10 @@ test("006.2 timeline: dragging a bar to another day moves it (persisted, undoabl
 test("006.2 timeline: dragging a timed bar to another day keeps its time range", async ({
   page,
 }) => {
+  // 011.1 does NOT change the drag's granularity (011.2 owns the wall-clock
+  // drag, and this pin is the one it replaces): the bar moves to another day
+  // and keeps its time range. Only the bar's DOM home changed — every bar
+  // lives in the row's axis track now.
   await seedFixtures(page);
   const week = weekDates();
   const from = week[0]!;
@@ -382,13 +697,16 @@ test("006.2 timeline: dragging a timed bar to another day keeps its time range",
   await page.goto("/prototype");
   await openTimeline(page);
 
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, from);
+
   const moved = page.waitForResponse(isMovePut);
   await dragTo(
     page,
-    (await bar(page, "定时拖拽").boundingBox())!,
-    (await dayCell(page, "定时拖拽", to).boundingBox())!,
+    await barDragPoint(page, "定时拖拽"),
+    await dayDropPoint(page, "定时拖拽", to),
   );
-  await expect(dayCell(page, "定时拖拽", to).getByTestId("timeline-bar")).toBeVisible();
+  await expect(rowBar(page, "定时拖拽")).toBeVisible();
   await moved;
 
   const state = (await (await page.request.get("/api/state")).json()) as {
@@ -416,9 +734,12 @@ test("006.2 timeline: clicking a bar selects it; the inspector shows the item", 
 
 // ── 007.2 multi-day spans ────────────────────────────────────────────────
 
-test("007.2 timeline: an untimed Wed–Fri span renders ONE bar covering exactly 3 day cells", async ({
+test("011.1 timeline: an untimed Wed–Fri span renders ONE bar covering exactly 3 day segments", async ({
   page,
 }) => {
+  // 011.1 re-points the 007.2 span pin from the DAY CELLS to the AXIS
+  // INSTANTS: the bar runs from Wednesday's 00:00 to Friday's 24:00 on the one
+  // continuous axis. The clipping semantics are unchanged.
   skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
@@ -433,19 +754,21 @@ test("007.2 timeline: an untimed Wed–Fri span renders ONE bar covering exactly
 
   await expect(bar(page, "周三至周五")).toHaveCount(1);
   const barBox = (await bar(page, "周三至周五").boundingBox())!;
-  const wedCell = (await dayCell(page, "周三至周五", week[2]!).boundingBox())!;
-  const friCell = (await dayCell(page, "周三至周五", week[4]!).boundingBox())!;
-  // The single bar starts at the Wednesday cell's left edge and ends at the
-  // Friday cell's right edge (gaps between covered cells included).
-  expect(Math.abs(barBox.x - wedCell.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(barBox.x + barBox.width - (friCell.x + friCell.width))).toBeLessThanOrEqual(2);
+  const trackBox = (await track(page).boundingBox())!;
+  const dayWidth = trackBox.width / 7;
+  // The single bar starts at Wednesday's 00:00 and ends at Friday's 24:00.
+  expect(Math.abs(barBox.x - (trackBox.x + 2 * dayWidth))).toBeLessThanOrEqual(2);
+  expect(Math.abs(barBox.x + barBox.width - (trackBox.x + 5 * dayWidth))).toBeLessThanOrEqual(2);
   // True start/end inside the week: no squared continuation edges.
   await expect(bar(page, "周三至周五")).not.toHaveClass(/timeline-bar-cont-/);
 });
 
-test("007.2 timeline: a timed span clips the first day from startsAt and the last to endsAt", async ({
+test("011.1 timeline: a timed span clips the first day from startsAt and the last to endsAt", async ({
   page,
 }) => {
+  // 011.1 re-points the 007.2 span pin to the AXIS INSTANTS: Wednesday 12:00
+  // is the Wednesday segment's midpoint, Friday 18:00 is three quarters of the
+  // Friday segment.
   skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
@@ -461,18 +784,19 @@ test("007.2 timeline: a timed span clips the first day from startsAt and the las
   await openTimeline(page);
 
   const barBox = (await bar(page, "定时跨度").boundingBox())!;
-  const wedCell = (await dayCell(page, "定时跨度", week[2]!).boundingBox())!;
-  const friCell = (await dayCell(page, "定时跨度", week[4]!).boundingBox())!;
-  // First day clipped from 12:00 (mid-cell); last day clipped to 18:00 (3/4).
-  expect(Math.abs(barBox.x - (wedCell.x + wedCell.width / 2))).toBeLessThanOrEqual(3);
-  expect(
-    Math.abs(barBox.x + barBox.width - (friCell.x + (friCell.width * 3) / 4)),
-  ).toBeLessThanOrEqual(3);
+  const trackBox = (await track(page).boundingBox())!;
+  const dayWidth = trackBox.width / 7;
+  expect(Math.abs(barBox.x - (trackBox.x + 2.5 * dayWidth))).toBeLessThanOrEqual(3);
+  expect(Math.abs(barBox.x + barBox.width - (trackBox.x + 4.75 * dayWidth))).toBeLessThanOrEqual(3);
 });
 
-test("007.2 timeline: a span partially outside the week shows only the visible portion (squared continuation ends)", async ({
+test("011.1 timeline: a span partially outside the week shows only the visible portion (squared continuation ends)", async ({
   page,
 }) => {
+  // 011.1 re-points the 007.2 span pin to the AXIS ENDS: a span that starts
+  // before the week is clipped to the axis's left edge, one that ends after it
+  // is clipped to the axis's right edge, and both keep their squared
+  // continuation end.
   skipIfNearLocalMidnight();
   await seedFixtures(page);
   const week = weekDates();
@@ -491,20 +815,19 @@ test("007.2 timeline: a span partially outside the week shows only the visible p
   await page.goto("/prototype");
   await openTimeline(page);
 
-  // Starts before Monday: visible from the Monday cell edge, left end squared.
+  const trackBox = (await track(page).boundingBox())!;
+  const dayWidth = trackBox.width / 7;
+
+  // Starts before Monday: visible from the axis's left edge, left end squared.
   const beforeBar = (await bar(page, "上周开始").boundingBox())!;
-  const monCell = (await dayCell(page, "上周开始", week[0]!).boundingBox())!;
-  const wedCell = (await dayCell(page, "上周开始", week[2]!).boundingBox())!;
-  expect(Math.abs(beforeBar.x - monCell.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(beforeBar.x + beforeBar.width - (wedCell.x + wedCell.width))).toBeLessThanOrEqual(2);
+  expect(Math.abs(beforeBar.x - trackBox.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(beforeBar.x + beforeBar.width - (trackBox.x + 3 * dayWidth))).toBeLessThanOrEqual(2);
   await expect(bar(page, "上周开始")).toHaveClass(/timeline-bar-cont-before/);
 
-  // Ends after Sunday: visible through the Sunday cell edge, right end squared.
+  // Ends after Sunday: visible through the axis's right edge, right end squared.
   const afterBar = (await bar(page, "下周结束").boundingBox())!;
-  const satCell = (await dayCell(page, "下周结束", week[5]!).boundingBox())!;
-  const sunCell = (await dayCell(page, "下周结束", week[6]!).boundingBox())!;
-  expect(Math.abs(afterBar.x - satCell.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(afterBar.x + afterBar.width - (sunCell.x + sunCell.width))).toBeLessThanOrEqual(2);
+  expect(Math.abs(afterBar.x - (trackBox.x + 5 * dayWidth))).toBeLessThanOrEqual(2);
+  expect(Math.abs(afterBar.x + afterBar.width - (trackBox.x + 7 * dayWidth))).toBeLessThanOrEqual(2);
   await expect(bar(page, "下周结束")).toHaveClass(/timeline-bar-cont-after/);
 });
 
@@ -525,11 +848,15 @@ test("007.2 timeline: dragging a spanning bar shifts the whole span preserving l
 
   // Drag the bar body so the pointer lands on Friday: the whole Wed–Fri span
   // shifts +2 days to Fri–Sun.
+  // 011.1: the axis opens on the current day, so the bar's start day is
+  // scrolled into view before the drag starts.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[2]!);
   const moved = page.waitForResponse(isMovePut);
   await dragTo(
     page,
-    (await bar(page, "跨度拖拽").boundingBox())!,
-    (await dayCell(page, "跨度拖拽", week[4]!).boundingBox())!,
+    await barDragPoint(page, "跨度拖拽"),
+    await dayDropPoint(page, "跨度拖拽", week[4]!),
   );
   await moved;
   let item = await stateItem(page, "跨度拖拽");
@@ -578,12 +905,19 @@ test("007.2 timeline: right-edge resize extends a span; shrink to one day clears
   const handle = bar(page, "右缘调整").getByTestId("timeline-resize-right");
   await expect(handle).toBeVisible();
 
-  // Extend Fri → Sat.
+  // 011.1: the resize stays DAY-GRANULAR (011.2 owns the tick-granular
+  // resize) — only the axis geometry moved, so the pin still holds. The axis
+  // opens on the current day, so the handle's day is scrolled into view.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[5]!);
+
+  // Extend Fri → Sat. The handle sits on the Saturday cell's left edge, so
+  // the drop lands just inside that cell.
   const extended = page.waitForResponse(isMovePut);
   await dragTo(
     page,
     (await handle.boundingBox())!,
-    (await dayCell(page, "右缘调整", week[5]!).boundingBox())!,
+    await dayDropPoint(page, "右缘调整", week[5]!, 100),
   );
   await extended;
   let item = await stateItem(page, "右缘调整");
@@ -599,10 +933,15 @@ test("007.2 timeline: right-edge resize extends a span; shrink to one day clears
 
   // Shrink back to the start day: endsDate clears (single-day again).
   const cleared = page.waitForResponse(isMovePut);
+  // 011.1: the handle is three days to the right of the span's start day, so
+  // the axis is scrolled to the start day's RIGHT edge — the closest point of
+  // that cell to the handle — and the drop lands there. Both ends of the
+  // gesture stay on the visible axis.
+  await scrollTimelineDayEndIntoView(page, week[2]!);
   await dragTo(
     page,
     (await bar(page, "右缘调整").getByTestId("timeline-resize-right").boundingBox())!,
-    (await dayCell(page, "右缘调整", week[2]!).boundingBox())!,
+    await dayDropEndPoint(page, "右缘调整", week[2]!),
   );
   await cleared;
   item = await stateItem(page, "右缘调整");
@@ -626,12 +965,18 @@ test("007.2 timeline: left-edge resize moves the span start (undoable)", async (
   const handle = bar(page, "左缘调整").getByTestId("timeline-resize-left");
   await expect(handle).toBeVisible();
 
+  // 011.1: day-granular resize, unchanged (011.2 owns the tick-granular
+  // resize). The axis opens on the current day, so the span's start day is
+  // scrolled into view before the handle is dragged.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[1]!);
+
   // Move the start Wednesday → Tuesday; the Friday end stays.
   const resized = page.waitForResponse(isMovePut);
   await dragTo(
     page,
     (await handle.boundingBox())!,
-    (await dayCell(page, "左缘调整", week[1]!).boundingBox())!,
+    await dayDropPoint(page, "左缘调整", week[1]!),
   );
   await resized;
   let item = await stateItem(page, "左缘调整");
@@ -658,11 +1003,15 @@ test("007.2 timeline: right-edge resize on a single-day date-level item creates 
 
   const handle = bar(page, "单日扩展").getByTestId("timeline-resize-right");
   await expect(handle).toBeVisible();
+  // 011.1: day-granular resize, unchanged. The axis opens on the current day,
+  // so the item's day is scrolled into view before the handle is dragged.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[1]!);
   const created = page.waitForResponse(isMovePut);
   await dragTo(
     page,
     (await handle.boundingBox())!,
-    (await dayCell(page, "单日扩展", week[3]!).boundingBox())!,
+    await dayDropPoint(page, "单日扩展", week[3]!),
   );
   await created;
   const item = await stateItem(page, "单日扩展");

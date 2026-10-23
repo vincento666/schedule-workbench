@@ -1,19 +1,22 @@
 "use client";
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { statusGlyph, type FixtureNode } from "../fixtures";
 import { strings } from "../lib/strings";
 import {
-  barFraction,
+  axisBar,
+  axisDayIndex,
+  barTimeRange,
+  isSpanning,
   localISODate,
-  rowLabel,
   shiftIsoDay,
-  spanGeometry,
+  timelineAxis,
   timelineRows,
-  trackOffsetCss,
-  trackWidthCss,
-  type SpanGeometry,
+  TIMELINE_DEFAULT_TIER,
+  TIMELINE_TIERS,
+  type AxisBar as AxisBarGeometry,
+  type TimelineTier,
 } from "../lib/timeline-layout";
 import { weekDates, type WeekStart } from "../lib/week-start";
 
@@ -53,65 +56,14 @@ function canResize(node: FixtureNode): boolean {
   return node.kind !== "time_block";
 }
 
+/**
+ * 011.1: ONE bar component for every kind of item — a single-day timed block,
+ * a date-level item and a multi-day span all take their extent from the
+ * axis, so there is one placement rule and one geometry function
+ * (`axisBar`). The bar keeps its title; its time range travels in the
+ * accessible name and the tooltip.
+ */
 function TimelineBar({
-  node,
-  stage,
-  selected,
-  preview,
-  onSelectNode,
-}: {
-  node: FixtureNode;
-  stage: TimelineStageView | null;
-  selected: boolean;
-  preview: boolean;
-  onSelectNode: (nodeId: string) => void;
-}) {
-  // Plain node id, like the month chips: the workspace drag handlers and the
-  // drag overlay resolve the item directly.
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: node.id });
-  const fraction = barFraction(node);
-  const className = [
-    "node",
-    "timeline-bar",
-    `node-${node.kind}`,
-    `node-${node.status}`,
-    stage ? "node-staged" : "",
-    selected ? "timeline-bar-selected" : "",
-    isDragging ? "node-dimmed" : "",
-    preview ? "timeline-bar-preview" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    <div
-      ref={setNodeRef}
-      data-testid="timeline-bar"
-      className={className}
-      style={{
-        // 006.UAT R4: left 保持比例语义,仅被溢出保护钳制——加上 CSS
-        // min-width(--timeline-bar-min)后,靠右的短条也不会溢出日格。
-        left: `min(${fraction.leftPct}%, calc(100% - var(--timeline-bar-min)))`,
-        width: `${fraction.widthPct}%`,
-        ...(stage ? { background: `var(--stage-chip-${stage.colorToken})` } : {}),
-      }}
-      aria-label={`${node.startsAt ? `${node.startsAt} ` : ""}${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
-      title={node.title}
-      onClick={() => onSelectNode(node.id)}
-      {...listeners}
-      {...attributes}
-    >
-      <span className="node-status" aria-hidden="true">
-        {statusGlyph[node.status]}
-      </span>
-      {stage ? <span className="node-stage-label">{stage.title}</span> : null}
-      <span className="node-title">{node.title}</span>
-      {canResize(node) ? <TimelineResizeHandle nodeId={node.id} side="right" /> : null}
-    </div>
-  );
-}
-
-/** 007.2: 跨天条——覆盖整行轨道的一条连续 bar(日格只做放置背景)。 */
-function TimelineSpanBar({
   node,
   geometry,
   stage,
@@ -120,12 +72,14 @@ function TimelineSpanBar({
   onSelectNode,
 }: {
   node: FixtureNode;
-  geometry: SpanGeometry;
+  geometry: AxisBarGeometry;
   stage: TimelineStageView | null;
   selected: boolean;
   preview: boolean;
   onSelectNode: (nodeId: string) => void;
 }) {
+  // Plain node id, like the month chips: the workspace drag handlers and the
+  // drag overlay resolve the item directly.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: node.id });
   const className = [
     "node",
@@ -142,24 +96,31 @@ function TimelineSpanBar({
   ]
     .filter(Boolean)
     .join(" ");
+  // 011.1: the tick grid is not drawn, so the bar's time range is read from
+  // its accessible name and its tooltip.
+  const range = barTimeRange(node);
   return (
     <div
       ref={setNodeRef}
       data-testid="timeline-bar"
       className={className}
       style={{
-        // R4 可读下限作用于可见部分(min-width);left 同样钳制在轨道右缘内。
-        left: `min(${trackOffsetCss(geometry.startDay)}, calc(100% - var(--timeline-bar-min)))`,
-        width: trackWidthCss(geometry.startDay, geometry.endDay),
+        // 011.1: the bar sits on the axis — its left is its start instant and
+        // its width is its duration. The left is still clamped so a bar can
+        // never overflow the track's right edge.
+        left: `min(${geometry.leftPx}px, calc(100% - var(--timeline-bar-min)))`,
+        width: `${geometry.widthPx}px`,
         ...(stage ? { background: `var(--stage-chip-${stage.colorToken})` } : {}),
       }}
-      aria-label={`${node.startsAt ? `${node.startsAt} ` : ""}${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
-      title={node.title}
+      aria-label={`${range} ${node.title}, ${stage ? stage.title : strings.inspector.kindNames[node.kind]}, ${strings.inspector.statusNames[node.status]}`}
+      title={`${range} ${node.title}`}
       onClick={() => onSelectNode(node.id)}
       {...listeners}
       {...attributes}
     >
-      {canResize(node) ? <TimelineResizeHandle nodeId={node.id} side="left" /> : null}
+      {/* 007.2: only a SPAN has a left edge to resize — on a single-day item
+          the left edge is the item's own start, not a handle. */}
+      {isSpanning(node) ? <TimelineResizeHandle nodeId={node.id} side="left" /> : null}
       <span className="node-status" aria-hidden="true">
         {statusGlyph[node.status]}
       </span>
@@ -170,6 +131,13 @@ function TimelineSpanBar({
   );
 }
 
+/**
+ * 011.1: a day cell is now a SEGMENT of the one axis — an equal, adjacent
+ * slice of the week (no gutter between two of them). It stays the droppable
+ * background the drag resolves its target against, and it hosts the bar that
+ * starts on its day (the cell is statically positioned, so the bar is still
+ * placed against the AXIS, not against the cell).
+ */
 function TimelineDayCell({
   rowId,
   date,
@@ -180,7 +148,7 @@ function TimelineDayCell({
   rowId: string;
   date: string;
   isToday: boolean;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `timeline:${rowId}:${date}` });
   return (
@@ -208,15 +176,22 @@ function dayTitleZh(iso: string): string {
 
 /**
  * 006.2 timeline view: a week Gantt. Rows = the visible week's dated items
- * (all kinds, sorted date → startsAt; inbox items excluded); columns = the
- * seven days of the visible week, starting on the workspace's week start
- * (008.2 — the month grid and the week agenda decide the same thing). Read + click-select + whole-bar drag to another day (the
+ * (all kinds, sorted date → startsAt; inbox items excluded); the horizontal
+ * axis = the seven days of the visible week, starting on the workspace's week
+ * start (008.2 — the month grid and the week agenda decide the same thing).
+ *
+ * 011.1: the axis is ONE continuous wall-clock line over the visible week —
+ * the seven days are its equal, adjacent segments, every bar is placed
+ * against the axis, and the vertical axis carries the item's TITLE instead of
+ * a time. The tier (1h / 30min / 15min, default 30min) is the snapping grid
+ * AND the zoom; the grid is deliberately NOT drawn (the human's decision:
+ * "我不需要可视的刻度，只要可拖拽的刻度即可"), so the week dates are the axis's
+ * only markers. Read + click-select + whole-bar drag to another day (the
  * drop itself is resolved by the workspace via pointer hit-testing of
  * `.timeline-day-col` — never dnd-kit's stale `over`, 004.UAT R4 item 3).
- * 007.2: a spanning item (endsDate > date) renders ONE continuous bar across
- * its covered columns inside the row track (day cells stay droppable
- * background); left/right edge handles resize the span. No create, no
- * capacity tint.
+ * 007.2: a spanning item (endsDate > date) renders ONE continuous bar from its
+ * start instant to its end instant, clipped to the visible week; left/right
+ * edge handles resize the span. No create, no capacity tint.
  */
 export function TimelineView({
   nodes,
@@ -237,18 +212,45 @@ export function TimelineView({
   onSelectNode: (nodeId: string) => void;
 }) {
   const [anchor, setAnchor] = useState(() => localISODate(new Date()));
-  const dates = weekDates(anchor, weekStart);
+  // 011.1: the tier is VIEW-LOCAL state — it is not in `workspace.json`, not
+  // in the schema, not in localStorage, and it does not survive a reload.
+  // (The calendar-mode sub-toggle IS persisted under `sw.calendarMode`; this
+  // is a deliberate difference.)
+  const [tier, setTier] = useState<TimelineTier>(TIMELINE_DEFAULT_TIER);
+  const dates = useMemo(() => weekDates(anchor, weekStart), [anchor, weekStart]);
   const rows = timelineRows(nodes, dates);
   const today = localISODate(new Date());
+  // 011.1: the axis — one continuous wall-clock line over the visible week,
+  // scaled by the tier.
+  const axis = timelineAxis(dates, tier);
 
   const stageOf = (node: FixtureNode): TimelineStageView | null =>
     node.stageId ? (stages.find((s) => s.id === node.stageId) ?? null) : null;
+
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  // 011.1: the view opens on the current day — a Gantt that opens on an empty
+  // Monday 00:00 is worse than useless. When the visible week does not
+  // contain today, the axis opens on the week's first day.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const index = dates.indexOf(today);
+    body.scrollLeft = (index >= 0 ? index : 0) * axis.dayWidthPx;
+  }, [dates, today, axis.dayWidthPx]);
 
   return (
     <div
       role="region"
       aria-label={strings.timelineView.regionLabel}
       className="timeline-view"
+      style={
+        {
+          // 011.1: the tier's scale, handed to the CSS as two widths — the
+          // whole axis and one day segment.
+          "--timeline-axis-width": `${axis.widthPx}px`,
+          "--timeline-day-width": `${axis.dayWidthPx}px`,
+        } as CSSProperties
+      }
     >
       <div className="week-nav">
         <button
@@ -277,74 +279,101 @@ export function TimelineView({
         >
           {strings.timelineView.today}
         </button>
+        {/* 011.1: the tier control — the grid AND the zoom. */}
+        <div
+          className="timeline-tier-control"
+          role="group"
+          aria-label={strings.timelineView.tierLabel}
+        >
+          {TIMELINE_TIERS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="timeline-tier-button"
+              aria-pressed={option === tier}
+              onClick={() => setTier(option)}
+            >
+              {strings.timelineView.tierNames[option]}
+            </button>
+          ))}
+        </div>
       </div>
       {/* 006.4b a11y: role=grid wrapper gives the day columnheaders their
           required row/grid ancestors (same pattern as the week agenda). */}
       <div role="grid" aria-label={strings.timelineView.regionLabel} className="timeline-grid">
-      <div role="row" className="timeline-header-row">
-        <div className="week-corner" />
-        {dates.map((date) => (
-          <div
-            role="columnheader"
-            key={date}
-            className={`week-day-header${date === today ? " week-day-today" : ""}`}
-          >
-            {weekdayLabel(date)}
-          </div>
-        ))}
-      </div>
-      <div className="timeline-body">
-        {rows.length === 0 ? (
-          <div className="timeline-empty">
-            <p>{strings.timelineView.empty}</p>
-          </div>
-        ) : (
-          rows.map((node) => {
-            // 007.2 边缘拖拽的实时预览:几何先按预览值渲染,松手后才提交。
-            const shown =
-              resizePreview?.nodeId === node.id
-                ? { ...node, date: resizePreview.date, endsDate: resizePreview.endsDate }
-                : node;
-            const span = spanGeometry(shown, dates);
-            const previewing = resizePreview?.nodeId === node.id;
-            return (
-              <div key={node.id} role="row" data-testid="timeline-row" className="timeline-row">
-                <div className="timeline-row-label">{rowLabel(shown)}</div>
-                <div className="timeline-track">
-                  {dates.map((date) => (
-                    <TimelineDayCell
-                      key={date}
-                      rowId={node.id}
-                      date={date}
-                      isToday={date === today}
-                    >
-                      {!span && shown.date === date ? (
-                        <TimelineBar
-                          node={shown}
-                          stage={stageOf(node)}
-                          selected={node.id === selectedNodeId}
-                          preview={previewing}
-                          onSelectNode={onSelectNode}
-                        />
-                      ) : null}
-                    </TimelineDayCell>
-                  ))}
-                  {span ? (
-                    <TimelineSpanBar
-                      node={shown}
-                      geometry={span}
-                      stage={stageOf(node)}
-                      selected={node.id === selectedNodeId}
-                      preview={previewing}
-                      onSelectNode={onSelectNode}
-                    />
-                  ) : null}
-                </div>
+        {/* 011.1: the header lives INSIDE the scrollport, so the week dates
+            scroll in lockstep with the rows; the body is the one scroll
+            container for both axes. */}
+        <div className="timeline-body" ref={bodyRef}>
+          <div role="row" className="timeline-header-row">
+            <div className="week-corner" />
+            {dates.map((date) => (
+              <div
+                role="columnheader"
+                key={date}
+                className={`week-day-header${date === today ? " week-day-today" : ""}`}
+              >
+                {weekdayLabel(date)}
               </div>
-            );
-          })
-        )}
-      </div>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <div className="timeline-empty">
+              <p>{strings.timelineView.empty}</p>
+            </div>
+          ) : (
+            rows.map((node) => {
+              // 007.2 边缘拖拽的实时预览:几何先按预览值渲染,松手后才提交。
+              const shown =
+                resizePreview?.nodeId === node.id
+                  ? { ...node, date: resizePreview.date, endsDate: resizePreview.endsDate }
+                  : node;
+              // 011.1: every bar takes its extent from the axis.
+              const geometry = axisBar(shown, axis);
+              const previewing = resizePreview?.nodeId === node.id;
+              if (!geometry) return null;
+              // The bar lives in its START day's cell (clamped to the week's
+              // first cell when it starts before the week) — one placement
+              // rule for every bar. The cell is the row's own date, not the
+              // previewed one, so the bar's host does not move mid-drag.
+              const hostIndex = Math.min(6, Math.max(0, axisDayIndex(node.date, axis)));
+              return (
+                <div
+                  key={node.id}
+                  role="row"
+                  data-testid="timeline-row"
+                  className="timeline-row"
+                >
+                  {/* 011.1: the vertical axis carries the item's TITLE — no
+                      date and no time (the 006.UAT R4 row-label patch is
+                      retired with its reason). */}
+                  <div className="timeline-row-label">{shown.title}</div>
+                  <div className="timeline-track">
+                    {dates.map((date, index) => (
+                      <TimelineDayCell
+                        key={date}
+                        rowId={node.id}
+                        date={date}
+                        isToday={date === today}
+                      >
+                        {index === hostIndex ? (
+                          <TimelineBar
+                            node={shown}
+                            geometry={geometry}
+                            stage={stageOf(node)}
+                            selected={node.id === selectedNodeId}
+                            preview={previewing}
+                            onSelectNode={onSelectNode}
+                          />
+                        ) : null}
+                      </TimelineDayCell>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );

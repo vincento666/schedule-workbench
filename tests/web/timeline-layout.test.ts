@@ -2,14 +2,15 @@ import { expect, test } from "vitest";
 
 import type { FixtureNode } from "../../web/app/fixtures.js";
 import {
-  barFraction,
+  axisBar,
+  axisInterval,
+  barTimeRange,
   coversDate,
   diffIsoDays,
   isOverdueBefore,
   isSpanning,
-  rowLabel,
   shiftedSpanEnd,
-  spanGeometry,
+  timelineAxis,
   timelineRows,
 } from "../../web/app/lib/timeline-layout.js";
 // 009.1: the week rule moved to `week-start.ts` together with the pins that
@@ -60,76 +61,13 @@ test("timelineRows: same date and same startsAt tie-break by id (input-order ind
   expect(ids(timelineRows([a, b], week))).toEqual(["a-same", "b-same"]);
 });
 
-test("barFraction: a timed block occupies its proportional share of the day cell", () => {
-  // 09:00–11:00 of a 00:00–24:00 day: left 9/24, width 2/24.
-  const bar = barFraction(
-    node({ id: "t", kind: "time_block", startsAt: "09:00", endsAt: "11:00" }),
-  );
-  expect(bar.leftPct).toBeCloseTo(37.5, 5);
-  expect(bar.widthPct).toBeCloseTo(100 / 12, 5);
-});
-
-test("barFraction: the full 00:00–24:00 range is proportional (no 06:00 clamping)", () => {
-  // A block may start before 06:00; the axis is the full day.
-  const early = barFraction(
-    node({ id: "t", kind: "time_block", startsAt: "04:30", endsAt: "06:30" }),
-  );
-  expect(early.leftPct).toBeCloseTo((4.5 / 24) * 100, 5);
-  expect(early.widthPct).toBeCloseTo((2 / 24) * 100, 5);
-
-  const midnight = barFraction(
-    node({ id: "t", kind: "time_block", startsAt: "00:00", endsAt: "01:00" }),
-  );
-  expect(midnight.leftPct).toBe(0);
-  expect(midnight.widthPct).toBeCloseTo(100 / 24, 5);
-});
-
-test("barFraction: endsAt 24:00 lands flush on the right edge", () => {
-  const bar = barFraction(
-    node({ id: "t", kind: "time_block", startsAt: "22:00", endsAt: "24:00" }),
-  );
-  expect(bar.leftPct).toBeCloseTo((22 / 24) * 100, 5);
-  expect(bar.widthPct).toBeCloseTo((2 / 24) * 100, 5);
-  expect(bar.leftPct + bar.widthPct).toBeCloseTo(100, 5);
-
-  const fullDay = barFraction(
-    node({ id: "t", kind: "time_block", startsAt: "00:00", endsAt: "24:00" }),
-  );
-  expect(fullDay.leftPct).toBe(0);
-  expect(fullDay.widthPct).toBe(100);
-});
-
-test("barFraction: date-level items span the full day cell", () => {
-  for (const kind of ["milestone", "task"] as const) {
-    expect(barFraction(node({ id: "d", kind }))).toEqual({ leftPct: 0, widthPct: 100 });
-  }
-  // A time_block WITHOUT a full time range is date-level too (same rule as
-  // the week agenda's all-day strip).
-  expect(barFraction(node({ id: "d", kind: "time_block" }))).toEqual({
-    leftPct: 0,
-    widthPct: 100,
-  });
-  expect(
-    barFraction(node({ id: "d", kind: "time_block", startsAt: "09:00" })),
-  ).toEqual({ leftPct: 0, widthPct: 100 });
-  // A non-time_block kind carrying a stray time range stays date-level.
-  expect(
-    barFraction(node({ id: "d", kind: "task", startsAt: "09:00", endsAt: "10:00" })),
-  ).toEqual({ leftPct: 0, widthPct: 100 });
-});
-
-test("rowLabel: timed blocks show the start time; date-level items the M/D date", () => {
-  // 006.UAT R4: the day column already carries the date, so a timed row
-  // labels itself with HH:mm instead of duplicating M/D.
-  expect(
-    rowLabel(node({ id: "t", kind: "time_block", startsAt: "09:30", endsAt: "10:00" })),
-  ).toBe("09:30");
-  expect(rowLabel(node({ id: "d", kind: "task" }))).toBe("7/22");
-  expect(rowLabel(node({ id: "d", kind: "milestone" }))).toBe("7/22");
-  // A time_block without a full range is date-level (the barFraction rule).
-  expect(rowLabel(node({ id: "d", kind: "time_block" }))).toBe("7/22");
-  expect(rowLabel(node({ id: "d", kind: "time_block", startsAt: "09:00" }))).toBe("7/22");
-});
+// 011.1 REPLACED the `barFraction` pins (the percent of ONE DAY CELL) and
+// the `rowLabel` pins (the 006.UAT R4 "HH:mm / M/D" row label): the timeline
+// has ONE axis now, so a bar's extent comes from `axisBar` and the row label
+// carries the item's TITLE. The replacements live at the bottom of this file
+// ("011.1 axis: …" / "011.1 barTimeRange: …") and serve 011's acceptance 1
+// (a bar's width is its duration's share of the week) and acceptance 4 (the
+// vertical axis carries no time).
 
 // ── 007.2 multi-day spans ────────────────────────────────────────────────
 
@@ -158,224 +96,12 @@ test("timelineRows: a span intersecting the week is included even when its start
   expect(ids(rows)).toEqual(["covers-week", "starts-before", "plain", "ends-after"]);
 });
 
-test("spanGeometry: an untimed Wed–Fri span covers exactly three full day columns", () => {
-  const week = weekDates("2026-07-22");
-  const geo = spanGeometry(
-    node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }),
-    week,
-  );
-  expect(geo).toEqual({
-    startDay: 2,
-    endDay: 5,
-    continuesBefore: false,
-    continuesAfter: false,
-  });
-});
-
-test("spanGeometry: a timed span clips the first day from startsAt and the last to endsAt", () => {
-  const week = weekDates("2026-07-22");
-  const geo = spanGeometry(
-    node({
-      id: "s",
-      date: "2026-07-22",
-      endsDate: "2026-07-24",
-      startsAt: "12:00",
-      endsAt: "18:00",
-    }),
-    week,
-  );
-  expect(geo).not.toBeNull();
-  expect(geo!.startDay).toBeCloseTo(2.5, 5); // 周三从正午起
-  expect(geo!.endDay).toBeCloseTo(4.75, 5); // 周五到 18:00
-  expect(geo!.continuesBefore).toBe(false);
-  expect(geo!.continuesAfter).toBe(false);
-});
-
-test("spanGeometry: spans partially outside the week clamp to the visible window", () => {
-  const week = weekDates("2026-07-22");
-  // Starts the Sunday before, ends Wednesday: visible Mon 00:00 → Wed 24:00.
-  const before = spanGeometry(
-    node({ id: "b", date: "2026-07-19", endsDate: "2026-07-22" }),
-    week,
-  );
-  expect(before).toEqual({
-    startDay: 0,
-    endDay: 3,
-    continuesBefore: true,
-    continuesAfter: false,
-  });
-  // A timed start clips nothing when the true first day is not visible.
-  const beforeTimed = spanGeometry(
-    node({
-      id: "b",
-      date: "2026-07-19",
-      endsDate: "2026-07-22",
-      startsAt: "12:00",
-      endsAt: "18:00",
-    }),
-    week,
-  );
-  expect(beforeTimed!.startDay).toBe(0);
-  expect(beforeTimed!.endDay).toBeCloseTo(2.75, 5); // 周三仍按 endsAt 截断
-
-  // Friday → next Tuesday: visible Fri 00:00 → Sun 24:00.
-  const after = spanGeometry(
-    node({ id: "a", date: "2026-07-24", endsDate: "2026-07-28" }),
-    week,
-  );
-  expect(after).toEqual({
-    startDay: 4,
-    endDay: 7,
-    continuesBefore: false,
-    continuesAfter: true,
-  });
-
-  // Covering more than the whole week: the full track, both ends squared.
-  const whole = spanGeometry(
-    node({ id: "w", date: "2026-07-18", endsDate: "2026-07-30" }),
-    week,
-  );
-  expect(whole).toEqual({
-    startDay: 0,
-    endDay: 7,
-    continuesBefore: true,
-    continuesAfter: true,
-  });
-});
-
-test("spanGeometry: non-spans and non-intersecting spans return null", () => {
-  const week = weekDates("2026-07-22");
-  expect(spanGeometry(node({ id: "d", date: "2026-07-22" }), week)).toBeNull();
-  // endsDate == date is single-day (not a span).
-  expect(
-    spanGeometry(node({ id: "d", date: "2026-07-22", endsDate: "2026-07-22" }), week),
-  ).toBeNull();
-  expect(
-    spanGeometry(node({ id: "x", date: "2026-07-14", endsDate: "2026-07-16" }), week),
-  ).toBeNull();
-  expect(
-    spanGeometry(node({ id: "x", date: "2026-07-28", endsDate: "2026-07-30" }), week),
-  ).toBeNull();
-});
-
-// ── 008.2 sunday counterparts of the 007.2 span-geometry pins ─────────────
-//
-// The 007.2 pins above are expressed on the monday week (2026-07-20 …
-// 2026-07-26). The same rules must hold on the sunday week (2026-07-19 …
-// 2026-07-25): the geometry is measured in day coordinates over the visible
-// week, so the same span lands on different column indices — and the visible
-// window, the clips and the squared continuation ends must follow.
-
-const SUNDAY_WEEK = ["2026-07-19", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25"];
-
-test("spanGeometry on a sunday week: an untimed Wed–Fri span covers three day columns", () => {
-  const week = weekDates("2026-07-22", "sunday");
-  expect(week).toEqual(SUNDAY_WEEK);
-  // 2026-07-22 is a Wednesday — the THIRD column of the sunday week, not the
-  // second. The span covers Wed, Thu, Fri → [3, 6).
-  expect(
-    spanGeometry(
-      node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }),
-      week,
-    ),
-  ).toEqual({
-    startDay: 3,
-    endDay: 6,
-    continuesBefore: false,
-    continuesAfter: false,
-  });
-});
-
-test("spanGeometry on a sunday week: a timed span clips the first day from startsAt and the last to endsAt", () => {
-  const week = weekDates("2026-07-22", "sunday");
-  const geo = spanGeometry(
-    node({
-      id: "s",
-      date: "2026-07-22",
-      endsDate: "2026-07-24",
-      startsAt: "12:00",
-      endsAt: "18:00",
-    }),
-    week,
-  );
-  expect(geo).not.toBeNull();
-  expect(geo!.startDay).toBeCloseTo(3.5, 5); // 周三从正午起
-  expect(geo!.endDay).toBeCloseTo(5.75, 5); // 周五到 18:00
-  expect(geo!.continuesBefore).toBe(false);
-  expect(geo!.continuesAfter).toBe(false);
-});
-
-test("spanGeometry on a sunday week: spans partially outside the week clamp to the visible window", () => {
-  const week = weekDates("2026-07-22", "sunday");
-  // Starts the Saturday before the sunday week, ends Wednesday: visible
-  // Sun 00:00 → Wed 24:00.
-  const before = spanGeometry(
-    node({ id: "b", date: "2026-07-18", endsDate: "2026-07-22" }),
-    week,
-  );
-  expect(before).toEqual({
-    startDay: 0,
-    endDay: 4,
-    continuesBefore: true,
-    continuesAfter: false,
-  });
-  // A timed start clips nothing when the true first day is not visible.
-  const beforeTimed = spanGeometry(
-    node({
-      id: "b",
-      date: "2026-07-18",
-      endsDate: "2026-07-22",
-      startsAt: "12:00",
-      endsAt: "18:00",
-    }),
-    week,
-  );
-  expect(beforeTimed!.startDay).toBe(0);
-  expect(beforeTimed!.endDay).toBeCloseTo(3.75, 5); // 周三仍按 endsAt 截断
-
-  // Friday → next Monday: visible Fri 00:00 → Sat 24:00 (the sunday week's
-  // last day is Saturday).
-  const after = spanGeometry(
-    node({ id: "a", date: "2026-07-24", endsDate: "2026-07-27" }),
-    week,
-  );
-  expect(after).toEqual({
-    startDay: 5,
-    endDay: 7,
-    continuesBefore: false,
-    continuesAfter: true,
-  });
-
-  // Covering more than the whole week: the full track, both ends squared.
-  const whole = spanGeometry(
-    node({ id: "w", date: "2026-07-17", endsDate: "2026-07-26" }),
-    week,
-  );
-  expect(whole).toEqual({
-    startDay: 0,
-    endDay: 7,
-    continuesBefore: true,
-    continuesAfter: true,
-  });
-});
-
-test("spanGeometry on a sunday week: non-spans and non-intersecting spans return null", () => {
-  const week = weekDates("2026-07-22", "sunday");
-  expect(spanGeometry(node({ id: "d", date: "2026-07-22" }), week)).toBeNull();
-  // endsDate == date is single-day (not a span).
-  expect(
-    spanGeometry(node({ id: "d", date: "2026-07-22", endsDate: "2026-07-22" }), week),
-  ).toBeNull();
-  // Before the sunday week: the Saturday before is the last day of the
-  // previous week, so a span ending there does not intersect.
-  expect(
-    spanGeometry(node({ id: "x", date: "2026-07-15", endsDate: "2026-07-17" }), week),
-  ).toBeNull();
-  // After the sunday week: the next Sunday opens the next week.
-  expect(
-    spanGeometry(node({ id: "x", date: "2026-07-26", endsDate: "2026-07-28" }), week),
-  ).toBeNull();
-});
+// 011.1 REPLACED the `spanGeometry` pins (fractional DAY coordinates over
+// the week): the span's visible extent is now read off the wall-clock AXIS,
+// with the same clipping semantics. The replacements live at the bottom of
+// this file ("011.1 axis: a 23:30 → 00:30 span crosses exactly one day
+// boundary" / "… a span starting before the visible week clips to 0 and
+// keeps its continuation marker").
 
 test("diffIsoDays: whole-day difference between two ISO dates (UTC day math)", () => {
   expect(diffIsoDays("2026-07-22", "2026-07-22")).toBe(0);
@@ -385,22 +111,8 @@ test("diffIsoDays: whole-day difference between two ISO dates (UTC day math)", (
   expect(diffIsoDays("2026-07-31", "2026-08-02")).toBe(2);
 });
 
-test("rowLabel: a spanning item labels by its start (timed → HH:mm, date-level → M/D)", () => {
-  expect(
-    rowLabel(
-      node({
-        id: "s",
-        date: "2026-07-22",
-        endsDate: "2026-07-24",
-        startsAt: "09:30",
-        endsAt: "18:00",
-      }),
-    ),
-  ).toBe("09:30");
-  expect(rowLabel(node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" }))).toBe(
-    "7/22",
-  );
-});
+// 011.1 REPLACED the spanning `rowLabel` pin with the same replacement as
+// the other row-label pins above (the row label is the item's title).
 
 test("coversDate: 007.3 month/week repetition — a day inside the span is covered", () => {
   const span = node({ id: "s", date: "2026-07-22", endsDate: "2026-07-24" });
@@ -474,4 +186,148 @@ test("shiftedSpanEnd: single-day and undated items have no span end to shift", (
   expect(
     shiftedSpanEnd(node({ id: "e", date: "2026-07-22", endsDate: "2026-07-22" }), "2026-07-25"),
   ).toBe("2026-07-25");
+});
+
+// ── 011.1 the wall-clock axis ─────────────────────────────────────────────
+//
+// 011.1 replaces the timeline's three old coordinate systems — the percent of
+// ONE DAY CELL (`barFraction`), the fractional-day span coordinates
+// (`spanGeometry`) and the gutter-aware CSS offsets (`trackOffsetCss` /
+// `trackWidthCss`) — with ONE axis: the visible week as a continuous
+// wall-clock line whose seven days are equal, adjacent segments.
+//
+// The pins below serve 011's acceptance 1 ("a bar's width equals its
+// duration's share of the week — a 60-minute bar is 1/168 of the axis
+// width", whatever day it sits on) and acceptance 2 (the tier is the grid
+// AND the zoom, with a constant 8 CSS pixel grid step at every tier).
+
+test("011.1 axis: a 60-minute bar is exactly 1/168 of the week, on any day", () => {
+  const week = weekDates("2026-07-22"); // 2026-07-20 … 2026-07-26
+  const axis = timelineAxis(week, "30min");
+  // The domain: 00:00 on the week's first day → 24:00 on the seventh.
+  expect(axis.totalMinutes).toBe(10080);
+  expect(axis.week).toEqual(week);
+  // The same duration on three different days: the same share of the axis.
+  for (const date of [week[0]!, week[3]!, week[6]!]) {
+    const bar = axisBar(
+      node({ id: "t", kind: "time_block", date, startsAt: "10:00", endsAt: "11:00" }),
+      axis,
+    )!;
+    expect(bar).not.toBeNull();
+    expect(bar.widthPx / axis.widthPx).toBeCloseTo(1 / 168, 8);
+  }
+  // The bar's LEFT is the start instant on the axis — the day moves it, the
+  // duration never does.
+  const monday = axisBar(
+    node({ id: "t", kind: "time_block", date: week[0]!, startsAt: "10:00", endsAt: "11:00" }),
+    axis,
+  )!;
+  const thursday = axisBar(
+    node({ id: "t", kind: "time_block", date: week[3]!, startsAt: "10:00", endsAt: "11:00" }),
+    axis,
+  )!;
+  expect(thursday.leftPx - monday.leftPx).toBeCloseTo(3 * axis.dayWidthPx, 6);
+});
+
+test("011.1 axis: the tier ladder keeps the grid step at a constant 8 CSS pixels", () => {
+  const week = weekDates("2026-07-22");
+  // 1h → 8px per hour → the week is 1344px; 30min → 16px/hour → 2688px;
+  // 15min → 32px/hour → 5376px.
+  expect(timelineAxis(week, "1h").widthPx).toBe(1344);
+  expect(timelineAxis(week, "30min").widthPx).toBe(2688);
+  expect(timelineAxis(week, "15min").widthPx).toBe(5376);
+  // One day is a seventh of the week at every tier.
+  for (const tier of ["1h", "30min", "15min"] as const) {
+    const axis = timelineAxis(week, tier);
+    expect(axis.dayWidthPx).toBeCloseTo(axis.widthPx / 7, 6);
+  }
+});
+
+test("011.1 axis: a 23:30 → 00:30 span crosses exactly one day boundary", () => {
+  const week = weekDates("2026-07-22");
+  const axis = timelineAxis(week, "30min");
+  const span = node({
+    id: "s",
+    kind: "task",
+    date: week[2]!, // Wednesday
+    endsDate: week[3]!, // Thursday
+    startsAt: "23:30",
+    endsAt: "00:30",
+  });
+  const interval = axisInterval(span, axis)!;
+  expect(interval.startMinutes).toBe(2 * 1440 + 23 * 60 + 30);
+  expect(interval.endMinutes).toBe(3 * 1440 + 30);
+  // Exactly one day boundary lies between the two instants.
+  expect(Math.floor(interval.endMinutes / 1440)).toBe(
+    Math.floor(interval.startMinutes / 1440) + 1,
+  );
+  // And the bar is 60 minutes wide — the span does not jump a day.
+  const bar = axisBar(span, axis)!;
+  expect(bar.widthPx).toBeCloseTo(axis.pxPerMinute * 60, 6);
+  expect(bar.continuesBefore).toBe(false);
+  expect(bar.continuesAfter).toBe(false);
+});
+
+test("011.1 axis: a date-level item occupies exactly one day segment", () => {
+  const week = weekDates("2026-07-22");
+  const axis = timelineAxis(week, "30min");
+  for (const kind of ["milestone", "task"] as const) {
+    const bar = axisBar(node({ id: "d", kind, date: week[3]! }), axis)!;
+    expect(bar.leftPx).toBeCloseTo(3 * axis.dayWidthPx, 6);
+    expect(bar.widthPx).toBeCloseTo(axis.dayWidthPx, 6);
+  }
+  // A time_block without a full range is date-level too (the 007.2 rule).
+  const halfTimed = axisBar(
+    node({ id: "d", kind: "time_block", date: week[3]!, startsAt: "09:00" }),
+    axis,
+  )!;
+  expect(halfTimed.widthPx).toBeCloseTo(axis.dayWidthPx, 6);
+});
+
+test("011.1 axis: a span starting before the visible week clips to 0 and keeps its continuation marker", () => {
+  const week = weekDates("2026-07-22");
+  const axis = timelineAxis(week, "30min");
+  const bar = axisBar(
+    node({ id: "s", date: "2026-07-18", endsDate: week[2]! }),
+    axis,
+  )!;
+  expect(bar.leftPx).toBe(0);
+  expect(bar.continuesBefore).toBe(true);
+  expect(bar.continuesAfter).toBe(false);
+  // The visible part runs to the Wednesday segment's right edge.
+  expect(bar.widthPx).toBeCloseTo(3 * axis.dayWidthPx, 6);
+
+  // A span that also runs past the week's end is clipped on both sides.
+  const whole = axisBar(
+    node({ id: "w", date: "2026-07-18", endsDate: "2026-07-30" }),
+    axis,
+  )!;
+  expect(whole.leftPx).toBe(0);
+  expect(whole.widthPx).toBeCloseTo(axis.widthPx, 6);
+  expect(whole.continuesBefore).toBe(true);
+  expect(whole.continuesAfter).toBe(true);
+});
+
+test("011.1 axis: the same span lands on a different day segment on a sunday week", () => {
+  const week = weekDates("2026-07-22", "sunday"); // 2026-07-19 … 2026-07-25
+  const axis = timelineAxis(week, "30min");
+  // 2026-07-22 is a Wednesday — the FOURTH segment of the sunday week
+  // (Sun 07-19 … Sat 07-25), the same column the 007.2 spanGeometry pin
+  // pinned as startDay 3.
+  const bar = axisBar(node({ id: "s", date: "2026-07-22" }), axis)!;
+  expect(bar.leftPx).toBeCloseTo(3 * axis.dayWidthPx, 6);
+  expect(bar.widthPx).toBeCloseTo(axis.dayWidthPx, 6);
+});
+
+test("011.1 barTimeRange: a timed bar carries its HH:mm–HH:mm range; a date-level item is a full day", () => {
+  expect(
+    barTimeRange(node({ id: "t", kind: "time_block", startsAt: "09:30", endsAt: "10:00" })),
+  ).toBe("09:30–10:00");
+  expect(barTimeRange(node({ id: "d", kind: "task" }))).toBe("00:00–24:00");
+  // A span keeps its own range — the first day's start, the last day's end.
+  expect(
+    barTimeRange(
+      node({ id: "s", kind: "task", date: "2026-07-22", endsDate: "2026-07-24", startsAt: "12:00", endsAt: "18:00" }),
+    ),
+  ).toBe("12:00–18:00");
 });

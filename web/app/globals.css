@@ -1533,73 +1533,161 @@ button.month-day-number.month-day-over-capacity {
   display: none;
 }
 
-/* Timeline view (006.2): week Gantt — rows of dated items over Mon–Sun day
-   cells. Bars reuse the chip color language (.node-* / stage-chip vars). */
+/* Timeline view (006.2 + 011.1): a week Gantt over ONE continuous
+   wall-clock axis. The seven days are equal, adjacent segments of that axis
+   (no gutter between them), and the tier (1h / 30min / 15min) sets the scale.
+   Bars reuse the chip color language (.node-* / stage-chip vars). */
 .timeline-view {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  /* 011.1: the fixed row-label column (at least 120px — a zh-CN title must be
+     legible) and the two axis widths. The view sets the widths from the
+     tier. The axis has NO horizontal inset: the sticky column's right edge is
+     then exactly the axis's left edge, which is where the "opens on today"
+     position is measured from. */
+  --timeline-label-width: 120px;
+  --timeline-axis-width: 2688px;
+  --timeline-day-width: 384px;
 }
 
+/* 011.1: the header lives inside the scrollport (sticky at the top), so the
+   week dates scroll in lockstep with the rows. */
 .timeline-header-row {
-  display: grid;
-  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
   align-items: stretch;
+  width: max-content;
+  background: var(--surface);
 }
 
+/* 011.1: the body's ONE scroll container — the axis scrolls horizontally
+   (its scroll width is the whole week) and the rows scroll vertically. */
 .timeline-body {
   flex: 1;
-  overflow-y: auto;
+  overflow: auto;
   max-height: calc(100vh - 260px);
   display: flex;
   flex-direction: column;
+  /* The rows keep their content width, so the axis can scroll under the
+     sticky label column. */
+  align-items: flex-start;
   gap: 4px;
   background: var(--surface);
   border-radius: 8px;
-  padding: 4px;
+  padding: 4px 0;
 }
 
+/* 011.1: a row is the fixed label column + the axis track. */
 .timeline-row {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  gap: 4px;
+  display: flex;
   align-items: stretch;
+  width: max-content;
 }
 
-/* 007.2: 行轨道承载 7 个日格 + 跨天覆盖条(几何与原行网格逐像素一致)。 */
+/* 011.1: the axis. One continuous line — the seven day cells are its equal,
+   adjacent segments (no gutter). The cells are the grid's items (statically
+   positioned), so the track stays the bars' positioning context: a bar is
+   placed against the AXIS, never against its cell. */
 .timeline-track {
   position: relative;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  width: var(--timeline-axis-width);
+  height: 30px;
 }
 
+/* 011.1: the vertical axis carries the item's TITLE — no date and no time
+   (the 006.UAT R4 row-label patch is retired with its reason) — and the
+   column stays fixed while the axis scrolls. */
 .timeline-row-label {
-  font-size: 11px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 var(--timeline-label-width);
+  width: var(--timeline-label-width);
+  font-size: 12px;
+  color: var(--text);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-right: 4px;
+  justify-content: flex-start;
+  padding: 0 8px 0 4px;
+  background: var(--surface);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
+/* 011.1: a day cell is a segment of the axis. It is a grid item (static), so
+   it is not a containing block: the bar it hosts is placed against the axis.
+   The cells are equal and adjacent — the 4px gutter is gone. */
 .timeline-day-col {
-  position: relative;
   height: 30px;
   background: var(--day-bg);
-  border-radius: 6px;
+  border-radius: 0;
+}
+
+/* 011.1: the boundary between two days is DRAWN ON the axis — the 4px
+   gutter is gone, so the segments are exactly adjacent. */
+.timeline-day-col ~ .timeline-day-col {
+  border-left: 1px solid var(--border);
+}
+
+/* 011.1: the header's corner and day labels ride the same segments as the
+   rows (the rules are scoped to the timeline — the week agenda shares the
+   class names with its own 06:00–24:00 axis). */
+.timeline-header-row > .week-corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  flex: 0 0 var(--timeline-label-width);
+  width: var(--timeline-label-width);
+  background: var(--surface);
+}
+
+.timeline-header-row > .week-day-header {
+  flex: 0 0 var(--timeline-day-width);
+  width: var(--timeline-day-width);
+}
+
+/* 011.1: the tier control — the grid AND the zoom. */
+.timeline-tier-control {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.timeline-tier-button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.timeline-tier-button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .timeline-bar {
   position: absolute;
   top: 2px;
   bottom: 2px;
-  /* 006.UAT R4: 最短可读宽度(状态 glyph + 约 4 个汉字);内联 left 用
-     min(leftPct, 100% - min-width) 防溢出,floor 以上的长条仍保持比例。 */
-  --timeline-bar-min: 56px;
+  /* 011.1: the 006.UAT R4 56px readability floor is REVERSED — its reason
+     (fitting a status glyph plus ~4 Chinese characters inside the bar) moved
+     to the left column, so the floor drops to the status glyph's own width
+     and a bar's width is its duration. The inline left still clamps the bar
+     so it cannot overflow the track. */
+  --timeline-bar-min: 16px;
   min-width: var(--timeline-bar-min);
   min-height: 0;
   display: flex;
@@ -1667,6 +1755,9 @@ button.month-day-number.month-day-over-capacity {
 }
 
 .timeline-empty {
+  /* 011.1: the body keeps its rows at their content width, so the empty
+     state asks for the full width itself. */
+  min-width: 100%;
   padding: 24px;
   text-align: center;
   color: var(--text-muted);

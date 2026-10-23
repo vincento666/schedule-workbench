@@ -3,18 +3,21 @@
 ## Purpose
 
 The timeline view's current delivered behavior, consolidated across slices 006 (table, timeline &
-estimates), 007 (multi-day items & true Gantt) and 008.2 (the timeline honors the workspace's
-`weekStart`). This is the **current truth** store for the capability; slice specs under `specs/`
-remain the acceptance contracts and delivery evidence.
+estimates), 007 (multi-day items & true Gantt), 008.2 (the timeline honors the workspace's
+`weekStart`) and 011.1 (one continuous wall-clock axis over the visible week). This is the **current
+truth** store for the capability; slice specs under `specs/` remain the acceptance contracts and
+delivery evidence.
 
 Entry point: `web/app/components/timeline-view.tsx`, geometry in
 `web/app/lib/timeline-layout.ts`.
 ## Requirements
 ### Requirement: Week column layout
 
-The timeline SHALL render exactly seven day columns for the visible week, with one row per dated
-item whose span intersects that week. The columns SHALL start on the workspace's `weekStart` day, so
-the timeline agrees with the month grid and the week agenda about which day the week starts.
+The timeline SHALL render the visible week as ONE continuous wall-clock axis — 00:00 on the week's
+first day to 24:00 on the seventh — whose seven days are equal, adjacent segments, with one row per
+dated item whose span intersects that week. The axis SHALL start on the workspace's `weekStart`
+day, so the timeline agrees with the month grid and the week agenda about which day the week
+starts.
 
 #### Scenario: Columns follow the workspace week start
 - **WHEN** the timeline view is shown for any week
@@ -32,53 +35,41 @@ the timeline agrees with the month grid and the week agenda about which day the 
 - **WHEN** multiple items are dated
 - **THEN** rows are ordered by `plainDate`, then by `startsAt`
 
+#### Scenario: The seven days are equal, adjacent segments of one axis
+- **WHEN** the timeline renders the visible week
+- **THEN** the seven day segments have exactly the same width
+- **AND** no gutter separates two of them — the boundary between two days is drawn on the axis
+- **AND** the seven segments together are the whole axis
+
+#### Scenario: The axis scrolls horizontally
+- **WHEN** the axis is wider than the viewport
+- **THEN** it scrolls horizontally
+- **AND** the header's date labels scroll in lockstep with the rows
+- **AND** the view opens scrolled so the current day starts at the left edge of the axis viewport
+
 ### Requirement: Single-day bars
 
-A non-spanning item SHALL render one bar inside its own day cell, proportionally clipped by its
-times.
+A non-spanning item SHALL render ONE bar placed against the axis — not against a day cell — with
+its extent mapped linearly from its start and end instants.
 
-#### Scenario: Undated-time bar fills the day column
+#### Scenario: Undated-time bar fills its day segment
 - **WHEN** an item has no `startsAt`/`endsAt`
-- **THEN** its bar fills the width of its day column
+- **THEN** its bar fills exactly one day segment of the axis (00:00 → 24:00 of its date)
 
 #### Scenario: Timed bar is proportionally clipped
 - **WHEN** a `time_block` runs 09:00–10:30
-- **THEN** its bar starts at the 09:00 proportion of the cell and ends at the 10:30 proportion
+- **THEN** its bar starts at the 09:00 instant of the axis and ends at the 10:30 instant
+- **AND** its width is its duration's share of the whole week, whatever day it sits on
 
-#### Scenario: Readable width floor
-- **WHEN** a clipped bar would render narrower than 56 CSS pixels
-- **THEN** it is rendered at 56 pixels and its `left` is clamped so it cannot overflow the track
-  (carried from 006.UAT R4)
+#### Scenario: Readable width floor (16px)
+- **WHEN** a clipped bar would render narrower than 16 CSS pixels
+- **THEN** it is rendered at 16 pixels — the width the status glyph needs, its reason having moved
+  to the left column — and its `left` is clamped so it cannot overflow the track
+- **AND** a bar wider than the floor keeps exactly its duration's width
 
 #### Scenario: Time blocks offer no resize handles
 - **WHEN** the item is a `time_block`
 - **THEN** the bar exposes no edge-resize handle
-
-### Requirement: Spanning bars cross day columns
-
-An item whose `endsDate` is after its `plainDate` SHALL render as ONE continuous bar spanning
-its covered columns within the row track, instead of one bar per day cell.
-
-#### Scenario: Untimed span fills every covered column
-- **WHEN** a task spans 2026-10-15 to 2026-10-18 with no times
-- **THEN** one bar covers every covered column of the visible week continuously
-- **AND** with `weekStart: "monday"` that is the four columns 10-15 … 10-18
-- **AND** with `weekStart: "sunday"` the visible week is 10-11 … 10-17, so the bar covers
-  10-15 … 10-17 and continues past the week end
-
-#### Scenario: Timed span is clipped on its first and last day only
-- **WHEN** a task spans 2026-10-14 to 2026-10-16 with `startsAt` 14:00 and `endsAt` 10:00
-- **THEN** the bar begins at the 14:00 proportion of the 10-14 column, fills 10-15 fully, and
-  ends at the 10:00 proportion of the 10-16 column
-
-#### Scenario: Span beyond the visible week is clamped
-- **WHEN** an item starts before the visible week and ends inside it
-- **THEN** the bar begins at the track's left edge and carries the continuation-before marker
-
-#### Scenario: Continuation ends are squared
-- **WHEN** a bar continues past its true start or end
-- **THEN** rounded corners appear only at the bar's true start and end; continuation ends render
-  square
 
 ### Requirement: Span interaction
 
@@ -125,4 +116,75 @@ The timeline SHALL NOT offer drag-to-create and SHALL NOT render undated items.
 #### Scenario: Undated items are not shown
 - **WHEN** the inbox holds undated items
 - **THEN** the timeline shows no row for them
+
+### Requirement: Spanning bars cross day segments
+
+An item whose `endsDate` is after its `plainDate` SHALL render as ONE continuous bar from its start
+instant to its end instant on the axis, clipped to the visible week, instead of one bar per day
+cell.
+
+#### Scenario: Untimed span fills every covered day segment
+- **WHEN** a task spans 2026-10-15 to 2026-10-18 with no times
+- **THEN** one bar covers every covered day segment of the visible week continuously
+- **AND** with `weekStart: "monday"` that is the four segments 10-15 … 10-18
+- **AND** with `weekStart: "sunday"` the visible week is 10-11 … 10-17, so the bar covers
+  10-15 … 10-17 and continues past the week end
+
+#### Scenario: Timed span is clipped on its first and last day only
+- **WHEN** a task spans 2026-10-14 to 2026-10-16 with `startsAt` 14:00 and `endsAt` 10:00
+- **THEN** the bar begins at the 14:00 instant of the axis, fills 10-15 fully, and ends at the
+  10:00 instant of the axis
+
+#### Scenario: Span beyond the visible week is clamped
+- **WHEN** an item starts before the visible week and ends inside it
+- **THEN** the bar begins at the track's left edge and carries the continuation-before marker
+
+#### Scenario: Continuation ends are squared
+- **WHEN** a bar continues past its true start or end
+- **THEN** rounded corners appear only at the bar's true start and end; continuation ends render
+  square
+
+### Requirement: The tick tier is the grid and the zoom
+
+The timeline SHALL offer a tier switch between 1h, 30min and 15min, default 30min. The tier SHALL
+set both the snapping grid and the scale, with the grid step a constant 8 CSS pixels at every tier
+(the week is 1344px, 2688px and 5376px respectively). No time tick marks and no tick labels SHALL be
+rendered — the week dates are the axis's only markers. The tier SHALL be view-local: it is not
+written to `workspace.json`, is not part of the schema, and does not survive a reload.
+
+#### Scenario: The tier switches the scale
+- **WHEN** a user picks the 1h tier
+- **THEN** the axis is 1344 CSS pixels wide
+- **AND** the 30min tier's axis is twice that width and the 15min tier's four times that
+
+#### Scenario: The grid is not drawn
+- **WHEN** the timeline is shown
+- **THEN** no time tick mark and no tick label is rendered on the axis
+- **AND** the only markers on the axis are the week dates
+
+#### Scenario: The tier is view-local
+- **WHEN** a user picks a tier and then reloads the app
+- **THEN** the tier is back at its default
+- **AND** the workspace file and the schema carry no tier
+
+### Requirement: The vertical axis carries the item's title
+
+The row label SHALL show the item's title and NO date and NO time. The label column SHALL be at
+least 120 CSS pixels wide and SHALL stay fixed while the axis scrolls. The bar SHALL keep the item's
+title, and the item's time range SHALL be carried by the bar's accessible name and its tooltip.
+
+#### Scenario: The row label shows the title
+- **WHEN** a row is rendered
+- **THEN** its label is the item's title
+- **AND** the label carries neither a date nor a time
+
+#### Scenario: The label column stays fixed
+- **WHEN** the axis is scrolled horizontally
+- **THEN** the label column keeps its position
+- **AND** it is at least 120 CSS pixels wide
+
+#### Scenario: The bar carries its time range
+- **WHEN** a bar is rendered
+- **THEN** its accessible name carries the item's time range, its title, its kind and its status
+- **AND** its tooltip carries the same time range
 

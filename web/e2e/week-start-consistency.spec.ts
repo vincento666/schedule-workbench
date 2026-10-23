@@ -173,7 +173,7 @@ test("008.2 monday workspace: the timeline still starts on Monday (the default p
   await expect(headers.last()).toHaveText(headerLabel(monday[6]!));
 });
 
-test("008.2 sunday workspace: the 007.2 span geometry holds on the sunday week (3 cells, timed clip, visible window, 56px floor)", async ({
+test("008.2 sunday workspace: the 007.2 span geometry holds on the sunday week (3 cells, timed clip, visible window, 16px floor)", async ({
   page,
 }) => {
   skipIfNearLocalMidnight();
@@ -281,21 +281,20 @@ test("008.2 sunday workspace: the 007.2 span geometry holds on the sunday week (
   // Starts on the sixth column (Friday): five columns precede it.
   expect(await columnsBefore(page, "下周结束", afterBox.x)).toBe(5);
 
-  // (4) The 56px readability floor is unchanged on the sunday week: a 30-minute
-  //     block is floored to 56px, its proportional left (4/24) is preserved,
-  //     and it does not spill past its day cell.
+  // (4) 011.1: the 56px readability floor is REVERSED — it drops to what the
+  //     status glyph needs (16px), and the containment reference becomes the
+  //     track (the axis) instead of the day cell. The proportional left
+  //     (04:00) is unchanged.
   const morningCell = (await dayCell(page, "凌晨短块", sunday[3]!).boundingBox())!;
   const morningBar = (await bar(page, "凌晨短块").boundingBox())!;
-  expect(Math.abs(morningBar.width - 56)).toBeLessThanOrEqual(1); // exactly the floor
+  const trackBox = (await page.locator(".timeline-track").first().boundingBox())!;
+  expect(Math.abs(morningBar.width - 16)).toBeLessThanOrEqual(1); // exactly the floor
   expect((morningBar.x - morningCell.x) / morningCell.width).toBeCloseTo(4 / 24, 1);
-  expect(morningBar.x + morningBar.width).toBeLessThanOrEqual(
-    morningCell.x + morningCell.width + 1,
-  );
+  expect(morningBar.x + morningBar.width).toBeLessThanOrEqual(trackBox.x + trackBox.width + 1);
 
-  // The late block keeps its proportional left and stays inside the cell.
-  const lateCell = (await dayCell(page, "深夜短块", sunday[3]!).boundingBox())!;
+  // The late block keeps its proportional left and stays inside the track.
   const lateBar = (await bar(page, "深夜短块").boundingBox())!;
-  expect(lateBar.width).toBeGreaterThanOrEqual(55);
-  expect(lateBar.x).toBeGreaterThanOrEqual(lateCell.x - 1);
-  expect(lateBar.x + lateBar.width).toBeLessThanOrEqual(lateCell.x + lateCell.width + 1);
+  expect(lateBar.width).toBeGreaterThanOrEqual(15);
+  expect(lateBar.x).toBeGreaterThanOrEqual(trackBox.x - 1);
+  expect(lateBar.x + lateBar.width).toBeLessThanOrEqual(trackBox.x + trackBox.width + 1);
 });

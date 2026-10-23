@@ -283,6 +283,14 @@ export const strings = {
     nextWeek: "下周",
     today: "今天",
     empty: "本周没有已排期的事项",
+    // 011.1: the tick tiers. The tier is the snapping grid AND the zoom;
+    // the grid is deliberately not drawn, so these are the control's labels.
+    tierLabel: "时间刻度",
+    tierNames: {
+      "1h": "1小时",
+      "30min": "30分钟",
+      "15min": "15分钟",
+    },
   },
   stageColors: {
     blue: "蓝",
