@@ -43,7 +43,8 @@
   strict ARIA ownership the generic wrapper breaks the columnheaders' grid ancestry, while axe walks past
   a roleless parent and the repo's gate reads only serious/critical violations, so no gate sees it. The fix
   is `role="rowgroup"` on `.timeline-body` with the empty state moved out — it was added to 011.2's scope by
-  an orchestrator note AFTER the human's acceptance and has been surfaced to the human. (2) The
+  an orchestrator note AFTER the human's acceptance, and **the human confirmed the placement on 2026-10-23**
+  (questionnaire `ask_05c0669435175d4e93dc4087`: fold it INTO 011.2), so the repair is 011.2's work. (2) The
   strings-provenance residual: a component that hardcodes the very same literal as `strings.ts` is not
   distinguishable — a Candidate Inbox entry, not a criterion. (3) A tier switch re-anchors the scroll on
   today — recorded as the delivered behavior. (4) 011 carries NO tree-empty clause; the always-applicable

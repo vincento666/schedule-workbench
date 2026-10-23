@@ -152,15 +152,14 @@ next: **Execute unit 011.2 under the accepted contract** — the Builder prefigh
   is one grid step), the drag moves the START instant with the DURATION preserved, a date-level
   item keeps its day-granularity drag, a multi-day span shifts as a whole, a timed item exposes
   edge handles with a one-tick minimum duration, and the model`'s own bounds hold. **The one
-  thing the human still owes a word on:** the F-1 ARIA repair (`role="rowgroup"` on
-  `.timeline-body` and the empty state moved out) was added to 011.2`'s scope by an orchestrator
-  note AFTER the human accepted the contract, and the incremental Reviewer asked for it to be
-  surfaced before 011.2 starts — the Orchestrator has surfaced it; the default is to fold it in.
+  **The F-1 ARIA repair is 011.2's work — the human confirmed it on 2026-10-23** (questionnaire
+  `ask_05c0669435175d4e93dc4087`: fold it INTO 011.2): `role="rowgroup"` on `.timeline-body` and the
+  empty state moved out of it, with the Checker verifying the rowgroup/empty-state interaction and the
+  timeline's axe scan.
   **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
   on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
   proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in
   another line's untracked directory, which this line must not touch.
-
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
 the grid that actually rendered; derive dates from the surface under test, or freeze the clock in the

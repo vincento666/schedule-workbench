@@ -206,7 +206,10 @@ what the user *does* with it (and is the only unit that writes item data).
 > rowgroup/empty-state interaction and the timeline's axe scan. **Acceptance item 13's wording is
 > unchanged** — this repair makes the delivered structure match what item 13 already requires
 > ("the timeline keeps its region and grid roles and its seven day columnheaders"), it does not
-> add a criterion.
+> add a criterion. **The human confirmed this on 2026-10-23** (questionnaire
+> `ask_05c0669435175d4e93dc4087`, answer: fold it INTO 011.2) — the repair ships inside 011.2,
+> not as a separate unit and not as a code-free record. The human's decision is the contract's
+> authority for this addition; the Orchestrator only writes it down.
 
 - **The gap.** The timeline can move a bar between days, but it cannot move a bar *within a day*:
   the drop target is resolved by hit-testing `.timeline-day-col` and returns a **date**
