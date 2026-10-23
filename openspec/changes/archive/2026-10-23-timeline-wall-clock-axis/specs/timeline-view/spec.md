@@ -39,7 +39,9 @@ starts.
 - **WHEN** the axis is wider than the viewport
 - **THEN** it scrolls horizontally
 - **AND** the header's date labels scroll in lockstep with the rows
-- **AND** the view opens scrolled so the current day starts at the left edge of the axis viewport
+- **AND** the view opens scrolled so the current day starts at the RIGHT EDGE of the fixed label
+  column — that column covers the axis's own left edge, so the current day is the first segment
+  the user can see
 
 ### Requirement: Single-day bars
 
@@ -60,6 +62,12 @@ its extent mapped linearly from its start and end instants.
 - **THEN** it is rendered at 16 pixels — the width the status glyph needs, its reason having moved
   to the left column — and its `left` is clamped so it cannot overflow the track
 - **AND** a bar wider than the floor keeps exactly its duration's width
+- **AND** the floor is TWO grid steps at every tier, so a bar below it is stretched rather than
+  exact: at the default 30min tier a 30-minute bar is 8 CSS pixels wide and renders at 16 (the
+  width of 60 minutes), and at the 1h tier even a 60-minute bar renders at 16 (1/84 of the axis,
+  not 1/168)
+- **AND** a bar at or above the floor is exact — a 60-minute bar is exactly 1/168 of the axis at
+  the default 30min tier and at the 15min tier
 
 #### Scenario: Time blocks offer no resize handles
 - **WHEN** the item is a `time_block`

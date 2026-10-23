@@ -190,6 +190,24 @@ function tierControl(page: Page) {
 const isMovePut = (r: import("@playwright/test").Response) =>
   r.url().includes("/api/items/") && r.request().method() === "PUT";
 
+/**
+ * Every key named "tier" anywhere in a JSON value — the workspace file's
+ * shape, read through /api/state. The tier is view-local, so no persisted
+ * record may carry one (acceptance 8).
+ */
+function tierKeys(value: unknown, path = ""): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry, index) => tierKeys(entry, `${path}[${index}]`));
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, entry]) => [
+      ...(/tier/i.test(key) ? [`${path}.${key}`] : []),
+      ...tierKeys(entry, `${path}.${key}`),
+    ]);
+  }
+  return [];
+}
+
 /** The canonical record of the item titled `title` (007.2 span assertions). */
 async function stateItem(
   page: Page,
@@ -347,6 +365,11 @@ test("011.1 timeline: no time tick marks and no tick labels are rendered", async
   // 011.1: the human's decision — the ticks are a DRAG grid, not a drawn
   // ruler. The axis's only visible markers are the week dates, so no HH:mm
   // text may appear anywhere in the timeline (acceptance 2).
+  //
+  // The "no tick MARKS" half is a STRUCTURAL assertion: the axis renders
+  // nothing but the seven day segments and the bars on them. The old
+  // `[data-testid='timeline-tick']` selector proved nothing — no
+  // implementation ever used that testid, so a drawn ruler passed the suite.
   await seedFixtures(page);
   const today = todayLocal();
   await apiCreateNode(page, {
@@ -359,10 +382,66 @@ test("011.1 timeline: no time tick marks and no tick labels are rendered", async
   await page.goto("/prototype");
   const region = await openTimeline(page);
 
-  await expect(region.locator("[data-testid='timeline-tick']")).toHaveCount(0);
+  // No tick TEXT.
   expect(await region.innerText()).not.toMatch(/\d{1,2}:\d{2}/);
   // The week dates ARE the axis's markers.
   await expect(region.getByRole("columnheader")).toHaveCount(7);
+
+  // No tick MARKS: every element the axis renders is a day segment, a bar,
+  // or part of a bar. Anything else with a rendered size IS a drawn mark.
+  const drawn = await track(page).evaluate((el) => {
+    const offenders: string[] = [];
+    for (const node of Array.from(el.querySelectorAll("*"))) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) continue; // not rendered
+      if (node.classList.contains("timeline-day-col")) continue; // a day segment
+      if (node.closest(".timeline-bar") !== null) continue; // the bar, or its own content
+      offenders.push(`${node.tagName.toLowerCase()}.${String(node.className)}`);
+    }
+    return offenders;
+  });
+  expect(drawn).toEqual([]);
+
+  // The header's markers are the week dates alone — nothing is drawn on them
+  // either.
+  const headerDrawn = await page.locator(".timeline-header-row").evaluate((el) => {
+    const offenders: string[] = [];
+    for (const node of Array.from(el.querySelectorAll("*"))) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) continue;
+      if (node.classList.contains("week-corner")) continue;
+      if (node.classList.contains("week-day-header")) continue;
+      if (node.closest(".week-day-header") !== null) continue;
+      offenders.push(`${node.tagName.toLowerCase()}.${String(node.className)}`);
+    }
+    return offenders;
+  });
+  expect(headerDrawn).toEqual([]);
+
+  // A ruler painted with a CSS gradient or image is a tick mark too — so no
+  // segment may paint one.
+  const painted = await track(page).evaluate((el) =>
+    Array.from(el.querySelectorAll(".timeline-day-col")).map(
+      (cell) => getComputedStyle(cell).backgroundImage,
+    ),
+  );
+  expect(painted.every((image) => image === "none")).toBe(true);
+
+  // A mark drawn as a pseudo-element is not in the DOM either — so no
+  // segment (and not the track) may generate one.
+  const pseudo = await track(page).evaluate((el) => {
+    const offenders: string[] = [];
+    const hosts = [el, ...Array.from(el.querySelectorAll(".timeline-day-col"))];
+    for (const host of hosts) {
+      for (const which of ["::before", "::after"]) {
+        const style = getComputedStyle(host, which);
+        if (style.content === "none" || style.content === "normal") continue;
+        offenders.push(`${which} on .${String((host as HTMLElement).className)}`);
+      }
+    }
+    return offenders;
+  });
+  expect(pseudo).toEqual([]);
 });
 
 test("011.1 timeline: the tier control switches the scale (1h is half of 30min)", async ({
@@ -391,6 +470,64 @@ test("011.1 timeline: the tier control switches the scale (1h is half of 30min)"
   expect(quarterWidth).toBeCloseTo(defaultWidth * 2, 0);
 });
 
+test("011.1 timeline: the tier is view-local — it does not survive a reload and is not persisted", async ({
+  page,
+}) => {
+  // 011.1 acceptance 8: the tier is VIEW-LOCAL — it is not written to
+  // workspace.json, not in the schema, and it does not survive a reload.
+  // This pin exists because the behavior had none: persisting the tier in
+  // localStorage passed the whole suite, so nothing would have noticed.
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "刻度局部目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const control = tierControl(page);
+  // The DEFAULT tier's identity, pinned explicitly: the 30min tier is 16px
+  // per hour, so the visible week is 2688 CSS pixels wide.
+  const defaultWidth = (await track(page).boundingBox())!.width;
+  expect(defaultWidth).toBeCloseTo(2688, 0);
+  await expect(control.getByRole("button", { name: "30分钟" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  // Pick a tier other than the default (the 1h tier: the week is 1344px).
+  await control.getByRole("button", { name: "1小时" }).click();
+  await expect(control.getByRole("button", { name: "1小时" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect((await track(page).boundingBox())!.width).toBeCloseTo(1344, 0);
+
+  // Reload: the tier is back at its default — the control says so AND the
+  // axis is back at the default tier's width.
+  await page.reload();
+  await expect(page.getByRole("region", { name: "时间线视图" })).toBeVisible();
+  await expect(tierControl(page).getByRole("button", { name: "30分钟" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect((await track(page).boundingBox())!.width).toBeCloseTo(defaultWidth, 0);
+
+  // The persisted workspace carries no tier — no key named "tier" anywhere in
+  // the state the workspace file holds.
+  const state = (await (await page.request.get("/api/state")).json()) as unknown;
+  expect(tierKeys(state)).toEqual([]);
+
+  // And the browser persisted none either.
+  const storedTierKeys = await page.evaluate(() => {
+    const keys: string[] = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key) keys.push(key);
+    }
+    return keys.filter((key) => /tier/i.test(key));
+  });
+  expect(storedTierKeys).toEqual([]);
+});
+
 test("011.1 timeline: the axis scrolls horizontally and the label column stays fixed", async ({
   page,
 }) => {
@@ -416,6 +553,60 @@ test("011.1 timeline: the axis scrolls horizontally and the label column stays f
   });
   const after = (await label.boundingBox())!;
   expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+});
+
+test("011.1 timeline: the header's date labels scroll in lockstep with the rows", async ({
+  page,
+}) => {
+  // 011.1: the week dates are the axis's only markers, so they must stay over
+  // the day segments they label while the axis scrolls (acceptance 3).
+  // This pin exists because the behavior had none: moving the header row out
+  // of the scrollport passed the whole suite, so nothing would have noticed.
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, { title: "同步目标", kind: "task", plainDate: today });
+  await page.goto("/prototype");
+  const region = await openTimeline(page);
+
+  // The columnheader that labels today's day segment, and that segment.
+  const todayD = new Date(`${today}T00:00:00`);
+  const todayLabel = `${
+    ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][todayD.getDay()]
+  } ${todayD.getMonth() + 1}/${todayD.getDate()}`;
+  const header = region.getByRole("columnheader", { name: todayLabel, exact: true });
+  const cell = dayCell(page, "同步目标", today);
+
+  const headerBefore = (await header.boundingBox())!;
+  const cellBefore = (await cell.boundingBox())!;
+
+  // Scroll the axis and measure the LOCKSTEP: the header and the segment it
+  // labels move together and keep the same relative offset. The scroll target
+  // is chosen so it always differs from the current position — the view opens
+  // scrolled on the current day, so the offset is already non-zero on most
+  // days of the week.
+  const body = page.locator(".timeline-body");
+  const scroll = await body.evaluate((el) => {
+    const max = el.scrollWidth - el.clientWidth;
+    const before = el.scrollLeft;
+    el.scrollLeft = before > 0 ? 0 : max;
+    return { before, after: el.scrollLeft, max };
+  });
+  expect(scroll.max).toBeGreaterThan(0);
+  expect(scroll.after).not.toBe(scroll.before);
+
+  const headerAfter = (await header.boundingBox())!;
+  const cellAfter = (await cell.boundingBox())!;
+  const headerDelta = headerAfter.x - headerBefore.x;
+  const cellDelta = cellAfter.x - cellBefore.x;
+  // The header moved with the rows — the same distance, the same direction.
+  expect(Math.abs(headerDelta - cellDelta)).toBeLessThanOrEqual(1);
+  // …so their relative offset is unchanged.
+  expect(
+    Math.abs((headerAfter.x - cellAfter.x) - (headerBefore.x - cellBefore.x)),
+  ).toBeLessThanOrEqual(1);
+
+  // And the label sits over the segment it names.
+  expect(Math.abs(headerBefore.x - cellBefore.x)).toBeLessThanOrEqual(1);
 });
 
 test("011.1 timeline: the view opens on the current day", async ({ page }) => {
