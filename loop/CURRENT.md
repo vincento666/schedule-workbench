@@ -70,7 +70,7 @@ budget_policy: Slice 9 (011) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: d62e514
+base: f4e7bf6
 merge_target: main
 frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous wall-clock axis over
   the visible week, equal adjacent day segments, the tier as an undrawn snapping grid plus zoom with
