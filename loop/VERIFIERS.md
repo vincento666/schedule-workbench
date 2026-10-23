@@ -156,7 +156,9 @@ candidate: root vitest **32 files / 206 tests**, the three typechecks exit 0, th
 passed** (the focused timeline spec 27), `build:gate` exit 0, `openspec validate --specs` 4 passed, 0 stray
 artifacts in the source/test paths, `web/next-env.d.ts` and `web/tsconfig.json` unchanged with the distDir
 still importing `./.next/dev/types/routes.d.ts`, the 002 baseline PNGs byte-identical, 3210 = PID 53795
-untouched and 3211 free. **011.2 has NOT started** — the UNIT is closed, the SLICE is not. Evidence:
+untouched and 3211 free. **011.2 is BUILT and has passed THREE independent Checker rounds; the Reviewer's trust
+audit returned PASS WITH FINDINGS (risk medium) and the Goal Gate has not yet been taken** — the UNIT 011.1 is
+closed, the SLICE is not. Evidence:
 `specs/011-gantt-time-axis/tasks.md` — the "011.1 …" row, the "011.1 Reviewer trust audit" row, the "011.1
 Compound Gate" row, the "011.1 closure incremental Reviewer" row and the "011.1 Goal Gate" row.
 

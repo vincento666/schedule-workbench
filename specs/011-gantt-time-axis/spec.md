@@ -586,7 +586,12 @@ ruled:
 was recorded), at `632acd8` (the snap ruling above) and at this unit's head — the block has not
 been touched since that annotation. This ruling **reads two clauses together** (the specific span
 clause governs spans); it adds no criterion, removes none and weakens none, and **011.2's code does
-not change**.
+not change**. **One precision, so the ruling is not read as stronger than it is** (the Reviewer's
+trust audit, 2026-10-23): item 5's *literal* text — a timed bar's start instant follows the pointer,
+snapped to the tier — is **qualified in its application** to a timed multi-day bar, because the two
+clauses conflicted there and the human chose item 7 over item 5 for that case. The criterion itself
+is untouched: item 5 still governs the single-day timed bar exactly as written, and item 7 still
+protects every multi-day span's length in days and its time of day.
 
 **What it changes.** Only the truth layer. `openspec/specs/timeline-view/spec.md`'s scenario "A
 timed item's drag follows the pointer on the wall clock" carried no span carve-out, so it
