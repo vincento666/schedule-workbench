@@ -9,7 +9,7 @@ contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
 current_unit: 011.2
-state: UNIT_011_2_CHECKER_ROUND_2
+state: UNIT_011_2_REPAIR_ROUND_2
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -28,7 +28,7 @@ state: UNIT_011_2_CHECKER_ROUND_2
 # `review_fingerprint` stay ABSENT until a unit has a verdict and a reviewed
 # surface — the guard blocks a write while a stale fingerprint is present, so
 # they must be cleared at every unit transition.
-status: closed-loop
+status: repairing
 verifier: loop/VERIFIERS.md
 verifier_anchor: 011-gantt-time-axis
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -47,12 +47,15 @@ success_predicate: (1) The timeline's horizontal axis is ONE continuous wall-clo
   tooltip carry its time range. (5) Dragging a timed bar moves its start instant to follow the
   pointer, snapped to the tier, with the duration preserved, persisted and undoable; the target is
   resolved by pointer hit-testing against the axis, never from a stale overlay; a date-level item's
-  drag stays day-granular. (6) A timed item — including a `time_block` — exposes edge handles; an
+  drag stays day-granular; and a timed item that SPANS MULTIPLE DAYS is the carve-out - it shifts as a
+  whole by WHOLE DAYS, preserving its length in days AND its time of day (the human's ruling of
+  2026-10-23, questionnaire ask_8308b58da10214a31fdaeace). (6) A timed item — including a `time_block` — exposes edge handles; an
   edge drag moves that edge along the wall clock, snapped to the tier, with a one-tick minimum
   duration and the model's bounds respected; a date-level item keeps its day-granularity resize.
   (7) A multi-day span renders as ONE bar from its start instant to its end instant, clipped to the
   visible week, with squared continuation ends, and dragging it shifts both endpoints by the same
-  wall-clock delta. (8) The tier is view-local: not in `workspace.json`, not in the schema, not
+  wall-clock delta - for a timed multi-day span that delta is a whole-day delta, so its time of day is
+  preserved too, and its exact times stay editable through the tier-granular edge handles. (8) The tier is view-local: not in `workspace.json`, not in the schema, not
   surviving a reload. (9) No schema change, no `schemaVersion` bump, no new dependency, no new
   view, no change to the item model, the wall-clock predicates, the week-start rule, the matrix, the
   month grid, the table view or the week agenda. (10) The captured default view is unchanged and the
@@ -156,28 +159,26 @@ goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 
   Orchestrator's ruling is written into the contract's "Post-acceptance ruling — the multi-day span
   carve-out (2026-10-23)" section; the Objective Acceptance items 1-14 are byte-identical
   (`2e9716f74f2d2810beab49f757b0aa4c`) and **011.2's product code does not change**.
-next: **Independent Checker, SECOND round, over the repaired surface.** The repair round landed as
-  `f6a4c53` — the truth layer's span carve-out, produced through 011.2's OWN archived change
-  proposal (move it back, revert the truth file to `4faad38` FIRST, correct the delta, validate,
-  re-archive, re-paste the `## Purpose`), plus the ledger's dispositions of F-1...F-5 — and the
-  Orchestrator's contract note rides alongside it. The Checker must re-derive, for itself: (1) that
-  the truth layer no longer contradicts itself and that the carve-out states exactly the human's
-  ruled semantics (a timed item spanning MULTIPLE DAYS shifts as a whole BY WHOLE DAYS; acceptance
-  item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; the span's exact
-  times stay editable through the tier-granular edge handles); (2) that the archive route left
-  exactly ONE archived proposal for 011.2, that `openspec validate --specs` passes and
-  `openspec list` is empty; (3) that `git diff acf74e4 HEAD -- openspec/specs/timeline-view/spec.md`
-  shows ONLY the carve-out, with the `## Purpose` and the paired "Whole-bar drag preserves span
-  length" scenario byte-identical; (4) that the Objective Acceptance items 1-14 are still
-  byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`); (5) that the repair round changed NO
-  product code; (6) that the ledger's new row and the F-5 pin-map update are accurate against the
-  ACTUAL pins and the ACTUAL truth-layer scenarios — the Builder flagged that the round-1 briefing
-  MIS-DESCRIBED the 007.2 resize pins (they keep their "011.1: day-granular resize, unchanged"
-  comment, because they exercise an untimed span and a date-level item, which keep the day-granular
-  branch), so the ledger records the truth and names the old claim wrong; (7) the full gate set,
-  independently; and (8) that F-2 and F-3 are recorded as DISCLOSED LEGACY and routed to
-  `loop/TODO.md` rather than silently dropped. Then the Reviewer trust audit over the whole unit
-  (`3ca9191` -> the closure), the Compound Gate and the Goal Gate.
+next: **Repair round 2 for unit 011.2** — the Checker's SECOND round returned **SATISFIED_CANDIDATE with
+  0 Major and 5 Minor** (the unit gate is green). The Orchestrator has already disposed of F-4 (the
+  `success_predicate` items 5 and 7 now carry the ruled reading) and F-2's convention conflict (the
+  house rule is settled: a cited command in a ledger cell should be PIPE-FREE where an equivalent
+  exists — `md5 -q <(sed -n '…' file)` hashes byte-identically — and where a literal pipe is
+  unavoidable, escape it AND give the raw form in prose). **The Builder's round-2 scope is two writes,
+  still no product code change:** (1) the truth layer's two DATE-LEVEL resize scenarios
+  ("Edge resize edits the corresponding date", "Shrinking to one day clears the span end") must be
+  SCOPED to a date-level item — as they stand they contradict 011.2's own scenario "A timed span's
+  edge resize is tick-granular" for a timed span (the Checker's F-3; the Orchestrator judged this a
+  real truth-layer defect introduced by 011.2's delta, not merely worth recording) — done through
+  the SAME archive route (move the proposal back, revert the truth file to `4faad38` FIRST, correct
+  the DELTA, validate, re-archive, re-paste the `## Purpose`), so the unit still keeps exactly ONE
+  archived proposal; (2) the ledger's row for F-1...F-5 — F-1 DISCLOSED and routed to `loop/TODO.md`
+  (011.1's closed rows keep their two diff fingerprints; removing them would reopen a closed unit),
+  F-2 CLOSED by the pipe-free command form, F-3 CLOSED by the truth-layer scoping, F-5 DISCLOSED and
+  routed to `loop/TODO.md` (the first tier click after a drag is swallowed; pre-existing, already
+  documented at `web/e2e/timeline-view.spec.ts:933`). Then the Checker's THIRD round (a targeted
+  re-verification of the repaired surface), the Reviewer trust audit over the whole unit
+  (`3ca9191` -> the closure), the Compound Gate, the incremental Reviewer and the Goal Gate.
   **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by
   whole days (its length in days and its time of day are unchanged, 007.2's behavior); acceptance
   item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's
