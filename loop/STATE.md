@@ -48,14 +48,20 @@
   byte-identical; **3210 = PID 53795 untouched**; 3211 free before and after every run; the four role
   context packs render (~76910 B against the 96000 B budget). **No product code changed after `acf74e4`** —
   the two repair rounds touched the truth layer and the ledger only.
-- **Remaining problems, risks and gates.** (1) **The Product Re-entry Review is open** — the next bounded
-  action. (2) **Direction 2 (team-project-workbench)** is the human's ordered next line (2026-10-22) and
+- **Remaining problems, risks and gates.** (1) **The Product Re-entry Review is DELIVERED** —
+  `.omx/drafts/2026-10-23-slice-011-product-reentry.md`, committed `ad5007d`; the next bounded action is the
+  HUMAN'S SELECTION among its three candidates (the 010 review's hygiene A+B; 011's own leftovers;
+  Direction 2). (2) **Direction 2 (team-project-workbench)** is the human's ordered next line (2026-10-22) and
   needs its own product-intent conversation and its own Contract Gate; its PRD proposal is still an
-  unaccepted draft in another line's untracked directory, which this line must not touch. (3) **Deferred
+  unaccepted draft in another line's untracked directory, which this line must not touch, and TWO of its
+  points are the human's call — whether this line adopts that draft or writes its own, and who owns that
+  file's slice-numbering correction (the PRD's `011-014` collides with slice 9's `specs/011-gantt-time-axis`,
+  so the materialization has to be `012-015`). (3) **Deferred
   backlog** (`loop/TODO.md`): the waived grab affordance, an empty-timeline axe scan (the human ruled it
   deferred on 2026-10-23), a standing e2e pin for a timed multi-day span's edge resize, the truth layer's
   wording for a date-level item that has only one edge handle, the tier click swallowed after a drag, the
-  fingerprint rows, and the Active Lessons prune rule (22505 B against the 24000 B cap).
+  fingerprint rows, the PRD's numbering and ownership, and the Active Lessons prune rule (22505 B against the
+  24000 B cap).
 - **Harness facts on record.** The context pack's total budget is 96000 B and the Active Lessons cap 24000 B
   (the section is at 22505 B — the next lesson is close to the truncation edge, and the cut drops the NEWEST
   lessons first). The `split_scope` manifest defect, the gate-log overwrite, the fingerprint's untracked-file
@@ -69,9 +75,10 @@
   is RE-RUNNABLE from the committed tree — 011.2 ran it twice more.
 - **Evidence location:** `specs/011-gantt-time-axis/tasks.md` — the 011.1 rows, the 011.2 rows, the
   incremental-review row and the Goal Gate row.
-- **Next bounded action:** the **Product Re-entry Review** for slice 9's close (read the accepted roadmap,
-  the delivery evidence, the known risks and the unresolved opportunities; recommend a candidate or state
-  `no recommendation`), then **Direction 2's product-intent conversation** with the human and its own
-  Contract Gate. No product write until a new contract is accepted.
+- **Next bounded action:** the **human's selection among the re-entry review's three candidates** (delivered
+  and committed at `ad5007d`), then **Direction 2's product-intent conversation** — the PRD's acceptance, the
+  `012-015` slice numbering and that file's ownership, and the ordering of the hygiene debt against
+  Direction 2's first slice — and then Direction 2's own Contract Gate. No product write until a new
+  contract is accepted.
 
 Replace this checkpoint rather than appending a progress log.

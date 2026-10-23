@@ -73,7 +73,7 @@ budget_policy: Slice 9 (011) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: c51fa8a
+base: ad5007d
 merge_target: main
 frozen_scope: **SLICE 9 (011) IS CLOSED AND ITS SCOPE IS SPENT** (per the ACCEPTED 011 contract, 2026-10-23, as revised) — 011.1 is CLOSED and its scope is
   spent (read/geometry: one continuous wall-clock axis over
@@ -126,17 +126,20 @@ goal_gate: **SLICE 9 (011 Gantt Time Axis) SATISFIED AND CLOSED (2026-10-23) —
   is `specs/011-gantt-time-axis/spec.md` (`status: accepted`, `accepted_on: 2026-10-23`) and is now CLOSED
   with its verdict; its ledger is `specs/011-gantt-time-axis/tasks.md`; the 011 section of
   `loop/VERIFIERS.md` is ACTIVE for the closed slice.
-next: **The Product Re-entry Review for slice 9's close, then Direction 2.** Slice 9 (011) is CLOSED at
+next: **The Product Re-entry Review for slice 9's close is DELIVERED (`.omx/drafts/2026-10-23-slice-011-product-reentry.md`, committed `ad5007d`); the next bounded action is the HUMAN'S SELECTION among its three candidates, then Direction 2's product-intent conversation.** Slice 9 (011) is CLOSED at
   its Goal Gate (see `goal_gate`), and **no product write is authorized** — the product write surface is
-  CLOSED (`status: draft`) until a new contract is accepted. The next bounded action is the **Product
-  Re-entry Review**: read the accepted roadmap/PRD, the delivery evidence (`specs/011-gantt-time-axis/tasks.md`),
-  the known risks and the unresolved opportunities, and either recommend a candidate or state
-  `no recommendation`. **The human's ordering is already on record (2026-10-22): Direction 2
+  CLOSED (`status: draft`) until a new contract is accepted. The review recommends **Direction 2
+  (team-project-workbench)** as the next line, with the recorded hygiene debt (the 010 review's candidates
+  A and B, and 011's own leftovers) taken FIRST as a small unit and NOT mixed into Direction 2's first slice
+  — one contract must not carry two success predicates — and it recommends AGAINST treating the PRD's own
+  slice numbering (`011-014`) as still valid: `specs/011-gantt-time-axis` is slice 9's, so the materialization
+  has to be `012-015`. **The human's ordering is already on record (2026-10-22): Direction 2
   (team-project-workbench) comes after 011.** It needs its own product-intent conversation and its own
   Contract Gate — it is NOT a continuation of 011's contract and it does not inherit 011's scope. Its PRD
   proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in another
-  line's untracked directory, which this line must not touch; the Product Re-entry Review and the human's
-  product-intent conversation decide whether this line adopts that draft or writes its own. **Also on the
+  line's untracked directory, which this line must not touch; the human's product-intent conversation decides
+  whether this line adopts that draft or writes its own, and who owns that file's numbering correction.
+  **Also on the
   backlog for the next slice, from the closures just made:** the narrowest bar's grab affordance (the 2px
   strip the human WAIVED as a consequence of acceptance item 6), an empty-timeline axe scan, a standing e2e
   pin for a timed multi-day span's edge resize, the truth layer's wording for a date-level item that has only

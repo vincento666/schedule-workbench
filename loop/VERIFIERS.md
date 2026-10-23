@@ -190,12 +190,13 @@ DERIVED context, not a verification gate, so no gate was weakened; the underlyin
 i.e. the next lesson would have been SILENTLY TRUNCATED (the same failure as 2026-10-21). The cap is now
 24000 B and the section renders in full (measured 15946 B, no truncation marker).
 
-**The pointer commit that follows this closure** advances `loop/CURRENT.md`'s `base` to the closure commit and
-starts unit 011.2. It **CLEARS** `checker` / `reviewer` / `review_fingerprint` — the documented unit
-transition (010 → 011 did the same): those fields describe the CURRENT unit's reviewed surface, 011.2 has no
+**The pointer commit that followed this closure** advanced `loop/CURRENT.md`'s `base` to the closure commit and
+started unit 011.2. It **CLEARED** `checker` / `reviewer` / `review_fingerprint` — the documented unit
+transition (010 → 011 did the same): those fields describe the CURRENT unit's reviewed surface, 011.2 had no
 verdict yet, and the write guard refuses product writes while a stale fingerprint is present. **011.1's two
 review verdicts and both diff fingerprints are recorded in this section and in the ledger**, not in the
-pointer.
+pointer. (011.2 is closed too — see the closure paragraph above — and the pointer's `base` has since advanced
+past the slice's two closure commits to the Product Re-entry Review's commit.)
 
 ## 009-view-consistency-completion (closed)
 
