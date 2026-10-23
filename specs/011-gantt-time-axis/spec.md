@@ -328,6 +328,13 @@ than an omission:
    (its reason — fitting a status glyph plus ~4 Chinese characters inside the bar — moved to the
    left column), so a bar's width is its duration, with only the status glyph's own width as a
    floor, and its left edge still clamped so it cannot overflow the track.
+   **Measured bound (annotation, 2026-10-23, from the independent Checker — this records the floor
+   clause above, it does NOT narrow this criterion).** The 16px floor is two grid steps at every tier,
+   so a bar BELOW the floor is stretched: at the default 30min tier a 30-minute bar is 8px and
+   renders at 16px (= 60 minutes of width); at the 1h tier even a 60-minute bar renders at 16px
+   (= 1/84 of the axis). A bar at or above the floor is exact — a 60-minute bar is exactly 1/168 at
+   the default and at the 15min tier. The truth layer's "Readable width floor (16px)" scenario now
+   carries the same bound.
 2. **A tiered grid, deliberately not drawn.** The tier is switchable between 1h / 30min / 15min with
    **30min as the default**; it sets the drag/resize snap step AND the scale, and the grid step is
    a constant 8 CSS pixels at every tier (so the 1h tier's week is 1344px, the 30min tier's 2688px
