@@ -118,15 +118,19 @@ goal_gate: **CONTINUE — 011's contract was ACCEPTED by the human on 2026-10-23
   (interaction — the wall-clock drag, the grid-granular edge resize, the handles on timed blocks).
   **On completion of each unit:** Builder -> Checker -> Reviewer, with the ledger carrying the
   evidence; the Builder may not approve its own completion.
-next: **Execute unit 011.1 under the accepted contract** — the Builder prefights and invokes the
-  `tdd` skill, produces an observable RED (the axis geometry function does not exist; the rendered
-  axis still has gutters, a 56px floor and a mixed row label), implements the GREEN (one continuous
-  wall-clock axis over the visible week, one geometry function, every bar positioned against the
-  axis, the row label carrying the item's title, the tier control with its scale ladder, the
-  horizontal scroll, the view opening on today), and collects the evidence; then the independent
-  Checker proves the acceptance and the Reviewer audits the diff and the claim. **011.2 follows**
-  (the wall-clock drag with the duration preserved, the grid-granular edge resize, the handles on
-  timed blocks). **Direction 2 (team-project-workbench) comes AFTER 011**, per the human's ordering
+next: **Close unit 011.1** — the unit is BUILT (`af13a4f`), REPAIRED (`7461fe6`), and the
+independent Checker's second round returned **ALL GREEN** (F-1…F-7 all CLOSED, each re-derived
+by the Checker itself). The Orchestrator then disposed of that round's four Minor findings
+(N-1…N-4) and pinned the three acceptance claims the Checker found unpinned, touching no product
+source: the timeline spec is 27 passed and the web typecheck exits 0. **The next step is the
+Reviewer's trust audit** — whether the diff, the evidence and the claim are trustworthy — over
+`base..HEAD`; then the **Compound Gate**, then the **Goal Gate**, then the closure record, and an
+**incremental Reviewer** if the Compound Gate writes a learning artifact. **011.2 follows** (the
+wall-clock drag snapped to the selected tier with the duration preserved, the tier-granular edge
+resize, the handles on timed blocks) under the human's post-acceptance ruling that the snap step
+follows the currently selected tier (1h → whole hours, 30min → half hours, 15min → quarter hours),
+recorded in the contract's "Post-acceptance ruling" section. **Direction 2 (team-project-workbench)
+comes AFTER 011**, per the human's ordering
   on 2026-10-22: it needs its own product-intent conversation and its own Contract Gate, and its PRD
   proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in
   another line's untracked directory, which this line must not touch.

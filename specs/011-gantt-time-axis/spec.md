@@ -205,10 +205,10 @@ what the user *does* with it (and is the only unit that writes item data).
   - **挂钟拖拽 (the human's decision).** Dragging a **timed** item moves its start instant to
     follow the pointer: the pointer's horizontal displacement is converted to wall-clock minutes
     and the item's start moves with it, **the duration is preserved** (the end moves by the same
-    amount). The new start snaps to the current tier's **grid step** (30min by default) — the
-    house's own snapping rule (`web/app/components/week-agenda.tsx:22-24`, and
-    `web/app/lib/time-track.ts:21-23`). The grid is not drawn; it is the step the pointer's
-    position is quantized to.
+    amount). The new start snaps to the current tier's **grid step** — that is, to the **tier's
+    own interval**: at the 1h tier to a whole hour, at the 30min tier to a half hour, at the
+    15min tier to a quarter hour (the human's post-acceptance ruling, see "Post-acceptance
+    ruling" below). The grid is not drawn; it is the step the pointer's position is quantized to.
   - **The drop target becomes an instant.** The pointer hit-test resolves a *date and a minute*
     against the axis — never dnd-kit's stale `over`. The existing rule stays and is extended:
     "the target is resolved by hit-testing the pointer against the axis, never from a stale
@@ -486,7 +486,8 @@ its date layer, because the time layer is now a grid rather than a ruler; and th
 ## Contract Gate decisions
 
 The Contract Gate was opened on 2026-10-22. **All four of its decisions are the human's and
-settled**; the contract carries them as written:
+settled**; the contract carries them as written. (A fifth question was asked **after** the
+acceptance — 011.2's snap step — and is recorded in "Post-acceptance ruling" below.)
 
 1. **The vertical axis carries the item's title.** The row label shows the item's title — not a
    date and not a time — and the label column is at least 120 CSS pixels wide and stays fixed while
@@ -503,3 +504,37 @@ settled**; the contract carries them as written:
    the tier is the snapping grid for dragging and resizing, and it also sets the scale, with a
    constant 8 CSS pixel grid step (1h → the week is 1344px, 30min → 2688px, 15min → 5376px). The
    week dates stay visible on the axis as the only markers.
+
+## Post-acceptance ruling — the snap step follows the selected tier (2026-10-23)
+
+The contract was accepted on 2026-10-23, and **after** the acceptance the human ruled on
+011.2's one open question: **what a dragged or resized edge snaps to** (questionnaire
+`ask_f8c6e1d1fdd83f7cbf15f97a`, option **a**). The answer is the human's and is recorded here
+as the contract carries it:
+
+> **The snap step follows the currently selected tier.** At the 1h tier a dragged block lands
+> on a whole hour; at the 30min tier on a half hour; at the 15min tier on a quarter hour.
+
+**Nothing is narrowed by this ruling.** The Objective Acceptance items 1–14 are byte-identical
+to the accepted text — this section annotates 011.2's scope, it does not change a criterion.
+011.1 is untouched by it (011.1 ships the read side).
+
+**What it resolves.** 011.2's scope said "the new start snaps to the current tier's **grid
+step**", which could be read as the constant 8 CSS **pixel** step — a measure in pixels — rather
+than a **time interval**. The two readings coincide by construction: the tier sets both the
+scale and the snap, the grid step is a constant 8 CSS pixels at every tier, and the tier's
+interval is exactly that many pixels at that tier's scale (1h → 8px per hour → an hour is 8px;
+30min → 16px per hour → a half hour is 8px; 15min → 32px per hour → a quarter hour is 8px). So
+"snap to the tier's interval" and "snap to the 8px grid step" are one rule; the ruling names it
+in time terms, which is the form a user reads.
+
+**The consequence it carries.** The finest start time reachable by dragging is the current
+tier's interval: at the 1h tier that is the top of the hour, so a 15-minute start is not
+reachable there — reaching it means switching to the 15min tier, which also zooms the axis in
+(a 5376px week instead of a 1344px one). The tier control is therefore the **precision** control,
+which is what 011's tick design intends.
+
+**What it is not.** The week agenda's own fixed 30-minute snap (with Alt for 15 minutes,
+`web/app/components/week-agenda.tsx:22-24`, `web/app/lib/time-track.ts:21-23`,
+`web/app/prototype/workspace.tsx:977`) stays the agenda's rule and is **not** the timeline's:
+011's timeline snaps to the selected tier, so the two views deliberately differ.

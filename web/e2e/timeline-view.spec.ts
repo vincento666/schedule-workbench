@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dragTo, seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
+// 011.1 acceptance 14: the tier labels come from the shared copy module, and
+// this pin is where that PROVENANCE is asserted (the zh-CN values were already
+// pinned by name; where they come from was not).
+import { strings } from "../app/lib/strings";
+
 // 006.2 timeline view (week Gantt). Like week-agenda.spec.ts, all dates are
 // computed from the real "today" (the harness pins TZ, not the clock) so the
 // specs never depend on fixed seed dates.
@@ -379,6 +384,17 @@ test("011.1 timeline: no time tick marks and no tick labels are rendered", async
     startsAt: "09:00",
     endsAt: "10:00",
   });
+  // A SECOND row, so "every row's track" is not "the first row's track" —
+  // the Checker's N-1 report proved a tick drawn only on the later rows
+  // escaped a first-row-only check, and a one-row timeline would make the
+  // strengthened assertion vacuous.
+  await apiCreateNode(page, {
+    title: "无刻度块二",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "14:00",
+    endsAt: "15:00",
+  });
   await page.goto("/prototype");
   const region = await openTimeline(page);
 
@@ -387,20 +403,56 @@ test("011.1 timeline: no time tick marks and no tick labels are rendered", async
   // The week dates ARE the axis's markers.
   await expect(region.getByRole("columnheader")).toHaveCount(7);
 
+  // 011.1 a11y (acceptance 13): all SEVEN day columnheaders keep their
+  // accessible names ("周X M/D"). The Checker's report found that only
+  // TODAY's name was pinned, so a prefix change on the other six would have
+  // passed. Each name's date part is matched against the day segment it
+  // labels — the surface under test, not a re-implementation of it.
+  const headerNames = (await region.getByRole("columnheader").allTextContents()).map((name) =>
+    name.trim(),
+  );
+  for (const name of headerNames) {
+    expect(name).toMatch(/^周[一二三四五六日] \d{1,2}\/\d{1,2}$/);
+  }
+  const segmentDates = await page
+    .locator(".timeline-row")
+    .first()
+    .locator(".timeline-day-col")
+    .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.date ?? ""));
+  expect(segmentDates).toHaveLength(7);
+  headerNames.forEach((name, index) => {
+    const [nameMonth, nameDay] = name.split(" ").pop()!.split("/").map(Number);
+    const [, cellMonth, cellDay] = segmentDates[index]!.split("-").map(Number);
+    expect(nameMonth).toBe(cellMonth);
+    expect(nameDay).toBe(cellDay);
+  });
+
+  // 011.1 a11y (acceptance 13): the timeline keeps its GRID role. Every
+  // getByRole("grid") in the suite was the matrix grid, so the timeline's
+  // own grid was unpinned; scoped to the region, it is exactly one.
+  await expect(region.getByRole("grid")).toHaveCount(1);
+
   // No tick MARKS: every element the axis renders is a day segment, a bar,
   // or part of a bar. Anything else with a rendered size IS a drawn mark.
-  const drawn = await track(page).evaluate((el) => {
+  //
+  // EVERY row's track is enumerated — not only the first one (the Checker's
+  // N-1: a tick drawn on every row except the first slipped through).
+  const tracks = page.locator(".timeline-track");
+  expect(await tracks.count()).toBeGreaterThan(1);
+  const drawn = await tracks.evaluateAll((els) => {
     const offenders: string[] = [];
-    for (const node of Array.from(el.querySelectorAll("*"))) {
-      const rect = node.getBoundingClientRect();
-      if (rect.width <= 0 && rect.height <= 0) continue; // not rendered
-      if (node.classList.contains("timeline-day-col")) continue; // a day segment
-      if (node.closest(".timeline-bar") !== null) continue; // the bar, or its own content
-      offenders.push(`${node.tagName.toLowerCase()}.${String(node.className)}`);
+    for (const el of els) {
+      for (const node of Array.from(el.querySelectorAll("*"))) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width <= 0 && rect.height <= 0) continue; // not rendered
+        if (node.classList.contains("timeline-day-col")) continue; // a day segment
+        if (node.closest(".timeline-bar") !== null) continue; // the bar, or its own content
+        offenders.push(`${node.tagName.toLowerCase()}.${String(node.className)}`);
+      }
     }
     return offenders;
   });
-  expect(drawn).toEqual([]);
+  expect(drawn.flat()).toEqual([]);
 
   // The header's markers are the week dates alone — nothing is drawn on them
   // either.
@@ -458,6 +510,19 @@ test("011.1 timeline: the tier control switches the scale (1h is half of 30min)"
   const defaultWidth = (await track(page).boundingBox())!.width;
   const control = tierControl(page);
   await expect(control).toBeVisible();
+
+  // 011.1 localization (acceptance 14): the tier names and the control's
+  // label come from `web/app/lib/strings.ts` (zh-CN). The VALUES were pinned
+  // by name; their PROVENANCE was not — a hardcoded literal in the component
+  // would have passed every other pin in this suite.
+  await expect(
+    page.getByRole("group", { name: strings.timelineView.tierLabel }),
+  ).toBeVisible();
+  for (const tier of ["1h", "30min", "15min"] as const) {
+    await expect(
+      control.getByRole("button", { name: strings.timelineView.tierNames[tier] }),
+    ).toBeVisible();
+  }
 
   // Keyboard-operable: focus the tier button and activate it with Enter.
   await control.getByRole("button", { name: "1小时" }).focus();
@@ -622,8 +687,10 @@ test("011.1 timeline: the view opens on the current day", async ({ page }) => {
   const labelBox = (await label.boundingBox())!;
   // The label column is at least 120 CSS pixels wide (acceptance 4).
   expect(labelBox.width).toBeGreaterThanOrEqual(120);
-  // The current day's segment starts at the left edge of the axis viewport —
-  // right after the fixed label column.
+  // The current day's segment starts at the RIGHT EDGE of the fixed label
+  // column — that column covers the axis's own left edge, so the axis
+  // viewport's left edge is NOT where the day starts (the truth layer's
+  // "opens on the current day" wording was corrected for exactly this).
   const todayCell = (await dayCell(page, "今天目标", today).boundingBox())!;
   expect(todayCell.x).toBeCloseTo(labelBox.x + labelBox.width, 0);
 });
