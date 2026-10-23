@@ -73,7 +73,7 @@ budget_policy: Slice 9 (011) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 3ca9191
+base: c51fa8a
 merge_target: main
 frozen_scope: **SLICE 9 (011) IS CLOSED AND ITS SCOPE IS SPENT** (per the ACCEPTED 011 contract, 2026-10-23, as revised) — 011.1 is CLOSED and its scope is
   spent (read/geometry: one continuous wall-clock axis over
