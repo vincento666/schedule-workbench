@@ -70,17 +70,22 @@ budget_policy: Slice 9 (011) only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: f4e7bf6
+base: 3ca9191
 merge_target: main
-frozen_scope: per the DRAFT 011 contract; 011.1 (read/geometry: one continuous wall-clock axis over
+frozen_scope: per the ACCEPTED 011 contract (2026-10-23, as revised) — 011.1 is CLOSED and its scope is
+  spent (read/geometry: one continuous wall-clock axis over
   the visible week, equal adjacent day segments, the tier as an undrawn snapping grid plus zoom with
   a constant 8px grid step, the
-  horizontal scroll, the title row label, the bar's time range in its accessible name) and 011.2
-  (interaction: wall-clock drag with the duration preserved, tick-granular edge resize, handles on
-  timed blocks including `time_block`, undo + persistence) plus their pins; no schema change and no
+  horizontal scroll, the title row label, the bar's time range in its accessible name); 011.2 is the
+  OPEN unit (interaction: wall-clock drag with the duration preserved, the snap step following the
+  CURRENTLY SELECTED TIER per the human's post-acceptance ruling, tier-granular edge resize, handles on
+  timed blocks including `time_block`, undo + persistence, AND the deferred F-1 ARIA repair —
+  `role="rowgroup"` on `.timeline-body` with the empty state moved out — carried by an orchestrator note
+  in the contract and surfaced to the human) plus their pins; no schema change and no
   `schemaVersion` bump; no new dependency; no new view; no change to the item model, the wall-clock
   predicates, the week-start rule, the matrix, the month grid, the table view or the week agenda; no
-  change to the row set, the row order, the week navigation or the empty state; the tick tier is
+  change to the row set, the row order, the week navigation or the empty state (the F-1 repair moves
+  the empty state's DOM position, it does not change the empty state itself); the tick tier is
   view-local and is NOT persisted; no re-capture of the 002 baseline PNGs (the capture asserts the
   matrix grid and never opens the timeline); no drawn time ticks or tick labels; no virtualization of
   the axis; no fit-to-viewport mode; no day-scoped axis level; no cross-midnight `time_block`; no
