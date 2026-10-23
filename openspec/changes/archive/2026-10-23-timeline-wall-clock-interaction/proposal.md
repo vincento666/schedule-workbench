@@ -30,6 +30,14 @@ hour, at the 15min tier on a quarter hour.
 - **A date-level item keeps its day-granularity drag** — it gains no time of day — and a multi-day
   span still **shifts as a whole**: both endpoints move by the same wall-clock delta, so its length
   in days AND its time of day are preserved.
+- **The multi-day span's carve-out is stated in the truth layer.** The scenario "A timed item's
+  drag follows the pointer on the wall clock" carried no span carve-out, so it contradicted the
+  same file's "Whole-bar drag preserves span length". The human ruled on 2026-10-23 (questionnaire
+  `ask_8308b58da10214a31fdaeace`): **a timed item that spans multiple days shifts as a whole, by
+  whole days** — its `plainDate` and `endsDate` move by the same number of days, so its length in
+  days AND its time of day are unchanged — and **its exact times stay editable through the
+  tier-granular edge handles**. The delivered code already behaves that way: the wall-clock drag
+  path declines any item carrying an `endsDate`, so the span falls back to the whole-span shift.
 - **Edge resize becomes tick-granular for timed items, and `time_block`s GAIN handles.** A dragged
   edge moves along the wall clock, snapped to the tier, with a **minimum duration of one tier
   interval** and the model's own bounds respected: a same-day timed block stays inside its own day

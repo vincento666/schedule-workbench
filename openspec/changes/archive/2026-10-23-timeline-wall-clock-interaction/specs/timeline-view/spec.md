@@ -115,6 +115,11 @@ persisted and undoable.
 - **THEN** its start instant moves to follow the pointer, snapped to the currently selected tier
 - **AND** its duration is preserved — the end instant moves by the same delta
 - **AND** the change is persisted and undoable
+- **AND** that is a SINGLE-DAY item's drag: a timed item that spans MULTIPLE DAYS is the
+  carve-out — it shifts as a whole, by whole days, so its `plainDate` and `endsDate` move by the
+  same number of days and its length in days AND its time of day are both unchanged, exactly as
+  "Whole-bar drag preserves span length" states
+- **AND** such a timed span's exact times stay editable through the tier-granular edge handles
 
 #### Scenario: A date-level item keeps its day-granularity drag
 - **WHEN** a user drags an item that carries no time range

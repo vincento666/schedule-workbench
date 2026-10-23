@@ -51,3 +51,8 @@
 - [x] 5.2 Validate the change (`openspec validate timeline-wall-clock-interaction`), revert the
       truth file to its pre-change state, archive it and re-apply the `## Purpose` preamble by hand
 - [x] 5.3 `openspec validate --specs` passes with the updated capability truth
+- [x] 5.4 The multi-day span carve-out (the human's ruling of 2026-10-23,
+      `ask_8308b58da10214a31fdaeace`): the timed-drag scenario states that a timed item spanning
+      MULTIPLE DAYS shifts as a whole by whole days — its `plainDate` and `endsDate` move by the
+      same number of days, so its length in days AND its time of day are unchanged — and that its
+      exact times stay editable through the tier-granular edge handles
