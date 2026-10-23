@@ -4,10 +4,13 @@
 
 - **Objective/contract:** Slice 9 (**011 Gantt Time Axis**) under
   `specs/011-gantt-time-axis/spec.md` — **ACCEPTED by the human on 2026-10-23, as revised.** State:
-  **UNIT 011.1 SATISFIED AND CLOSED; unit 011.2 is in its REPAIR round** (the Builder delivered
-  `acf74e4`, the independent Checker's first round returned SATISFIED_CANDIDATE with one Major and
-  four Minors, and the human ruled on the Major on 2026-10-23). The product write surface is open
-  (`loop/CURRENT.md` `status: repairing`) and the 011 section of `loop/VERIFIERS.md` is ACTIVE.
+  **UNIT 011.1 SATISFIED AND CLOSED; unit 011.2 has passed THREE independent Checker rounds and is
+  waiting for the Reviewer's trust audit** (the Builder delivered `acf74e4`; the Checker's first round
+  returned SATISFIED_CANDIDATE with one Major and four Minors; the human ruled on the Major on
+  2026-10-23; two repair rounds followed; the Checker's second round returned SATISFIED_CANDIDATE with
+  0 Major and 5 Minor, and its third round returned SATISFIED_CANDIDATE with 0 Major and 4 Minor). The
+  product write surface is open (`loop/CURRENT.md` `status: closed-loop`) and the 011 section of
+  `loop/VERIFIERS.md` is ACTIVE.
 - **What 011 is for.** The timeline (Gantt) view had two time axes that did not agree: the row axis
   carried a time (`rowLabel` → `HH:mm` / `M/D`) and the column axis was seven separate cells with
   4px gutters, so a bar's width was not its duration. 011 gives the view **one continuous
@@ -52,19 +55,36 @@
   hours, 30min → half hours, 15min → quarter hours), which coincides with the constant 8px grid step
   by construction; and the 011.1 F-1 ARIA repair rides inside 011.2 (questionnaire
   `ask_05c0669435175d4e93dc4087`).
-- **Remaining problems, risks and gates.** (1) **The repair round is open:** the truth layer's span
-  carve-out (through 011.2's own archived proposal) and the ledger's dispositions of F-1…F-5. (2)
-  **F-2 (disclosed legacy, deferred):** the 16px floor bar's free grab area is 2 CSS px and dnd-kit
-  activates only on a move strictly greater than 8px — the bar is still draggable, so it is a
-  fiddliness finding, not a gate failure; routed to `loop/TODO.md`. (3) **F-3 (disclosed legacy,
-  deferred by the human):** the empty timeline's serious axe violation, pre-existing from 011.1;
-  routed to `loop/TODO.md`. (4) **F-4 is closed by evidence, not by assertion:** the acceptance
-  block's md5 IS reproducible with
-  `sed -n '/^## Objective Acceptance/,/^## RED\/TDD Plan/p' specs/011-gantt-time-axis/spec.md | md5 -q`
-  = `2e9716f74f2d2810beab49f757b0aa4c` (the Checker's ~35 variants all stopped before the trailing
-  heading); the block is byte-identical from `ddaf555` through `acf74e4`. (5) 011 carries NO
-  tree-empty clause; the always-applicable write-isolation forms are the gate, and another line's
-  untracked `docs/` stays untouched.
+- **Remaining problems, risks and gates.** (1) **The Reviewer's trust audit is the open gate** — it must
+  audit the whole unit (`3ca9191` → the closure surface) and then the Compound Gate's learning writes
+  get an incremental Reviewer before anything is committed. (2) **F-2 (disclosed legacy, deferred):**
+  the 16px floor bar's free grab area is 2 CSS px and dnd-kit activates only on a move strictly greater
+  than 8px — the bar is still draggable, so this is a fiddliness finding, not a gate failure; routed to
+  `loop/TODO.md`. (3) **F-3 (disclosed legacy, deferred by the human):** the empty timeline's serious axe
+  violation, pre-existing from 011.1; routed to `loop/TODO.md`. (4) **The acceptance block's md5 is
+  reproducible** with the pipe-free form
+  `md5 -q <(sed -n '/^## Objective Acceptance/,/^## RED\/TDD Plan/p' specs/011-gantt-time-axis/spec.md)`
+  = `2e9716f74f2d2810beab49f757b0aa4c`, byte-identical from `ddaf555` through the head of this unit (the
+  Checker's round-1 "~35 variants all missed it" was a variant miss — they stopped before the trailing
+  heading). (5) **The truth layer's two DATE-LEVEL resize scenarios are now scoped** (repair round 2),
+  so they no longer contradict 011.2's own "A timed span's edge resize is tick-granular"; the unit keeps
+  exactly ONE archived proposal. (6) **The Checker's round-3 Minors that remain OPEN (both are citation
+  corrections the Orchestrator made after the verdict, so the Reviewer must re-verify them):** the
+  ledger's round-1 row claimed its proof against a range that the second repair round changed (the claim
+  is now labelled with its own tree `f6a4c53`), and a cited `git diff HEAD -- …` form that printed empty
+  once committed (now the range form `git diff 1598205..HEAD -- …`). (7) 011 carries NO tree-empty clause;
+  the always-applicable write-isolation forms are the gate, and another line's untracked `docs/` stays
+  untouched.
+- **The verdict chain so far.** Builder `acf74e4` → Checker round 1 **SATISFIED_CANDIDATE** (1 Major +
+  4 Minor) → the human's ruling on the Major (`ask_8308b58da10214a31fdaeace`) → repair round 1 `f6a4c53`
+  (the truth layer's span carve-out + the ledger's round-1 dispositions) → the Orchestrator's ruling note
+  `e8b94d4` → Checker round 2 **SATISFIED_CANDIDATE (0 Major + 5 Minor)**, which independently MEASURED
+  the ruled behavior on the real UI (a timed multi-day span shifts by whole days with its times
+  untouched; its edge handles exist and move the edge along the wall clock, snapped to the tier) →
+  the Orchestrator's dispositions `1598205` → repair round 2 `f100638` (the truth layer's date-level
+  scoping + the ledger's pipe-free command) → the pointer fix and the pointer advance `839688b` → Checker
+  round 3 **SATISFIED_CANDIDATE (0 Major + 4 Minor)** → the Orchestrator's post-verdict citation
+  corrections → **the Reviewer's trust audit is next**. Evidence: `specs/011-gantt-time-axis/tasks.md`.
 - **Harness facts on record.** The context pack's total budget was raised 64000 → 96000 B and the
   Active Lessons cap 16000 → 24000 B (all four role packs measured 63895–63901 B against the old
   default, and with the old default ALL FOUR fail to render). The `split_scope` manifest defect, the
@@ -82,10 +102,12 @@
   must be re-pasted by hand afterwards.
 - **Evidence location:** `specs/011-gantt-time-axis/tasks.md` (the 011.1 rows, the 011.2 row, and the
   rows for the Checker's verdicts, the Reviewer trust audit, the Compound Gate and the Goal Gate).
-- **Next bounded action:** **finish 011.2's repair round** — the Builder writes the truth layer's
-  span carve-out through 011.2's own archived change proposal (move it back, revert the truth file
-  to `4faad38` first, correct the delta, validate, re-archive, re-paste `## Purpose`) and the
-  ledger's dispositions of F-1…F-5; **no product code change**. Then the independent Checker's SECOND
-  round over the repaired surface, the Reviewer trust audit, the Compound Gate and the Goal Gate.
+- **Next bounded action:** **the Reviewer's trust audit over unit 011.2** — it audits the diff, the
+  evidence and the claim for the whole unit (`3ca9191` → the closure surface), with the Checker's three
+  rounds as its input; it must re-verify the Orchestrator's two post-verdict citation corrections
+  itself. Then the Compound Gate (scan every role's output for reusable signal → Active Lessons /
+  Candidate Inbox / `loop/TODO.md`), the incremental Reviewer over the learning writes, and the Goal
+  Gate — whose inputs are the candidate, the Checker's evidence, the Reviewer's trust review and the
+  limits (`max_attempts: 3` per failing behavior; two Checker repair rounds used for 011.2).
 
 Replace this checkpoint rather than appending a progress log.

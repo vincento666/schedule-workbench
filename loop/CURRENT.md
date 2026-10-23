@@ -9,7 +9,7 @@ contract_anchor: Accepted Scope
 parent_contract: specs/010-week-start-reachability/spec.md
 parent_contract_anchor: Accepted Scope
 current_unit: 011.2
-state: UNIT_011_2_CHECKER_ROUND_3
+state: UNIT_011_2_REVIEWER
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -159,27 +159,19 @@ goal_gate: **UNIT 011.1 SATISFIED (2026-10-23) — the slice CONTINUE with unit 
   Orchestrator's ruling is written into the contract's "Post-acceptance ruling — the multi-day span
   carve-out (2026-10-23)" section; the Objective Acceptance items 1-14 are byte-identical
   (`2e9716f74f2d2810beab49f757b0aa4c`) and **011.2's product code does not change**.
-next: **Independent Checker, THIRD round — a targeted re-verification of the repaired surface.** The
-  second repair round landed as `f100638`: the truth layer's two DATE-LEVEL resize scenarios are now
-  scoped (so they no longer contradict 011.2's own "A timed span's edge resize is tick-granular"),
-  the ledger's round-1 row carries the pipe-free md5 command, and the new row records all five
-  dispositions. The Orchestrator's own dispositions rode in `1598205` (the `success_predicate` items
-  5 and 7 now carry the ruled reading; the house's ledger-pipe convention settled) and a stale
-  `web/e2e/timeline-view.spec.ts:933` pointer in `loop/TODO.md` was corrected to `:927-928`. The
-  Checker must prove, for itself: (1) the truth layer's scoping diff is EXACTLY the two scenarios
-  (`git diff 1598205 HEAD -- openspec/specs/timeline-view/spec.md`), that the `## Purpose` is
-  byte-identical, that the archived delta's "Span interaction" requirement is byte-identical to the
-  truth file's, that 011.2 still has exactly ONE archived proposal, that `openspec validate --specs`
-  passes 4 and `openspec list` is empty; (2) the scoped wording is TRUE of the delivered behavior
-  (a date-level item's edge resize is day-granular; a timed item's is tick-granular; a timed span
-  never shrinks to one day) and that it no longer contradicts any sibling scenario; (3) the
-  acceptance items 1-14 are still byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`); (4) the
-  ledger's pipe-free command is RUNNABLE and hashes byte-identically to the pipe form, that every
-  table row is 5 fields / 4 pipes with no literal pipe inside a cell, that the five dispositions are
-  recorded accurately, and that no fingerprint was added; (5) the product code is still untouched
-  since `acf74e4`; and (6) the full gate set, independently, with 3210 = PID 53795 untouched and
-  3211 free before and after. Then the Reviewer trust audit over the whole unit (`3ca9191` -> the
-  closure), the Compound Gate, the incremental Reviewer and the Goal Gate.
+next: **Reviewer trust audit for unit 011.2** — over the whole unit, `3ca9191` -> the closure surface
+  (the code, the truth layer, the ledger and the contract's ruling note). The Checker's three rounds
+  are its input: round 1 SATISFIED_CANDIDATE (1 Major + 4 Minor) -> the human's ruling -> repair
+  round 1 `f6a4c53` + the ruling note `e8b94d4` -> round 2 SATISFIED_CANDIDATE (0 Major + 5 Minor,
+  which independently MEASURED the ruled behavior on the real UI) -> the Orchestrator's dispositions
+  `1598205` -> repair round 2 `f100638` (the truth layer's date-level scoping + the pipe-free md5
+  command) -> `839688b` -> round 3 SATISFIED_CANDIDATE (0 Major + 4 Minor). **The Reviewer must
+  re-verify the Orchestrator's two post-verdict citation corrections itself** (the ledger's round-1
+  row's proof is now labelled with its own tree `f6a4c53` because the second repair round changed the
+  range it cited, and the cited `git diff HEAD -- ...` form that printed empty once committed is now
+  the range form `git diff 1598205..HEAD -- ...`). Then the Compound Gate (scan every role's output for
+  reusable signal -> Active Lessons / Candidate Inbox / `loop/TODO.md`), the incremental Reviewer over
+  the learning writes, and the Goal Gate.
   **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by
   whole days (its length in days and its time of day are unchanged, 007.2's behavior); acceptance
   item 5 governs a SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's
