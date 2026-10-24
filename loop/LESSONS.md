@@ -455,3 +455,144 @@ assertion cannot deliver.
 Promotion candidate: none
 Status: inbox
 ```
+
+```text
+Date: 2026-10-24
+Context: VH.1 — the truth-layer pins of the rollover dialog's outside click, and the verification-hygiene
+contract's repair rounds.
+Observation: a pin that claims "nothing changed" must be able to SEE a change, and there are two ways it
+silently cannot. (1) The compared field set must cover every field a write touches — the item model
+carries `version` and `updatedAt`, which EVERY write bumps, so a write touching only `estimatedMinutes`
+left the compared set identical and the pin reported GREEN on a demonstrably written item. (2) A bounded
+probe window does not make a negative proposition true — with a window of three reads 150 ms apart, a
+write that settles 400 ms later was invisible: three reads at t=0/159/320 ms all saw the old value, and
+1.5 s later the same item had changed. The working shape is TWO INDEPENDENT SIGNALS inside the window: an
+exhaustive field-set comparison (plus a coverage guard that turns the pin red if the model grows a field
+the comparison does not carry), and a mutating-request log armed before the interaction — the request log
+is what catches a REFUSED write, which leaves no state trace at all.
+Evidence: the incremental Reviewer over VH.1's post-repair surface reproduced both false greens
+(a delayed write and a field-only write, each reported `1 passed`) and the repair round closed them; the
+repair Builder added a sixth proof showing the request-log assertion is not vacuous. The existing lesson
+about enumerating every instance of a container is the same family and is now generalized by it.
+Source roles: Reviewer, Builder, Orchestrator.
+Next use: any pin that asserts a negative ("nothing changed", "no request", "nothing painted here").
+Promotion candidate: AGENTS.md only if it stays stable and short; otherwise Active Lessons.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: the verification-hygiene contract's VH.1.2 criterion and the human's post-acceptance ruling.
+Observation: a criterion can be UNSATISFIABLE for any implementation, and no amount of careful building
+fixes it. VH.1.2 read "改期明天 moves a spanning item's end with it — both moved by exactly one day"; the
+rollover dialog lists only rows whose end is before today, and a span needs `plainDate < endsDate`, so
+`plainDate <= today - 2` and the shift is at least 3 days. The remedy is not a rewrite of the criterion
+but a human RULING that CLARIFIES the phrase ("the date becomes tomorrow and the end moves with it — both
+endpoints shift by the same number of days, the span's length in days is unchanged, and the change is
+undoable"), recorded as a post-acceptance ruling that narrows nothing and leaves the acceptance md5
+untouched. Derive the impossibility yourself BEFORE asking, so the ruling rests on a proof.
+Evidence: the human's ruling `ask_204c2a21d344ac8bff3b0b48`; the Orchestrator's independent re-derivation
+of the ≥ 3-day bound; the contract's post-acceptance ruling section.
+Source roles: human, Orchestrator.
+Next use: before writing any criterion, ask what domain precondition the phrase assumes.
+Promotion candidate: AGENTS.md (short, stable, needed in most contract work) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: the verification-hygiene unit's audits over a frozen surface.
+Observation: while `loop/CURRENT.md` carries a `review_fingerprint`, the house's own write guard
+(`loop/hooks/pretool.sh`) refuses EVERY product-source write, so an in-tree mutation cannot even be
+attempted — the out-of-tree copy route (copy the tree out, patch the port in the copy, run an UNMUTATED
+baseline first, then each mutation, restoring byte-identically) is not a convenience but the ONLY route.
+The audited tree must be the one the Orchestrator recorded the fingerprint for.
+Evidence: three Reviewer/Checker audits of this unit each took the out-of-tree route (ports 3211/3212),
+and the guard's own refusal is in `loop/hooks/pretool.sh:290-305`.
+Source roles: Reviewer, Builder, Orchestrator.
+Next use: every audit whose surface is frozen, i.e. every review that follows a reviewed write.
+Promotion candidate: Active Lessons (merge into the existing mutation-proof lesson) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: the e2e harness's self-isolation on port 3211.
+Observation: a CANCELLED or aborted Playwright run leaves its e2e server LISTENING on 3211 (Playwright
+tears the webServer down without delivering SIGINT), so the "3211 free before and after" check must also
+be made after an ABORTED run, not only after a clean one — and the orphan is killed by its port-verified
+PID, never by name. A leftover 3211 also makes the next run meaningless: `reuseExistingServer: !CI` makes
+Playwright skip the build and serve the PREVIOUS build, so a web-source mutation silently does not take
+effect.
+Evidence: the repair round measured the orphan (PID 58971) and killed it by port; the existing lesson
+about the stale-build trap names the same port from the other side.
+Source roles: Builder, Orchestrator.
+Next use: any cancelled Playwright run, and every "is 3211 free?" check.
+Promotion candidate: Active Lessons (merge into the port-verified-PID lesson) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: e2e pins that wait on a write the product may REFUSE.
+Observation: a rejected write never satisfies an `ok()` wait, so a test that awaits only `response.ok()`
+turns a refusal into a TIMEOUT instead of an assertion — the failure then looks like a flake rather than
+the refusal it is. Wait for ANY response and assert its status.
+Evidence: the verification-hygiene unit's settings work (a refused week-start commit), and the existing
+optimistic-UI lesson, which covers the opposite hazard (a canonical-state read racing an in-flight PUT).
+Source roles: Builder, Orchestrator.
+Next use: any e2e that awaits a write which can be refused (a refused setting commit, a refused
+disposition).
+Promotion candidate: Active Lessons (merge into the optimistic-UI lesson) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: the verification-hygiene unit's commits and their evidence rows.
+Observation: a commit cannot carry its OWN hash — the hash travels in the Builder/Checker handoff, or in a
+later ledger row that names the earlier commit. The same holds for the diff fingerprint, which never
+enters the evidence file it describes.
+Evidence: the repair round's handoff, which reports the commit and the fingerprint separately because a
+commit message cannot name itself.
+Source roles: Builder, Orchestrator.
+Next use: every commit whose message or ledger row wants to name itself.
+Promotion candidate: Active Lessons (merge into the fingerprint lesson) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: the incremental Reviewer's re-audit of VH.1's post-repair surface.
+Observation: a correction is a CLAIM ABOUT A TREE. The previous round's seven `file:line` corrections
+were true of the tree they were measured on and stopped being true the moment the next commit inserted
+lines above them — the repair round's 59-line insertion moved every cited line in one spec file by +59,
+and one pointer had never been corrected at all, while the disposition claimed it had been. A correction
+must be labelled with the tree it belongs to and RE-VERIFIED after the tree moves; re-verify by the
+test's TITLE and the cited code's CONTENT, never by the number.
+Evidence: the incremental Reviewer's finding, and the twice-repeated failure of the same disposition.
+Source roles: Reviewer, Orchestrator.
+Next use: every correction of a `file:line` citation, count or byte figure in an evidence record.
+Promotion candidate: Active Lessons (merge into the "claims written into records" family) — pending the
+prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-24
+Context: VH.1.4's pin on a timed multi-day span's edge resize.
+Observation: measure a geometric pin's margin to the boundary that can actually FLIP the result, not to
+the nearest gridline — for a rounding snap that boundary is the MIDPOINT between gridlines (a drop at
+03:40 sat only 1.333 px below the decisive 03:45 midpoint, not the 2.67 px an earlier disposition
+assumed), and the margin scales with the pixel constant (`TIMELINE_GRID_STEP_PX` 8, the same at every
+tier: the 30-minute tier runs 16 px per hour, so one minute is `STEP/30` px). State the precondition's
+ITEMS and its STRICTNESS CONVENTION — "the distance to the decisive midpoint is at least 1 px" and "the
+margin exceeds 1 px" are different claims, and comparing their numbers across rounds is a category
+error. Chromium truncates `clientX` to an integer, so the RESOLVED minute is not the drop's minute.
+Evidence: the Reviewer's measurements (and its failed attempt to falsify the `STEP >= 3` precondition:
+with the tier snap disabled the pin stayed red at both STEP=8 and STEP=3).
+Source roles: Reviewer, Builder, Orchestrator.
+Next use: every pixel-snapped pin.
+Promotion candidate: Active Lessons (merge into the live-geometry lesson) — pending the prune.
+Status: inbox
+```

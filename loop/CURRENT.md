@@ -7,8 +7,8 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
-review_fingerprint: 7bacd91502fbf3891d090cc3683b830b441a1f3cfe6c318e7fcfbae4a9cffbd6
-state: UNIT_VH_1_INCREMENTAL_REVIEWER_3
+review_fingerprint: 0653df1380757eea8fb0fd726db5a0308f448943c4b3966435702536ee4a71b7
+state: UNIT_VH_1_COMPOUND_GATE_LEARNING_WRITE
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -105,37 +105,34 @@ goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-
   open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
   the unit's scope changed.
 
-next: **VH.1's third incremental Reviewer — the post-repair-round-3 surface.** Repair round 3 landed at
-  `fbe39cd` ("hygiene: repair the second Reviewer's L-3 and L-4 in VH.1's outside-click pin") plus its
-  evidence row at `7f85a74` — `web/e2e/rollover.spec.ts` only, no product source, no truth file, no
-  contract, no `loop/` file. **L-3** the coverage guard is now an OWN-property test
-  (`Object.keys(item).filter((key) => !Object.hasOwn(fingerprint, key))`) in place of `!(key in
-  fingerprint)`: `in` walks the PROTOTYPE chain, so every `Object.prototype` name (`toString`,
-  `constructor`, `valueOf`, `hasOwnProperty`, `toLocaleString`, `__proto__`) read as "covered" even
-  when the fingerprint carries no such field — a canonical item with a field named after one of them
-  slipped past the guard with the pin GREEN. The decisive RED is **A8**: BEFORE the fix the pin was
-  GREEN on a prototype-chain key name (`1 passed`, exit 0); AFTER it, the same mutation is red at the
-  guard's assertion (`- Array []` / `+ Array [ "toString" ]`); **A7** (an ordinary key) still red at the
-  same line, and **A6 / A4 / A5 / M1 / M2 / M4** still red at their own assertion lines (the refused
-  write at the request-log assertion, the delayed write and the field-only write at the deep
-  comparison, the overlay click, and VH.1.4's tier-granular snap at
-  `web/e2e/timeline-view.spec.ts:1528` — the untouched file keeps its discriminating power). **L-4** the
-  request-log assertion now carries its coupling beside it: it fails if the page issues ANY mutating
-  request inside the observation window, even a harmless one, so a future automatic writer would turn
-  this pin red for a BENIGN reason — the comment says to narrow the log to the write channel or split
-  the benign writer out of the window, NOT to delete the signal, because a refused write leaves no
-  state trace and this line is the only thing that can see it. The gates are green (32 files / 217
-  tests, three typechecks exit 0, 300 Playwright passed, build:gate exit 0, openspec 4 passed, both
-  acceptance md5s unchanged, 3210 = PID 53795 untouched, 3211 free before and after every run).
-  **The next actor is the third incremental Reviewer** over the post-repair surface (base `af3264f` →
-  the working tree), with the diff fingerprint in this file's `review_fingerprint` field. After its
-  verdict: the **Compound Gate** — whose first constraint is still the Active Lessons overflow (the
-  section measures 23873 B against the 24000 B cap, so the unit's real lessons need the human's order
-  on the first prune; the Orchestrator has put that question to the human with the measured scopes, and
-  the fallback is the uncapped Candidate Inbox, which cannot truncate) — then the learning write, an
-  incremental Reviewer over the learning write, and the Goal Gate. Then VH.2, then the two units the
-  human added to slice 011 (011.3 the landing ghost, 011.4 the user-controlled persisted row order).
-  No push, no deploy.
+next: **VH.1's Compound Gate learning write has been REVIEWED and DISPOSITIONED — the next actor is the
+  Orchestrator's Goal Gate for VH.1, and then VH.2's Builder.** The incremental Reviewer over the learning
+  write returned **PASS WITH FINDINGS** (risk low, 0 blocker, 1 medium + 6 low). It recomputed the diff
+  fingerprint with its own from-scratch Python implementation of the house's algorithm — including the
+  whole-line-delete semantics of `current_basis_hash`, whose trap it DEMONSTRATED — and MATCHED the
+  recorded value; it proved the learning write did not touch Active Lessons (HEAD and the working tree are
+  byte-identical there and all 30 pre-existing fenced blocks survive verbatim), re-derived all four size
+  conventions exactly, confirmed the pack emits only `## Active Lessons` so the Candidate Inbox cannot
+  truncate, confirmed the eight new entries carry the Entry Format's fields and the full rule, and re-ran
+  every gate green (32 files / 217 tests, three typechecks, 300 Playwright passed, `build:gate`, openspec 4,
+  the staged area empty, no stray artifact, the 002 baseline byte-identical, both acceptance md5s unchanged,
+  3210 = PID 53795 throughout, 3211 free before and after) — its own runs left the tree byte-identical.
+  **All seven findings are dispositioned** (records only): the comparison base for "Active Lessons untouched"
+  is restated as HEAD (the only delta against `af3264f` is the unit's own prune rule at `f10c196`); the
+  Compound Gate row no longer points the four deferred engineering candidates at `loop/TODO.md` (they live
+  in the contract's Deferred list and in `specs/009-view-consistency-completion/tasks.md`); the eight new
+  Candidate Inbox entries are fenced like the rest of the section; the paragraph's size is quoted in
+  CHARACTERS (752 characters = 758 bytes); the Checker's "34 fenced blocks" is qualified as the whole file;
+  the prune scopes are now stated as operations on the blocks with their measured results (scope one 23849 B
+  / 151 B of headroom, scope two 23231 B / 769 B of headroom, scope two recommended) and record that only
+  SEVEN of the eight new lessons ride those scopes (the bounded-probe-window rule is the next prune cycle's
+  candidate); and the `createItem` claim is tightened to name `creditActiveTimer` and `deleteStage`. **The
+  next actor is the Goal Gate for VH.1** — the Orchestrator's own decision, on the Builder/Checker/Reviewer
+  evidence and the disclosed limit — and then **VH.2's Builder**, which may not start before that Goal Gate,
+  because the guard freezes every product-source write while `review_fingerprint` is set. The Active
+  Lessons' first prune and the promotion of the eight lessons remain the human's pending decisions
+  (questionnaires `ask_0cf2219e510c16902e0d8366` and `ask_3ea47816607f3c8ba4616231`, re-surfaced on
+  2026-10-24 with the measured scopes). No push, no deploy.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
