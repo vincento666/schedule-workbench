@@ -112,20 +112,23 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
 ## verification-hygiene
 
-**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted), and unit VH.1 is in its
-THIRD repair round, with the second incremental Reviewer's PASS in hand.** The contract is
-`specs/verification-hygiene/spec.md`; its evidence ledger is `specs/verification-hygiene/tasks.md`.
-VH.1 was built at `e48218c` (four e2e pins with four mutation-proven reds, plus the truth layer's
-date-level SPAN wording correction through the archive route); the independent Checker's round 1
-returned **SATISFIED_CANDIDATE** (0 Major in the candidate's own surface + 6 Minor, all
-dispositioned); the Reviewer's trust audit returned **PASS WITH FINDINGS** (0 Major + 6 Minor) and
-repair round 1 (`585bcfc`) closed its two actionable findings. The **incremental Reviewer over the
-post-repair surface** then returned **PASS** (risk medium, 0 blocker, 3 medium + 3 low), and its two
-actionable findings — a reproducible FALSE GREEN from the bounded settle window, and a compared field
-set that missed every write's `version`/`updatedAt` bump — were repaired at `98ba0c6` (one e2e file,
-no product source, five mutation-proven reds on the final tree plus a sixth proof that the new
-request-log assertion is not vacuous). The review surface is the unit's diff from base `af3264f`,
-which includes the Orchestrator's VH.1.6 prune-rule commit `f10c196`.
+**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
+at its Goal Gate, 2026-10-24) and unit VH.2 is OPEN.** The contract is `specs/verification-hygiene/spec.md`;
+its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
+with four mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
+archive route, plus the Active Lessons prune rule at `f10c196`); the independent Checker's round 1 returned
+**SATISFIED_CANDIDATE** (0 Major + 6 Minor); the Reviewer's trust audit returned **PASS WITH FINDINGS** (0
+Major + 6 Minor) and repair round 1 (`585bcfc`) closed its two actionable findings; the first incremental
+Reviewer returned **PASS** (risk medium, 3 medium + 3 low) and repair round 2 (`98ba0c6`) closed a
+reproducible FALSE GREEN and a compared field set that missed every write's `version`/`updatedAt` bump; the
+second incremental Reviewer returned **PASS** (risk medium, 1 medium + 5 low) and repair round 3
+(`fbe39cd`) closed the prototype-chain guard and documented the request-log assertion's coupling; the third
+incremental Reviewer returned **PASS** (risk medium, 2 medium + 3 low), all dispositioned at `330b5a6`; and
+the Compound Gate's mandatory scan wrote **eight** reusable signals to the Candidate Inbox — nothing
+promoted into Active Lessons, nothing deleted, nothing truncated, because the section is at 23873 B against
+the 24000 B cap and the first prune is the human's to order — with the learning write reviewed **PASS WITH
+FINDINGS** (risk low, 1 medium + 6 low) and dispositioned at `51c6520`. The review surface is the unit's
+diff from base `af3264f`.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
 already promises — the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's
