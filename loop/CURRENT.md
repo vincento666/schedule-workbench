@@ -8,6 +8,7 @@ contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
 checker: **SATISFIED_CANDIDATE — round 1, 2026-10-24.** The independent Checker's round 1 found 0 Major in the candidate's own surface and 6 Minor, all dispositioned; the single Major was the Orchestrator's own uncommitted write to 011's contract, since committed. The human ratified a post-acceptance RULING on VH.1.2's unsatisfiable phrase (questionnaire `ask_204c2a21d344ac8bff3b0b48`); no criterion was relaxed. The candidate is commit `e48218c` ("hygiene: pin what the truth layer promises"), built on the Orchestrator's prune-rule commit `f10c196`.
+review_fingerprint: 6a72b559102c4801bbf4040dc620e6f027bbc64a4ce782d2f4ef9ff826e0f754
 state: UNIT_VH_1_REVIEWER
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
