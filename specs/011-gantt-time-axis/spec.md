@@ -631,3 +631,63 @@ untouched — the same md5 `2e9716f74f2d2810beab49f757b0aa4c` as at `ddaf555`.
 in **011.1's** closed rows, which still carry two fingerprints. The human **waived** it for those
 two rows only — 011.1's verdicts, texts and conclusions are not reopened, and the exception is
 recorded in `loop/TODO.md`. **It does not extend to any row this unit wrote.**
+
+## The human's 2026-10-24 request — units 011.3 and 011.4 (DRAFT, not yet contracted)
+
+> **Orchestrator note (2026-10-24).** Slice 9 (011) was CLOSED at its Goal Gate on 2026-10-23.
+> The human has since asked for **two more units on this slice**, so the slice is **REOPENED** by
+> that request, and its Goal Gate is re-decided after the new units close. The Objective Acceptance
+> block above (items 1–14) is **untouched** — its md5 stays
+> `2e9716f74f2d2810beab49f757b0aa4c` — and the new units' criteria live in their OWN sections
+> below, never inside that block. **Nothing in these two units has been executed**: no contract
+> acceptance, no product write, no truth-layer change and no acceptance evidence.
+
+**What the human asked for (2026-10-24, in their words).** (1) "对时间线中的非天时间活动块拖拽时加入预期落点幽灵位置显示效果，能知道当前拖拽松手后块落点位置" — while a timed block is dragged in the timeline, show a GHOST at the position it would land on if released now. (2) "调整开始时间后，开始时间更前的不应该自动排在更前面，应该只有人为拖动可以改变活动的前后顺序" — changing a start time must NOT re-sort the rows; only a manual drag may change their order.
+
+**The facts, re-read in the source on 2026-10-24.**
+- **The landing ghost does not exist for the timeline's whole-bar drag.** Two previews exist and
+  neither covers it: the week grid's ghost landing preview (`weekPreview` / `WeekDropPreview`,
+  `web/app/prototype/workspace.tsx:827-865`, rendered at `web/app/components/week-agenda.tsx:604-607`)
+  and the timeline's edge-resize live preview (`timelineResize` / `TimelineResizePreview`,
+  `web/app/components/timeline-view.tsx:30-35` and `:352-366`). A whole-bar drag inside the timeline
+  has **no landing preview**: at drop time `resolveTimelineTarget` + `timelineDragResult` decide the
+  placement (`web/app/prototype/workspace.tsx:1052-1072`), and during the drag the only feedback is
+  dnd-kit's `DragOverlay` copy that follows the pointer (`workspace.tsx:2058-2069`).
+- **The row order IS derived from the time.** `timelineRows`
+  (`web/app/lib/timeline-layout.ts:90-102`) sorts by `(date, startsAt, id)`, so every time change —
+  a drag, an edge resize, an inspector edit, an undo — re-sorts the rows. That is the "自动排到前面"
+  the human reports.
+- **There is no persisted order to build on.** The item model has no order/index field
+  (`packages/core/src/domain/item.ts:105-136`); the storage is one JSON file per item, read in
+  filename order (`packages/core/src/storage/json-files.ts:46-49`); the month view's insertion index
+  is a CLIENT-side array splice that is not persisted (`web/app/prototype/workspace.tsx:444-470`).
+  What IS persisted on every item is `createdAt`.
+
+**The human's rulings (2026-10-24).**
+- The row order becomes **user-controlled and persisted** — an optional field, following the
+  repository's existing optional-field convention: no `schemaVersion` bump, no migration, and an
+  old workspace opens with exactly today's behavior.
+- **Only a manual drag changes the order.** A time change by any other route — an inspector edit, an
+  edge resize, an undo — does not move a row.
+- **Dragging a timed block may also adjust the row order**, and the human settled HOW (questionnaire
+  `ask_d79968c037162e9ab87fd034`): **the drag is two-axis — horizontal moves the item in TIME,
+  vertical moves it to another ROW.** A block dragged into another row takes that row's position.
+  The vertical component must not fire on the small vertical jitter of a horizontal drag, so the
+  row change needs a deliberate vertical displacement (a threshold), and the landing ghost shows the
+  landing TIME **and** the landing ROW.
+- **Both reorder paths exist**: the block drag (two-axis, above) AND an explicit reorder gesture on
+  the row's title cell (dragging the title vertically reorders the row without touching its time).
+  The explicit gesture is the deliberate way to arrange rows; the block drag's vertical component is
+  the same thing done while moving a block.
+- **The landing ghost carries a VISIBLE label** with the landing time range in the app's existing
+  `HH:mm` form (e.g. `13:30–14:30`). The reason is 011.1's own: the axis draws no tick marks and no
+  tick labels, so a ghost's geometric position alone says roughly where, never the exact minute —
+  and the exact landing minute is the result this drag is about. No new UI copy is needed: it is a
+  format of the item's own times.
+- The two new units run **after the hygiene unit's package**: VH.1 → VH.2 → 011.3 → 011.4, and
+  Direction 2's T1 comes after them.
+
+**Unit 011.3 (proposed) — the timeline's landing ghost.** DRAFT: its scope and criteria are drafted
+at the Contract Gate that follows.
+**Unit 011.4 (proposed) — a user-controlled, persisted row order.** DRAFT: its scope and criteria are
+drafted at the Contract Gate that follows.
