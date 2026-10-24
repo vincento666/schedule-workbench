@@ -113,7 +113,7 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 ## verification-hygiene
 
 **ACTIVE — the human accepted the contract on 2026-10-24 (as drafted), and unit VH.1 is in its
-SECOND repair round's aftermath, awaiting the post-repair incremental Reviewer.** The contract is
+THIRD repair round, with the second incremental Reviewer's PASS in hand.** The contract is
 `specs/verification-hygiene/spec.md`; its evidence ledger is `specs/verification-hygiene/tasks.md`.
 VH.1 was built at `e48218c` (four e2e pins with four mutation-proven reds, plus the truth layer's
 date-level SPAN wording correction through the archive route); the independent Checker's round 1

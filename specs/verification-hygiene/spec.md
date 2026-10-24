@@ -45,32 +45,68 @@ three defects in already-delivered surfaces.
 Two bounded units, in this order. Each one is a Closed Loop unit with its own RED→GREEN cycle, its
 own Checker round and its own Reviewer; the contract closes when both are closed.
 
+**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
+cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
+line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
+M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
+above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
+file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
+appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
+such a line is labelled with its commit.
+
+**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
+cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
+line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
+M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
+above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
+file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
+appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
+such a line is labelled with its commit.
+
+**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
+cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
+line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
+M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
+above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
+file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
+appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
+such a line is labelled with its commit.
+
+**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
+cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
+line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
+M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
+above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
+file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
+appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
+such a line is labelled with its commit.
+
 ### VH.1 — Pin what the truth layer already promises
 
 No product-source write in this unit. The work is evidence.
 
 1. **The outside click does not dismiss the rollover dialog.** The truth layer states it
    (`openspec/specs/rollover/spec.md`, "An outside click does not dismiss the dialog"), and the code
-   agrees — `web/app/components/rollover-dialog.tsx:71` renders the overlay with no click handler and
+   agrees — `web/app/components/rollover-dialog.tsx`'s overlay element (the `rollover-overlay` div) renders with no click handler and
    no document-level outside-click listener exists. **Nothing pins it.** Add an e2e pin that clicks
    the overlay and asserts the dialog stays open and no item changed.
 2. **改期明天 on a spanning item moves its end with it.** The truth layer states it ("改期明天 moves
    the item to tomorrow … with a spanning item's end moving with it"), and the code agrees —
-   `web/app/prototype/use-rollover.ts:113-129` builds the span shift into both the "today" and the
-   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:542`) and the
-   "收回收件箱" branch (`:584`), **not the "tomorrow" branch on a span.** Add that pin.
+   `web/app/prototype/use-rollover.ts`'s `spanShiftPatch` builds the span shift into both the "today" and the
+   "tomorrow" branch. 007.4 pinned the "today" branch (the e2e test "007.4 rollover: 改期今天 on a span shifts date and endsDate together, preserving length (undoable)") and the
+   "收回收件箱" branch (the e2e test "007.4 rollover: 收回收件箱 on a span bundles endsDate: null (no 400), clears both dates"), **not the "tomorrow" branch on a span.** Add that pin.
 3. **标记完成 preserves the item's dates.** The truth layer states it ("its dates are preserved — a
    finished item simply stops being listed"), but the 005.5 pin asserts `status` only
-   (`web/e2e/rollover.spec.ts:213-242`). Add a pin that asserts the date fields are untouched.
+   (the e2e test "005.5 rollover: 标记完成 marks done, persists, undoable"). Add a pin that asserts the date fields are untouched.
 4. **A timed multi-day span's edge resize is tier-granular.** This is the human's 2026-10-23 ruling
    and it is load-bearing, but it is pinned at unit level only
    (`tests/web/timeline-layout.test.ts`): the e2e suite covers a same-day `time_block`'s edge
-   (`web/e2e/timeline-view.spec.ts:1340`) and the multi-day span's **drag** (`:1434`), while the
-   007.2 span-resize pins (`:1207`, `:1269`) use **untimed** spans. Add the missing e2e pin.
+   (the e2e test "011.2 timeline: a time_block exposes edge handles and an edge drag snaps to the tier") and the multi-day span's **drag** (the e2e test "011.2 timeline: dragging a multi-day span shifts it as a whole (length in days and time of day preserved)"), while the
+   007.2 span-resize pins (the e2e tests "007.2 timeline: right-edge resize extends a span; shrink to one day clears endsDate (undoable)" and "007.2 timeline: left-edge resize moves the span start (undoable)") use **untimed** spans. Add the missing e2e pin.
 5. **The truth layer's wording for a date-level item's left edge handle.** The scenario "A date-level
    item's edge resize edits the corresponding date" says "WHEN a user drags the left edge handle of
    a DATE-LEVEL item", but a **single-day** date-level item has no left handle at all
-   (`web/app/components/timeline-view.tsx:76-78` — `hasLeftHandle` is a span or a timed item). Only a
+   (`web/app/components/timeline-view.tsx`'s `hasLeftHandle` — it holds for a span or a timed item). Only a
    date-level **span** does. Correct the wording; no scenario's meaning may change.
 6. **The Active Lessons prune rule.** `loop/LESSONS.md`'s Active Lessons section measures 22505 B
    against the 24000 B cap and the section has no rule for what leaves it — so it can only grow.
@@ -83,22 +119,22 @@ Each fix is a bounded defect with a RED before it. Product-source write is autho
 four changes only**.
 
 1. **The settings surface's two fields share one error element.**
-   `web/app/components/settings-popover.tsx:113-117` renders a single `role="alert"` paragraph for
+   `web/app/components/settings-popover.tsx` renders a single `role="alert"` paragraph for
    one `error` state, so a successful commit of one field clears the other field's visible error.
    Give each field its own error element, and pin that a successful commit of one field does not
    clear the other field's error.
 2. **The empty timeline is never scanned.** The a11y gate scans a **populated** timeline
-   (`web/e2e/a11y.spec.ts:153-175`, which seeds a `time_block` first). The empty timeline's scrollport
+   (the e2e test "006.4b a11y: timeline view has no critical/serious violations", which seeds a `time_block` first). The empty timeline's scrollport
    (`.timeline-body`) holds no focusable content, which axe reports as the serious
    `scrollable-region-focusable` violation; no gate has ever seen it. Add the empty-timeline scan to
    the gate, prove it red, fix the violation, and keep the populated scan green.
 3. **The first click after a drag is swallowed.** After a dnd-kit drag ends, dnd-kit suppresses the
    document click briefly, so the **first** click on the tier control does nothing and the second one
-   switches the tier (`web/app/components/timeline-view.tsx:313-324` binds `onClick`; the suppression
-   is documented at `web/e2e/timeline-view.spec.ts:942`). The tier control must answer the first
+   switches the tier (the tier buttons in `web/app/components/timeline-view.tsx` bind `onClick`; the suppression
+   is documented in the e2e test "006.2 timeline: dragging a bar to another day moves it (persisted, undoable)"). The tier control must answer the first
    click.
 4. **The unchecked `Object.entries` downcast.**
-   `web/app/components/settings-popover.tsx:13-16` casts `Object.entries(...)` to
+   `web/app/components/settings-popover.tsx`'s `WEEK_START_OPTIONS` casts `Object.entries(...)` to
    `[WeekStart, string][]` without a check, so a value the control did not offer could be committed
    through it. Make the lookup type-safe; the existing settings pins stay green.
 

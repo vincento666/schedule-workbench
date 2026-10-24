@@ -7,8 +7,7 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
-review_fingerprint: 7d2f65dc381ec6be0804852384c6987bcfc066336a26e4b977698128ef098df6
-state: UNIT_VH_1_INCREMENTAL_REVIEWER_2
+state: UNIT_VH_1_REPAIR_ROUND_3
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -105,27 +104,41 @@ goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-
   open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
   the unit's scope changed.
 
-next: **VH.1's post-repair incremental Reviewer.** Repair round 2 landed at `98ba0c6` ("hygiene: repair
-  the Reviewer's N-1 and N-2 in VH.1's outside-click pin") — one e2e file, **no product source**.
-  **N-2:** the compared field set now covers the whole canonical item model (`version` and `updatedAt`
-  included) with a coverage guard that turns the pin red if the model grows a field the fingerprint does
-  not cover, so "no item was written" is the proposition actually asserted. **N-1:** the pin no longer
-  leans on a bounded settle window alone — it arms a mutating-request log before the click and repeats
-  the field comparison across a 2000 ms observation window, so the negative proposition rests on TWO
-  INDEPENDENT SIGNALS (a refused write leaves no state trace, and the request log still sees it). Both
-  counterexamples were first reproduced as **FALSE GREENS on the old pin** (A4: a write delayed 400 ms;
-  A5: a write touching only `estimatedMinutes` — both reported `1 passed`), and after the repair they,
-  M1, M2 and M4 are all red at their assertion lines, every mutation reverted byte-identically; the
-  Builder also added a sixth proof (A6) showing the request-log assertion is not vacuous. The gates are
-  green (32 files / 217 tests, three typechecks exit 0, 300 Playwright passed, build:gate exit 0,
-  openspec 4 passed, both acceptance md5s unchanged, 3210 = PID 53795 untouched, 3211 free before and
-  after every run). **The next actor is the incremental Reviewer** over the post-repair surface (base
-  `af3264f` → the working tree), with the diff fingerprint in this file's `review_fingerprint` field.
-  After its verdict: the **Compound Gate**, whose first constraint is still the Active Lessons overflow
-  (the section measures 23873 B against the 24000 B cap, so the unit's real lessons need the human's
-  order on the first prune — the Orchestrator has put that question to the human with the measured
-  scopes), then the learning write, an incremental Reviewer over the learning write, and the Goal Gate.
-  Then VH.2, then the two units the human added to slice 011 (011.3 the landing ghost, 011.4 the
+next: **VH.1's repair round 3 — two small test-side items, then the third incremental Reviewer.** The
+  second incremental Reviewer over the post-repair-round-2 surface (base `af3264f` → the working tree
+  at `3ac3b0d`) returned **PASS — risk medium, 0 blocker, 1 medium + 5 low**, and every finding is
+  dispositioned in the ledger's new row. It re-derived the fingerprint with its own implementation
+  (match), reproduced **eight** REDs at their exact assertion lines in an out-of-tree copy on port 3213
+  (the six the ledger records, plus its own A7 — the coverage guard turned red by an arbitrary key
+  name — and M4b, `STEP >= 3` with the tier snap disabled, still red, so the recorded precondition is
+  not falsifiable), and re-ran every gate (32 files / 217 tests, three typechecks exit 0, 300 Playwright
+  passed, build:gate exit 0, openspec 4 passed, the 002 baseline byte-identical, 3210 = PID 53795
+  untouched, 3211 free before and after every run, 3213 free at the end). **The two mediums of the
+  previous round are closed**: the coverage guard compares the ACTUAL key set `/api/state` returns and
+  the fingerprint covers all sixteen fields of the item model; `version` and `updatedAt` are bumped at
+  their single write point; the request log is a genuinely independent signal (a refused write leaves
+  no state trace) and the "bounded probe" wording matches the code. **The one medium of this round is a
+  PROCESS failure — the third strike on the same class**: a line-number pointer into a source file was
+  re-staled by this unit's own insertions (M-1, then N-3, then the second repair round's 99 inserted
+  lines). The remedy is NOT a fourth line number: the contract's Accepted Scope and the ledger's VH.0
+  row now cite the test's TITLE and the SYMBOL, so the next insertion cannot stale them, and the
+  contract states the rule. **Two findings are Builder work and are open in this round:** the coverage
+  guard's `in` lookup walks the prototype chain, so `Object.prototype` names (`toString`, `constructor`,
+  `__proto__`) slip through the guard — it must use `Object.hasOwn`; and the request-log assertion's
+  strict coupling must be stated beside it (any future automatic write on the prototype page turns the
+  pin red for a benign reason). **The other three are Orchestrator record corrections and are already
+  applied:** the headroom's third convention (the house's own comparison is a CHARACTER count — 23871
+  characters = 129 B — while the cap variable is named BYTES; recorded as a harness row in
+  `loop/TODO.md` rather than changed silently), the truth layer's diff as THREE CHANGES over 5 physical
+  lines, and `loop/TODO.md`'s four stale pointers. **The verdict fields are CLEARED for this repair
+  round** — the Orchestrator invalidates prior verdicts before a new write, and the write guard refuses
+  a write while a `review_fingerprint` is present. After the repair: the **third incremental Reviewer**
+  audits the post-repair surface, then the **Compound Gate** — whose first constraint is still the
+  Active Lessons overflow (the section measures 23873 B against the 24000 B cap, so the unit's real
+  lessons need the human's order on the first prune — the Orchestrator has put that question to the
+  human with the measured scopes, and the fallback is the uncapped Candidate Inbox, which cannot
+  truncate) — then the learning write, an incremental Reviewer over the learning write, and the Goal
+  Gate. Then VH.2, then the two units the human added to slice 011 (011.3 the landing ghost, 011.4 the
   user-controlled persisted row order). No push, no deploy.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
