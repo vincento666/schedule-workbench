@@ -965,6 +965,70 @@ test("006.2 timeline: dragging a bar to another day moves it (persisted, undoabl
   expect(state.items.find((item) => item.title === "拖拽节点")?.plainDate).toBe(to);
 });
 
+test("VH.2 timeline: the tier control answers the FIRST click after a drag ends", async ({
+  page,
+}) => {
+  // VH.2.3: dnd-kit arms a document-level CAPTURE listener that swallows every
+  // `click` for 50ms after a drag ends (`AbstractPointerSensor.detach` →
+  // `setTimeout(this.documentListeners.removeAll, 50)`). The tier buttons bound
+  // only `onClick`, so the FIRST click on a tier button right after a drag did
+  // nothing — the second one switched the tier.
+  //
+  // The pin HOLDS that 50ms timeout, so the suppression is deterministically in
+  // effect instead of racing a window: a click that landed after the window
+  // would pass vacuously. The hold is ASSERTED below, so the pin proves the
+  // suppression was armed and its RED is attributable.
+  await page.addInitScript(() => {
+    const real = window.setTimeout.bind(window);
+    const held: { fn: TimerHandler; args: unknown[] }[] = [];
+    (window as unknown as { __heldTimeouts: typeof held }).__heldTimeouts = held;
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+      if (ms === 50) {
+        held.push({ fn, args });
+        return 0;
+      }
+      return real(fn, ms, ...args);
+    }) as typeof window.setTimeout;
+  });
+
+  await seedFixtures(page);
+  const week = weekDates();
+  const from = week[1]!;
+  const to = week[3]!;
+  await apiCreateNode(page, { title: "拖拽节点", kind: "task", plainDate: from });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  // The 1h tier, so the day-granular drag can cross two days.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, from);
+  const widthAt1h = (await track(page).boundingBox())!.width;
+
+  const moved = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    await barDragPoint(page, "拖拽节点"),
+    await dayDropPoint(page, "拖拽节点", to),
+  );
+  expect((await moved).ok()).toBe(true);
+  // The drag really happened — the bar is on screen after the move.
+  await expect(rowBar(page, "拖拽节点")).toBeVisible();
+
+  // dnd-kit's post-drag click suppression is armed: exactly ONE 50ms timeout
+  // was held — the removal of the document's click listener.
+  const held = await page.evaluate(
+    () => (window as unknown as { __heldTimeouts: unknown[] }).__heldTimeouts.length,
+  );
+  expect(held).toBe(1);
+
+  // ONE click on a tier button — no second click.
+  await tierControl(page).getByRole("button", { name: "15分钟" }).click();
+
+  // The FIRST click answered: the tier changed. A non-retrying read, so an
+  // unanswered click is an ASSERTION failure and not a timeout.
+  const widthAfter = (await track(page).boundingBox())!.width;
+  expect(widthAfter).toBeCloseTo(widthAt1h * 4, 0);
+});
+
 test("011.2 timeline: dragging a timed bar moves its start instant, the duration preserved (persisted, undoable)", async ({
   page,
 }) => {

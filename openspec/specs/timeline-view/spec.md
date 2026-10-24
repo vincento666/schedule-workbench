@@ -215,6 +215,11 @@ written to `workspace.json`, is not part of the schema, and does not survive a r
 - **THEN** the new time lands on the currently selected tier's interval — at the 1h tier on a whole
   hour, at the 30min tier on a half hour, at the 15min tier on a quarter hour
 
+#### Scenario: The tier control answers the first activation after a drag
+- **WHEN** a user activates a tier button right after a drag ends
+- **THEN** the tier changes on that first activation
+- **AND** no second activation is needed
+
 ### Requirement: The vertical axis carries the item's title
 
 The row label SHALL show the item's title and NO date and NO time. The label column SHALL be at
@@ -235,4 +240,14 @@ title, and the item's time range SHALL be carried by the bar's accessible name a
 - **WHEN** a bar is rendered
 - **THEN** its accessible name carries the item's time range, its title, its kind and its status
 - **AND** its tooltip carries the same time range
+
+### Requirement: The timeline's scrollport is keyboard-reachable
+
+The timeline's scrollport — the container that holds the axis and the rows — SHALL be focusable, so
+a keyboard user can reach it and scroll it.
+
+#### Scenario: The scrollport is focusable
+- **WHEN** the timeline view is shown
+- **THEN** its scrollport is focusable by keyboard
+- **AND** the timeline leaves no scrollable region without keyboard access
 

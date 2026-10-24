@@ -2,18 +2,23 @@
 
 import { useState } from "react";
 import { strings } from "../lib/strings";
-import type { WeekStart } from "../lib/week-start";
+import { WEEK_STARTS, type WeekStart } from "../lib/week-start";
 import { Popover, type AnchorRect } from "./popover";
 
 /**
- * The two week-start options, named in `strings.settings.weekStartNames`. The
- * value is the union member and the label is zh-CN; the lookup below is what
- * keeps a value the control did not offer from ever being committed.
+ * The two week-start options, named in `strings.settings.weekStartNames`.
+ *
+ * VH.2.4: the list is DERIVED from `WEEK_STARTS` — the runtime list the
+ * `WeekStart` union is built from — so the lookup needs no downcast.
+ * `Object.entries` cannot preserve a key type in TypeScript, so the previous
+ * `Object.entries(...) as [WeekStart, string][]` ASSERTED the key type without
+ * checking it: a name the control did not offer could reach the commit. Here
+ * every value IS a `WeekStart` (the union and the list are one fact) and every
+ * label is read by its exact key.
  */
-const WEEK_START_OPTIONS = Object.entries(strings.settings.weekStartNames) as [
-  WeekStart,
-  string,
-][];
+const WEEK_START_OPTIONS: ReadonlyArray<readonly [WeekStart, string]> = WEEK_STARTS.map(
+  (value): readonly [WeekStart, string] => [value, strings.settings.weekStartNames[value]],
+);
 
 /**
  * Workspace settings (005.6): 每日容量. Commits on
@@ -44,20 +49,25 @@ export function SettingsPopover({
   onWeekStartCommit: (weekStart: WeekStart) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  // VH.2.1: each field has its OWN error state and its OWN error element. The
+  // two fields used to share ONE `error` state and ONE `role="alert"`
+  // paragraph, so a successful commit of one field cleared the other field's
+  // visible error.
+  const [capacityError, setCapacityError] = useState<string | null>(null);
+  const [weekStartError, setWeekStartError] = useState<string | null>(null);
 
   function commit(input: HTMLInputElement) {
     const raw = input.value.trim();
     if (raw === String(capacity)) {
-      setError(null);
+      setCapacityError(null);
       return;
     }
     if (!/^\d+$/.test(raw) || Number(raw) <= 0) {
-      setError(strings.settings.capacityInvalid);
+      setCapacityError(strings.settings.capacityInvalid);
       input.value = String(capacity);
       return;
     }
-    setError(null);
+    setCapacityError(null);
     void onCommit(Number(raw));
   }
 
@@ -68,7 +78,7 @@ export function SettingsPopover({
    */
   async function commitWeekStart(next: WeekStart) {
     const ok = await onWeekStartCommit(next);
-    setError(ok ? null : strings.settings.weekStartFailed);
+    setWeekStartError(ok ? null : strings.settings.weekStartFailed);
   }
 
   return (
@@ -85,13 +95,19 @@ export function SettingsPopover({
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "Escape") {
                 e.currentTarget.value = String(capacity);
-                setError(null);
+                setCapacityError(null);
                 e.currentTarget.blur();
               }
             }}
             onBlur={(e) => commit(e.currentTarget)}
           />
         </label>
+        {/* VH.2.1: the capacity field's OWN error element. */}
+        {capacityError ? (
+          <p role="alert" className="popover-error">
+            {capacityError}
+          </p>
+        ) : null}
         <label className="popover-field">
           {strings.settings.weekStartLabel}
           <select
@@ -110,9 +126,10 @@ export function SettingsPopover({
             ))}
           </select>
         </label>
-        {error ? (
+        {/* VH.2.1: the week-start field's OWN error element. */}
+        {weekStartError ? (
           <p role="alert" className="popover-error">
-            {error}
+            {weekStartError}
           </p>
         ) : null}
       </div>

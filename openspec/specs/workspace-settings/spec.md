@@ -35,12 +35,15 @@ it SHALL be persisted to the workspace.
 - **WHEN** a user enters a 每日容量 that is not a positive integer
 - **THEN** the surface shows an inline error
 - **AND** the stored value is unchanged
+- **AND** the error belongs to that field — a successful commit of another field does not clear it
 
 #### Scenario: A refused week start change is rejected inline
 - **WHEN** the server refuses the chosen week start
 - **THEN** the surface shows an inline error naming the field
 - **AND** the stored week start is unchanged
 - **AND** the control shows the last committed value
+- **AND** the error belongs to the week start field — a successful commit of another field does not
+  clear it
 
 ### Requirement: Settings changes are not undoable
 
@@ -67,3 +70,4 @@ way to change it from the settings surface.
 - **AND** every week-shaped view starts on Sunday from then on
 - **AND** a new workspace still starts on 周一 — the field changes a workspace, it does not change
   the default
+

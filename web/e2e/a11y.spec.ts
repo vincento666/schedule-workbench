@@ -179,6 +179,35 @@ test("006.4b a11y: timeline view has no critical/serious violations", async ({ p
   expect(await scan(page, "timeline")).toEqual([]);
 });
 
+test("VH.2 a11y: the EMPTY timeline has no critical/serious violations", async ({ page }) => {
+  // VH.2.2: the gate above scans a POPULATED timeline — it seeds a `time_block`
+  // first — so the EMPTY timeline's scrollport (`.timeline-body`, the rowgroup)
+  // was never scanned. An empty scrollport holds no focusable content, which axe
+  // reports as the serious `scrollable-region-focusable` violation.
+  //
+  // `seedFixtures` RESETS the workspace to the five fixture items, whose dates
+  // (2026-07-22 … 2026-08-03) sit outside the client's visible week — so the
+  // timeline is genuinely EMPTY here. The guard below proves it, so the scan
+  // cannot pass on a populated timeline.
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await page
+    .getByRole("tablist", { name: "视图切换" })
+    .getByRole("tab", { name: "日历" })
+    .click();
+  await page
+    .getByRole("tablist", { name: "日历模式" })
+    .getByRole("tab", { name: "时间线", exact: true })
+    .click();
+  const region = page.getByRole("region", { name: "时间线视图" });
+  await expect(region).toBeVisible();
+  // The EMPTY state is really on screen: no item rows, and the empty state's
+  // own paragraph is rendered.
+  expect(await region.getByTestId("timeline-row").count()).toBe(0);
+  expect(await region.locator(".timeline-empty").count()).toBe(1);
+  expect(await scan(page, "timeline-empty")).toEqual([]);
+});
+
 test("006.4b a11y: week view with an overlapping pair has no critical/serious violations", async ({
   page,
 }) => {

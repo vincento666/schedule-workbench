@@ -317,6 +317,27 @@ export function TimelineView({
               type="button"
               className="timeline-tier-button"
               aria-pressed={option === tier}
+              // VH.2.3: dnd-kit arms a document-level CAPTURE listener that
+              // swallows every `click` for 50ms after a drag ends
+              // (`AbstractPointerSensor.detach` →
+              // `setTimeout(this.documentListeners.removeAll, 50)`), so the
+              // FIRST click on a tier button right after a drag did nothing —
+              // the second one switched the tier. The tier is therefore
+              // committed on POINTER DOWN, which dnd-kit never suppresses, and
+              // on KEY DOWN, because the keyboard's activation of a button is
+              // a `click` event too and dnd-kit swallows that as well. The
+              // click handler stays as the fallback for a synthetic
+              // activation (an assistive technology's dispatch).
+              onPointerDown={() => setTier(option)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  // The default action of this key press IS the click, so it is
+                  // prevented — the tier is committed here instead, and the
+                  // click never runs.
+                  e.preventDefault();
+                  setTier(option);
+                }
+              }}
               onClick={() => setTier(option)}
             >
               {strings.timelineView.tierNames[option]}
@@ -329,12 +350,17 @@ export function TimelineView({
           011.2 (the F-1 repair): the scrollport is a ROWGROUP, so the
           columnheaders' ancestry is columnheader → row → rowgroup → grid.
           The empty state lives OUTSIDE the rowgroup: a rowgroup holding no
-          rows trips `aria-required-children`. */}
+          rows trips `aria-required-children`.
+          VH.2.2: the scrollport is FOCUSABLE. It is the timeline's only
+          scroll container, and an EMPTY one holds no focusable content, which
+          axe reports as the serious `scrollable-region-focusable` violation
+          (a scrollable region must be reachable by keyboard). The populated
+          timeline's bars are focusable, so only the empty timeline tripped it. */}
       <div role="grid" aria-label={strings.timelineView.regionLabel} className="timeline-grid">
         {/* 011.1: the header lives INSIDE the scrollport, so the week dates
             scroll in lockstep with the rows; the body is the one scroll
             container for both axes. */}
-        <div role="rowgroup" className="timeline-body" ref={bodyRef}>
+        <div role="rowgroup" className="timeline-body" ref={bodyRef} tabIndex={0}>
           <div role="row" className="timeline-header-row">
             <div className="week-corner" />
             {dates.map((date) => (

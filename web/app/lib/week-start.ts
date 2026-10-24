@@ -22,7 +22,17 @@
  * by the weekday pin, not by the consistency pin itself.
  */
 
-export type WeekStart = "monday" | "sunday";
+/**
+ * VH.2.4: the week-start values as a RUNTIME list, so a caller can enumerate
+ * the options without casting. `Object.entries` cannot preserve a key type in
+ * TypeScript, so enumerating the names map needed an unchecked downcast that
+ * asserted the key type without checking it. The union and the list are now
+ * ONE fact: this list IS the union, and the union IS this list.
+ */
+export const WEEK_STARTS = ["monday", "sunday"] as const;
+
+/** The workspace's week start. */
+export type WeekStart = (typeof WEEK_STARTS)[number];
 
 /** Shift an ISO day by whole days (plain dates — the day math stays UTC). */
 function shiftDays(iso: string, days: number): string {
