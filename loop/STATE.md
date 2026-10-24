@@ -78,9 +78,15 @@
   first application of the prune rule, the 011.1 fingerprint rows (waived, recorded only), and the
   two 011 rows this unit claims.
 - **Harness facts on record.** The context pack's total budget is 96000 B and the Active Lessons cap
-  24000 B (the section is at 22505 B — close to the truncation edge, and the cut drops the NEWEST
-  lessons first). The `split_scope` manifest defect, the gate-log overwrite, the fingerprint's
-  untracked-file stream and the "child turn without a verdict" gap stay deferred in `loop/TODO.md`.
+  24000 B. **The prune rule now EXISTS** (2026-10-24, written at the top of the Active Lessons
+  section in `loop/LESSONS.md` by the Orchestrator as VH.1.6; the human ruled that introducing it
+  deletes no lesson and the cap was NOT raised), so the section is at **23872 B — only 128 B of
+  headroom**. The next Compound Gate's lessons will overflow it, and the rule says what happens
+  then: the Orchestrator surfaces the overflow to the human in the same turn and never lets the
+  harness truncate silently (the cut keeps the OLDEST bytes and drops the NEWEST lessons), and the
+  first prune application is the human's to order. The `split_scope` manifest defect, the gate-log
+  overwrite, the fingerprint's untracked-file stream and the "child turn without a verdict" gap
+  stay deferred in `loop/TODO.md`.
 - **Process notes.** Fingerprints are handoff-carried and are NOT written into the evidence file. Gate
   commands get an explicit `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`;
   `cmd | tail && echo OK` takes tail's exit code and is banned. One Orchestrator per worktree writes

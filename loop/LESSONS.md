@@ -8,6 +8,25 @@ logs, or broad repository documentation.
 Read this section on every Loop entry. Keep only current evidence-backed rules that change later
 execution.
 
+### Prune rule (2026-10-24 — the human's ruling: the RULE only; introducing it deletes no lesson)
+
+The section is capped at 24000 B by `loop/context-pack.sh` (`LOOP_CONTEXT_LESSONS_MAX_BYTES`), and the
+cap is a BUDGET, not a moving target: when the section would exceed it, PRUNE per this rule instead of
+raising the cap. Raising the cap is a separate, human-visible decision recorded in `loop/TODO.md`.
+
+What LEAVES: a lesson whose evidence no longer holds (the cited code is gone, the forbidden behavior
+changed, or a later lesson supersedes it); a lesson now DISCOVERABLE FROM THE REPO (a path, a command
+or a document already carries it); a lesson that narrates ONE unit's history, which that unit's ledger
+and contract already record. What STAYS, even where a document seems to cover it: a rule that prevents
+a RECURRING failure, until the document is proven to carry it. A lesson whose evidence cannot be
+located is not current.
+
+WHO: the Orchestrator, at the Compound Gate, on the human's order. A prune is a learning write — it
+changes the reviewed surface and needs an incremental Reviewer before the commit. The rule's FIRST
+application is a separate, human-visible decision: until it is ordered, the harness truncates the
+NEWEST lessons, so the Orchestrator must surface the overflow to the human in the same turn and may
+never let it happen silently.
+
 ```text
 When adding tests outside tests/, confirm the root Vitest include/exclude does not collect browser
 or package-specific specs. Evidence: root vitest.config.ts and loop/VERIFIERS.md.
