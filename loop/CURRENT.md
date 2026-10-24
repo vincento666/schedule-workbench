@@ -7,7 +7,8 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
-state: UNIT_VH_1_REPAIR_ROUND_2
+review_fingerprint: 7d2f65dc381ec6be0804852384c6987bcfc066336a26e4b977698128ef098df6
+state: UNIT_VH_1_INCREMENTAL_REVIEWER_2
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -104,39 +105,28 @@ goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-
   open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
   the unit's scope changed.
 
-next: **VH.1's repair round 2.** The incremental Reviewer over the post-repair surface
-  (base `af3264f` → the working tree) returned **PASS — risk medium, 0 blocker, 3 medium
-  + 3 low**, and every finding is dispositioned in the ledger's new row. The Reviewer
-  recomputed the diff fingerprint with its own implementation of the house's algorithm and
-  it MATCHED, re-derived all three mutation REDs in an out-of-tree copy (port 3212, the
-  unmutated baseline green FIRST), and re-ran every gate (32 files / 217 tests, three
-  typechecks exit 0, 300 Playwright passed, build:gate exit 0, openspec 4 passed, the 002
-  baseline byte-identical, 3210 = PID 53795 untouched, 3211 free before and after every
-  run). **Two findings are Builder work and are open in this round:** **N-1** the bounded
-  settle window produces a REPRODUCIBLE FALSE GREEN (a write delayed 400 ms is missed:
-  three reads at t=0/159/320 ms all saw the old value, 1.5 s later the item had changed),
-  and **N-2** the compared field set does not carry `version`/`updatedAt`, which EVERY
-  write bumps — so a write touching only `estimatedMinutes` was invisible and the pin
-  reported GREEN on a demonstrably written item. The pin must therefore assert "no item
-  was written" in a way a delayed or field-only write cannot defeat, and the accept
-  reason must state the window as a BOUNDED PROBE rather than as what makes the negative
-  proposition true. **The other four findings are Orchestrator record corrections and are
-  already applied:** the four stale `file:line` references (the repair round's 59-line
-  insertion re-staled the three `rollover.spec.ts` ones, and the VH.0 row's `:927-928` was
-  never corrected — now `:542`, `:584`, `:213-242`, `:942`, each verified by the test's
-  TITLE and the cited code's content), the M-2 precondition's items and strictness
-  convention (the pixel arithmetic itself was re-derived and confirmed; the
-  `STEP >= 3` precondition could NOT be falsified), the size figure's convention
-  (`23873 B` is the raw byte interval; the harness's own cap comparison is 23871 B), and
-  the helper's real footprint (33 call sites across 12 tests). **The verdict fields are
-  CLEARED for this repair round** — the Orchestrator invalidates prior verdicts before a
-  new write, and the write guard refuses a write while a `review_fingerprint` is present.
-  After the repair: the **incremental Reviewer** audits the post-repair surface, then the
-  **Compound Gate** — whose first constraint is still the Active Lessons overflow (the
-  section measures 23873 B against the 24000 B cap, so the unit's real lessons need the
-  human's order on the first prune, which the Orchestrator has put to the human) — then
-  the Goal Gate. Then VH.2, then the two units the human added to slice 011 (011.3 the
-  landing ghost, 011.4 the user-controlled persisted row order). No push, no deploy.
+next: **VH.1's post-repair incremental Reviewer.** Repair round 2 landed at `98ba0c6` ("hygiene: repair
+  the Reviewer's N-1 and N-2 in VH.1's outside-click pin") — one e2e file, **no product source**.
+  **N-2:** the compared field set now covers the whole canonical item model (`version` and `updatedAt`
+  included) with a coverage guard that turns the pin red if the model grows a field the fingerprint does
+  not cover, so "no item was written" is the proposition actually asserted. **N-1:** the pin no longer
+  leans on a bounded settle window alone — it arms a mutating-request log before the click and repeats
+  the field comparison across a 2000 ms observation window, so the negative proposition rests on TWO
+  INDEPENDENT SIGNALS (a refused write leaves no state trace, and the request log still sees it). Both
+  counterexamples were first reproduced as **FALSE GREENS on the old pin** (A4: a write delayed 400 ms;
+  A5: a write touching only `estimatedMinutes` — both reported `1 passed`), and after the repair they,
+  M1, M2 and M4 are all red at their assertion lines, every mutation reverted byte-identically; the
+  Builder also added a sixth proof (A6) showing the request-log assertion is not vacuous. The gates are
+  green (32 files / 217 tests, three typechecks exit 0, 300 Playwright passed, build:gate exit 0,
+  openspec 4 passed, both acceptance md5s unchanged, 3210 = PID 53795 untouched, 3211 free before and
+  after every run). **The next actor is the incremental Reviewer** over the post-repair surface (base
+  `af3264f` → the working tree), with the diff fingerprint in this file's `review_fingerprint` field.
+  After its verdict: the **Compound Gate**, whose first constraint is still the Active Lessons overflow
+  (the section measures 23873 B against the 24000 B cap, so the unit's real lessons need the human's
+  order on the first prune — the Orchestrator has put that question to the human with the measured
+  scopes), then the learning write, an incremental Reviewer over the learning write, and the Goal Gate.
+  Then VH.2, then the two units the human added to slice 011 (011.3 the landing ghost, 011.4 the
+  user-controlled persisted row order). No push, no deploy.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

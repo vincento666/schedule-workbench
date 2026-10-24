@@ -112,14 +112,20 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
 ## verification-hygiene
 
-**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted), and unit VH.1 is BUILT and
-under review.** The contract is `specs/verification-hygiene/spec.md`; its evidence ledger is
-`specs/verification-hygiene/tasks.md`. VH.1 was built at `e48218c` (four e2e pins with four
-mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
-archive route) and the independent Checker's round 1 returned **SATISFIED_CANDIDATE** (0 Major in
-the candidate's own surface + 6 Minor, all dispositioned; the single Major was the Orchestrator's
-own uncommitted write, since committed). The review surface is the unit's diff from base
-`af3264f`, which includes the Orchestrator's VH.1.6 prune-rule commit `f10c196`.
+**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted), and unit VH.1 is in its
+SECOND repair round's aftermath, awaiting the post-repair incremental Reviewer.** The contract is
+`specs/verification-hygiene/spec.md`; its evidence ledger is `specs/verification-hygiene/tasks.md`.
+VH.1 was built at `e48218c` (four e2e pins with four mutation-proven reds, plus the truth layer's
+date-level SPAN wording correction through the archive route); the independent Checker's round 1
+returned **SATISFIED_CANDIDATE** (0 Major in the candidate's own surface + 6 Minor, all
+dispositioned); the Reviewer's trust audit returned **PASS WITH FINDINGS** (0 Major + 6 Minor) and
+repair round 1 (`585bcfc`) closed its two actionable findings. The **incremental Reviewer over the
+post-repair surface** then returned **PASS** (risk medium, 0 blocker, 3 medium + 3 low), and its two
+actionable findings — a reproducible FALSE GREEN from the bounded settle window, and a compared field
+set that missed every write's `version`/`updatedAt` bump — were repaired at `98ba0c6` (one e2e file,
+no product source, five mutation-proven reds on the final tree plus a sixth proof that the new
+request-log assertion is not vacuous). The review surface is the unit's diff from base `af3264f`,
+which includes the Orchestrator's VH.1.6 prune-rule commit `f10c196`.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
 already promises — the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's
