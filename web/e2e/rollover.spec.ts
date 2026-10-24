@@ -153,11 +153,18 @@ function itemFingerprint(item: StateItem): ItemFields {
  * canonical item carries. If the item model grows a field, this pin fails
  * until the fingerprint covers it — otherwise a write to that field would be
  * invisible again and "no item was written" would stop being asserted.
+ *
+ * The guard asks for an OWN property of the fingerprint, NOT `key in
+ * fingerprint`: `in` walks the PROTOTYPE chain, so every `Object.prototype`
+ * name (`toString`, `constructor`, `valueOf`, `hasOwnProperty`,
+ * `toLocaleString`, `__proto__`) reads as "covered" even when the fingerprint
+ * carries no such field — a canonical item carrying a field named after one
+ * of them would slip past this guard and the pin would stay GREEN.
  */
 async function workspaceSnapshot(page: Page): Promise<ItemFields[]> {
   const items = (await stateItems(page)).map((item) => {
     const fingerprint = itemFingerprint(item);
-    const uncovered = Object.keys(item).filter((key) => !(key in fingerprint));
+    const uncovered = Object.keys(item).filter((key) => !Object.hasOwn(fingerprint, key));
     expect(uncovered).toEqual([]);
     return fingerprint;
   });
@@ -760,6 +767,19 @@ test("VH.1 rollover: an outside click does not dismiss the dialog and changes no
   // …and the outside click issued NO write at all. The state comparison
   // cannot see a write that was REFUSED — it leaves no trace — so the request
   // log is the second, independent signal: zero mutating requests.
+  //
+  // COUPLING — read this before touching the line below. This assertion is
+  // tied to the PRODUCT's write behaviour, not only to the pin: it fails if
+  // the page issues ANY mutating request inside the observation window, even
+  // a harmless one (an automatic save, an analytics beacon, a POST from a
+  // background prefetch). It is green today because the prototype page has no
+  // background writer, the harness runs one worker and the e2e data root is
+  // exclusive — so a future page that writes on its own will turn this pin
+  // red for a BENIGN reason. Anyone loosening this assertion is stepping on
+  // that coupling: narrow the log to the write channel the pin is about (or
+  // split the benign writer out of the observation window) rather than
+  // deleting the signal — a refused write leaves no state trace at all, so
+  // this line is the only thing that can see it.
   expect(writes).toEqual([]);
 });
 
