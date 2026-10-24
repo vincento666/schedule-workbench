@@ -209,6 +209,20 @@ const isMovePut = (r: import("@playwright/test").Response) =>
   r.url().includes("/api/items/") && r.request().method() === "PUT";
 
 /**
+ * The minutes between two local wall-clock times, wrapping over midnight —
+ * the SPEC's own math, so a duration assertion does not recompute the
+ * expected value the way the code does.
+ */
+function durationMinutes(start: string, end: string): number {
+  const toMinutes = (hhmm: string) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return h! * 60 + m!;
+  };
+  const raw = toMinutes(end) - toMinutes(start);
+  return raw < 0 ? raw + 1440 : raw;
+}
+
+/**
  * Every key named "tier" anywhere in a JSON value — the workspace file's
  * shape, read through /api/state. The tier is view-local, so no persisted
  * record may carry one (acceptance 8).
@@ -1454,6 +1468,85 @@ test("011.2 timeline: dragging a multi-day span shifts it as a whole (length in 
   // …and the span kept its time of day.
   expect(item?.startsAt).toBe("12:00");
   expect(item?.endsAt).toBe("18:00");
+});
+
+test("VH.1 timeline: a timed multi-day span's edge resize is tier-granular", async ({
+  page,
+}) => {
+  // VH.1: the human's 2026-10-23 ruling ("a timed span's exact times stay
+  // editable through the tier-granular edge handles") and the truth layer's
+  // "A timed span's edge resize is tick-granular"
+  // (`openspec/specs/timeline-view/spec.md`). The e2e suite covered a
+  // same-day `time_block`'s edge and a multi-day span's DRAG; no timed span's
+  // EDGE was pinned.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const week = weekDates();
+  // A timed span that starts LATE in its first day — the case where the
+  // one-tick minimum duration and the span's day anchoring meet.
+  await apiCreateNode(page, {
+    title: "定时跨度",
+    kind: "task",
+    plainDate: week[1]!,
+    endsDate: week[2]!,
+    startsAt: "23:45",
+    endsAt: "18:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const target = bar(page, "定时跨度");
+  await expect(target.getByTestId("timeline-resize-left")).toBeVisible();
+  await expect(target.getByTestId("timeline-resize-right")).toBeVisible();
+
+  // 1. The edge moves along the WALL CLOCK, snapped to the currently selected
+  //    tier: the right edge dragged to 03:40 — OFF the 30-minute grid — lands
+  //    on 03:30, and the end's day becomes the span's last day.
+  await scrollTimelineDayIntoView(page, week[2]!);
+  const handleBox = (await target.getByTestId("timeline-resize-right").boundingBox())!;
+  const dropX = await minuteX(page, "定时跨度", week[3]!, 3 * 60 + 40);
+  const resized = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    handleBox,
+    { x: dropX, y: handleBox.y + handleBox.height / 2, width: 0, height: 0 },
+  );
+  await resized;
+
+  let item = await stateItem(page, "定时跨度");
+  // The start stays on the span's first day and the other edge is untouched.
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.startsAt).toBe("23:45");
+  // The end's day moved to the drop's day — the end is on the span's last day.
+  expect(item?.endsDate).toBe(week[3]);
+  // And its TIME moved along the wall clock, snapped to the 30-minute tier.
+  expect(item?.endsAt).toBe("03:30");
+
+  // 2. The one-tick minimum duration: the right edge dragged back onto the
+  //    span's own first day stops exactly one tier interval after the start.
+  //    The axis is scrolled so that the drop point clears the fixed label
+  //    column — the gesture's two ends must both be reachable on the axis.
+  await scrollTimelineDayEndIntoView(page, week[1]!, 40);
+  const handleBox2 = (
+    await bar(page, "定时跨度").getByTestId("timeline-resize-right").boundingBox()
+  )!;
+  const clampX = await minuteX(page, "定时跨度", week[1]!, 23 * 60);
+  const clamped = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    handleBox2,
+    { x: clampX, y: handleBox2.y + handleBox2.height / 2, width: 0, height: 0 },
+  );
+  await clamped;
+
+  item = await stateItem(page, "定时跨度");
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.startsAt).toBe("23:45");
+  expect(item?.endsDate).toBe(week[2]);
+  // 23:45 + one 30-minute tick = 00:15 the next day: the end may not come
+  // within one tick of the start.
+  expect(item?.endsAt).toBe("00:15");
+  expect(durationMinutes(item!.startsAt!, item!.endsAt!)).toBe(30);
 });
 
 test("011.2 a11y: the timeline's rows live in a rowgroup and the empty state sits outside it", async ({

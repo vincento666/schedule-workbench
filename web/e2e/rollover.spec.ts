@@ -434,6 +434,18 @@ function waitForItemPut(page: Page, itemId: string) {
   );
 }
 
+/**
+ * The item's PUT response, whatever its status. `waitForItemPut` only
+ * resolves on an ACCEPTED write, so a rejected one would time the test out
+ * instead of failing an assertion — and "the write was rejected" is itself
+ * the evidence a mutation must produce. The caller asserts the status.
+ */
+function itemPutResponse(page: Page, itemId: string) {
+  return page.waitForResponse(
+    (res) => res.request().method() === "PUT" && res.url().includes(`/api/items/${itemId}`),
+  );
+}
+
 test("007.4 rollover: a span is overdue only when its end (endsDate ?? date) is before today", async ({
   page,
 }) => {
@@ -498,6 +510,18 @@ test("007.4 rollover: 改期今天 on a span shifts date and endsDate together, 
   expect((await stateItem(page, "跨度改期"))?.endsDate).toBe(YESTERDAY);
 });
 
+/**
+ * Whole-day difference between two ISO plain dates — the SPEC's own math, so
+ * the assertions below do not recompute the expected value the way the code
+ * does. The literals stay the primary evidence; this only expresses the
+ * structural claim ("the length is unchanged", "both ends moved together").
+ */
+function daysBetween(from: string, to: string): number {
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
+  return Math.round((b - a) / 86_400_000);
+}
+
 test("007.4 rollover: 收回收件箱 on a span bundles endsDate: null (no 400), clears both dates", async ({
   page,
 }) => {
@@ -519,4 +543,126 @@ test("007.4 rollover: 收回收件箱 on a span bundles endsDate: null (no 400),
   const cleared = await stateItem(page, "跨度收回");
   expect(cleared?.plainDate).toBeUndefined();
   expect(cleared?.endsDate).toBeUndefined();
+});
+
+/**
+ * VH.1: the truth layer's "An outside click does not dismiss the dialog"
+ * (`openspec/specs/rollover/spec.md`). The overlay carries no click handler and
+ * no document-level outside-click listener exists, so an outside click changes
+ * nothing — nothing pinned it before.
+ */
+test("VH.1 rollover: an outside click does not dismiss the dialog and changes no item", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await apiCreateNode(page, { title: "外点任务", kind: "task", plainDate: YESTERDAY });
+  await page.goto("/prototype");
+
+  const dlg = dialog(page);
+  await expect(dlg).toBeVisible();
+
+  // The overlay is the full-viewport layer UNDER the dialog; its top-left
+  // corner is outside the dialog's 460px box, so the click lands on the
+  // overlay itself and not on the dialog.
+  const overlay = page.locator(".rollover-overlay");
+  await expect(overlay).toBeVisible();
+  await overlay.click({ position: { x: 8, y: 8 } });
+
+  // The dialog stays open, with its row…
+  await expect(dlg).toBeVisible();
+  await expect(row(page, "外点任务")).toBeVisible();
+  // …and no item changed.
+  const item = await stateItem(page, "外点任务");
+  expect(item?.plainDate).toBe(YESTERDAY);
+  expect(item?.endsDate).toBeUndefined();
+  expect(item?.startsAt).toBeUndefined();
+  expect(item?.endsAt).toBeUndefined();
+  expect(item?.status).toBe("planned");
+});
+
+/**
+ * VH.1: the truth layer's "改期明天 moves the item to tomorrow … with a
+ * spanning item's end moving with it" (`openspec/specs/rollover/spec.md`).
+ * 007.4 pinned the "改期今天" branch and the "收回收件箱" branch — not this
+ * one on a span.
+ */
+test("VH.1 rollover: 改期明天 on a span moves its start and end together (length in days unchanged, undoable)", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  // A one-day span: 07-20 → 07-21. Worked example: after 改期明天 it is
+  // 07-23 → 07-24 — the start exactly one day after today, the end exactly one
+  // day after the start, and the span's length in days unchanged.
+  const id = await apiCreateNode(page, {
+    title: "跨度改期明天",
+    kind: "task",
+    plainDate: TWO_DAYS_AGO,
+    endsDate: YESTERDAY,
+  });
+  await page.goto("/prototype");
+
+  const put = itemPutResponse(page, id);
+  await row(page, "跨度改期明天").getByRole("button", { name: "改期明天" }).click();
+  const response = await put;
+
+  const moved = await stateItem(page, "跨度改期明天");
+  // The end moved WITH the start — exactly one day after it. This is the claim
+  // the 005.5 "改期明天 lands the item on the next day" pin does not make, so
+  // it is asserted first: it is what distinguishes a span from a single-day
+  // item here.
+  expect(moved?.endsDate).toBe("2026-07-24");
+  // The span's length in days is unchanged — one day before, one day after.
+  expect(daysBetween(TWO_DAYS_AGO, YESTERDAY)).toBe(1);
+  expect(daysBetween(moved!.plainDate!, moved!.endsDate!)).toBe(1);
+  // The start itself landed exactly one day after today.
+  expect(moved?.plainDate).toBe(TOMORROW);
+  // Both endpoints moved by the SAME number of days.
+  expect(daysBetween(TWO_DAYS_AGO, moved!.plainDate!)).toBe(
+    daysBetween(YESTERDAY, moved!.endsDate!),
+  );
+  // The write was ACCEPTED: the span's end moves WITH its start, so the model
+  // never sees an end before its start.
+  expect(response.ok()).toBe(true);
+  await expect(dialog(page)).toHaveCount(0);
+
+  // Undoable through the existing node-schedule seam: both dates restored.
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await stateItem(page, "跨度改期明天"))?.plainDate)
+    .toBe(TWO_DAYS_AGO);
+  expect((await stateItem(page, "跨度改期明天"))?.endsDate).toBe(YESTERDAY);
+});
+
+/**
+ * VH.1: the truth layer's "标记完成 finishes the item … its dates are
+ * preserved — a finished item simply stops being listed"
+ * (`openspec/specs/rollover/spec.md`). The 005.5 pin asserted the status only.
+ */
+test("VH.1 rollover: 标记完成 preserves the item's dates", async ({ page }) => {
+  await seedFixtures(page);
+  // A timed span — every date field it carries must survive the disposition.
+  const id = await apiCreateNode(page, {
+    title: "完成保日期",
+    kind: "task",
+    plainDate: TWO_DAYS_AGO,
+    endsDate: YESTERDAY,
+    startsAt: "09:00",
+    endsAt: "18:00",
+  });
+  await page.goto("/prototype");
+
+  const put = waitForItemPut(page, id);
+  await row(page, "完成保日期").getByRole("button", { name: "标记完成" }).click();
+  await put;
+  await expect(dialog(page)).toHaveCount(0);
+
+  const done = await stateItem(page, "完成保日期");
+  // The status becomes done…
+  expect(done?.status).toBe("done");
+  // …and the dates are preserved: the start, the span's end and the time
+  // range are all untouched.
+  expect(done?.plainDate).toBe(TWO_DAYS_AGO);
+  expect(done?.endsDate).toBe(YESTERDAY);
+  expect(done?.startsAt).toBe("09:00");
+  expect(done?.endsAt).toBe("18:00");
 });
