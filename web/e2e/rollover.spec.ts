@@ -9,6 +9,26 @@ const YESTERDAY = "2026-07-21";
 const TWO_DAYS_AGO = "2026-07-20";
 const TOMORROW = "2026-07-23";
 
+/**
+ * VH.1 (repair round 2): the OBSERVATION WINDOW — the horizon over which
+ * "the outside click wrote nothing" is probed.
+ *
+ * The window bounds the PROBE, not the proposition. Inside it two
+ * INDEPENDENT signals decide the claim: the mutating-request log (a closed
+ * record of the write channel — a request is logged when it is ISSUED, not
+ * when the state it changes settles) and the full field-set comparison (which
+ * carries the `version`/`updatedAt` pair that EVERY write bumps). A write
+ * that lands late INSIDE the window is caught by both; the window is not
+ * what makes the negative proposition true.
+ *
+ * 2000 ms is five times the 400 ms persistence delay the adversarial
+ * counterexample used, so that counterexample is covered with margin. A write
+ * scheduled BEYOND the window is outside this pin's horizon and is not
+ * claimed: the honest statement is "no write happened inside a 2000 ms
+ * window", never "no write ever happens".
+ */
+const OBSERVATION_WINDOW_MS = 2000;
+
 async function apiCreateNode(
   page: Page,
   input: {
@@ -32,14 +52,29 @@ async function apiCreateNode(
   return body.item.id;
 }
 
+/**
+ * VH.1 (repair round 2): the canonical item as `/api/state` returns it — the
+ * WHOLE model, not the date/time/status slice the old comparison carried.
+ * `packages/core/src/domain/item.ts` is the schema; every field it carries
+ * is listed here, so the fingerprint below can cover all of it.
+ */
 interface StateItem {
   id: string;
   title: string;
   status: string;
+  kind?: string;
+  projectId?: string | null;
+  stageId?: string;
   plainDate?: string;
   endsDate?: string;
   startsAt?: string;
   endsAt?: string;
+  actualMinutes?: number;
+  estimatedMinutes?: number;
+  schemaVersion?: number;
+  version?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 /**
@@ -61,51 +96,115 @@ async function stateItem(page: Page, title: string): Promise<StateItem | undefin
 }
 
 /**
- * VH.1: an item's date/time/status fields — the ones a disposition (or any
- * stray write) may change — plus the id that names the item, so two snapshots
- * compare item BY item.
+ * VH.1 (repair round 2): an item's FULL write-sensitive field set.
+ *
+ * The old comparison carried id/title/status/plainDate/endsDate/startsAt/
+ * endsAt, so a write that touched only `estimatedMinutes` was INVISIBLE — yet
+ * EVERY write bumps `version` and `updatedAt`
+ * (`packages/core/src/application/schedule-service.ts:56-58`). Those two
+ * fields are what turn "no item was written" from a hope into an ASSERTED
+ * proposition; the rest of the model is carried so the claim covers every
+ * field of an item instead of a chosen slice of them.
  */
 interface ItemFields {
   id: string;
   title: string;
   status: string;
+  kind?: string;
+  projectId?: string | null;
+  stageId?: string;
   plainDate?: string;
   endsDate?: string;
   startsAt?: string;
   endsAt?: string;
+  actualMinutes?: number;
+  estimatedMinutes?: number;
+  schemaVersion?: number;
+  version?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-function dateTimeStatus(item: StateItem): ItemFields {
+function itemFingerprint(item: StateItem): ItemFields {
   return {
     id: item.id,
     title: item.title,
     status: item.status,
+    kind: item.kind,
+    projectId: item.projectId,
+    stageId: item.stageId,
     plainDate: item.plainDate,
     endsDate: item.endsDate,
     startsAt: item.startsAt,
     endsAt: item.endsAt,
+    actualMinutes: item.actualMinutes,
+    estimatedMinutes: item.estimatedMinutes,
+    schemaVersion: item.schemaVersion,
+    version: item.version,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
   };
 }
 
-/** VH.1: the workspace's items, normalized and ordered by id. */
+/**
+ * VH.1: the workspace's items, fingerprinted and ordered by id.
+ *
+ * The coverage guard is the point: the fingerprint must carry EVERY field the
+ * canonical item carries. If the item model grows a field, this pin fails
+ * until the fingerprint covers it — otherwise a write to that field would be
+ * invisible again and "no item was written" would stop being asserted.
+ */
 async function workspaceSnapshot(page: Page): Promise<ItemFields[]> {
-  const items = (await stateItems(page)).map(dateTimeStatus);
+  const items = (await stateItems(page)).map((item) => {
+    const fingerprint = itemFingerprint(item);
+    const uncovered = Object.keys(item).filter((key) => !(key in fingerprint));
+    expect(uncovered).toEqual([]);
+    return fingerprint;
+  });
   return items.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /**
- * VH.1: assert that NO item in the workspace changed. The state is read again
- * after a beat, so a write that is still in flight when the outside click
- * returns cannot slip past the comparison — one read could not see it.
+ * VH.1 (repair round 2): every MUTATING request the page issues, recorded as
+ * it is issued.
+ *
+ * The log is a closed record of the write channel inside the observation
+ * window: a request is appended when it is ISSUED, not when the state it
+ * changes settles — so a write that lands late inside the window cannot hide
+ * behind a read that happened before it. It also sees what the state
+ * comparison cannot: a REFUSED write leaves no state trace at all.
+ */
+function recordMutatingRequests(page: Page): string[] {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const method = request.method().toUpperCase();
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
+    writes.push(`${method} ${new URL(request.url()).pathname}`);
+  });
+  return writes;
+}
+
+/**
+ * VH.1 (repair round 2): assert that NO item in the workspace changed, across
+ * the whole observation window.
+ *
+ * The comparison is REPEATED across the window instead of being read once: a
+ * write that settles late inside the window is caught by the first read that
+ * follows it, not only by the request log. The fingerprint carries `version`
+ * and `updatedAt`, so a write that changed nothing else is still a
+ * difference. The window bounds the probe; the fingerprint and the request
+ * log are what make the negative proposition true inside it.
  */
 async function expectWorkspaceUnchanged(
   page: Page,
   snapshot: ItemFields[],
+  windowMs: number,
 ): Promise<void> {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const deadline = Date.now() + windowMs;
+  do {
     expect(await workspaceSnapshot(page)).toEqual(snapshot);
-    if (attempt < 2) await page.waitForTimeout(150);
-  }
+    await page.waitForTimeout(150);
+  } while (Date.now() < deadline);
 }
 
 function dialog(page: Page) {
@@ -631,6 +730,10 @@ test("VH.1 rollover: an outside click does not dismiss the dialog and changes no
   const listedRows = await dlg.locator(".rollover-row").count();
   expect(before.length).toBeGreaterThan(listedRows);
 
+  // The mutating-request log is armed BEFORE the click, so it covers the
+  // click itself and the whole observation window.
+  const writes = recordMutatingRequests(page);
+
   // The overlay is the full-viewport layer UNDER the dialog; its top-left
   // corner is outside the dialog's 460px box, so the click lands on the
   // overlay itself and not on the dialog.
@@ -649,8 +752,15 @@ test("VH.1 rollover: an outside click does not dismiss the dialog and changes no
   expect(item?.endsAt).toBeUndefined();
   expect(item?.status).toBe("planned");
   // …and NO OTHER item changed either: every item in the workspace, not only
-  // the one the dialog can list.
-  await expectWorkspaceUnchanged(page, before);
+  // the one the dialog can list — compared field by field, `version` and
+  // `updatedAt` included, and repeated across the whole observation window so
+  // a write that settles late INSIDE the window is caught by the read that
+  // follows it.
+  await expectWorkspaceUnchanged(page, before, OBSERVATION_WINDOW_MS);
+  // …and the outside click issued NO write at all. The state comparison
+  // cannot see a write that was REFUSED — it leaves no trace — so the request
+  // log is the second, independent signal: zero mutating requests.
+  expect(writes).toEqual([]);
 });
 
 /**
