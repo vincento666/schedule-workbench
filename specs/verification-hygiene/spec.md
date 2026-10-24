@@ -57,16 +57,16 @@ No product-source write in this unit. The work is evidence.
 2. **改期明天 on a spanning item moves its end with it.** The truth layer states it ("改期明天 moves
    the item to tomorrow … with a spanning item's end moving with it"), and the code agrees —
    `web/app/prototype/use-rollover.ts:113-129` builds the span shift into both the "today" and the
-   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:471`) and the
-   "收回收件箱" branch (`:501`), **not the "tomorrow" branch on a span.** Add that pin.
+   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:483`) and the
+   "收回收件箱" branch (`:525`), **not the "tomorrow" branch on a span.** Add that pin.
 3. **标记完成 preserves the item's dates.** The truth layer states it ("its dates are preserved — a
    finished item simply stops being listed"), but the 005.5 pin asserts `status` only
    (`web/e2e/rollover.spec.ts:154-183`). Add a pin that asserts the date fields are untouched.
 4. **A timed multi-day span's edge resize is tier-granular.** This is the human's 2026-10-23 ruling
    and it is load-bearing, but it is pinned at unit level only
    (`tests/web/timeline-layout.test.ts`): the e2e suite covers a same-day `time_block`'s edge
-   (`web/e2e/timeline-view.spec.ts:1326`) and the multi-day span's **drag** (`:1420`), while the
-   007.2 span-resize pins (`:1193`, `:1255`) use **untimed** spans. Add the missing e2e pin.
+   (`web/e2e/timeline-view.spec.ts:1340`) and the multi-day span's **drag** (`:1434`), while the
+   007.2 span-resize pins (`:1207`, `:1269`) use **untimed** spans. Add the missing e2e pin.
 5. **The truth layer's wording for a date-level item's left edge handle.** The scenario "A date-level
    item's edge resize edits the corresponding date" says "WHEN a user drags the left edge handle of
    a DATE-LEVEL item", but a **single-day** date-level item has no left handle at all
@@ -95,7 +95,7 @@ four changes only**.
 3. **The first click after a drag is swallowed.** After a dnd-kit drag ends, dnd-kit suppresses the
    document click briefly, so the **first** click on the tier control does nothing and the second one
    switches the tier (`web/app/components/timeline-view.tsx:313-324` binds `onClick`; the suppression
-   is documented at `web/e2e/timeline-view.spec.ts:927-928`). The tier control must answer the first
+   is documented at `web/e2e/timeline-view.spec.ts:942`). The tier control must answer the first
    click.
 4. **The unchecked `Object.entries` downcast.**
    `web/app/components/settings-popover.tsx:13-16` casts `Object.entries(...)` to

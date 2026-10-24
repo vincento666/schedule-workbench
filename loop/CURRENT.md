@@ -7,9 +7,7 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
-checker: **SATISFIED_CANDIDATE — round 1, 2026-10-24.** The independent Checker's round 1 found 0 Major in the candidate's own surface and 6 Minor, all dispositioned; the single Major was the Orchestrator's own uncommitted write to 011's contract, since committed. The human ratified a post-acceptance RULING on VH.1.2's unsatisfiable phrase (questionnaire `ask_204c2a21d344ac8bff3b0b48`); no criterion was relaxed. The candidate is commit `e48218c` ("hygiene: pin what the truth layer promises"), built on the Orchestrator's prune-rule commit `f10c196`.
-review_fingerprint: 6a72b559102c4801bbf4040dc620e6f027bbc64a4ce782d2f4ef9ff826e0f754
-state: UNIT_VH_1_REVIEWER
+state: UNIT_VH_1_REPAIR_ROUND_1
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -106,16 +104,23 @@ goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-
   open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
   the unit's scope changed.
 
-next: **VH.1 is BUILT (`e48218c`) and the Checker's round 1 returned SATISFIED_CANDIDATE; the next
-  bounded action is the REVIEWER's trust audit** over the unit's diff from base `af3264f` — which
-  includes the Orchestrator's VH.1.6 prune-rule commit `f10c196` and the truth layer's date-level SPAN
-  wording correction — then the Compound Gate, then the Goal Gate, and only then VH.2. The Reviewer
-  must independently re-derive the four mutation proofs, audit the truth layer's diff and the archived
-  proposal, confirm the prune rule as a learning write, and recompute the diff fingerprint. After
-  VH.1 closes, VH.2 (the three recorded defects plus the controlled-revert reproduction) runs, and
-  then the two units the human added to slice 011 on 2026-10-24 (011.3 the landing ghost, 011.4 the
-  user-controlled persisted row order) — see `specs/011-gantt-time-axis/spec.md`'s "The human's
-  2026-10-24 request" section. Direction 2's T1 comes after them. No push, no deploy.
+next: **VH.1's repair round.** The Reviewer's trust audit (over base `af3264f` → head `fa0b622`)
+  returned **PASS WITH FINDINGS**, risk low, 0 Major and 6 Minor, and two of them need a Builder
+  repair before the Goal Gate: **M-2** the VH.1.4 pin's snap margin is 1.333 px to the decisive
+  rounding boundary, not the 2.67 px the disposition assumed, so the drop moves from 03:40 to 03:35
+  (2.67 px, the same assertion, the same discrimination) and the recorded reason is restated with the
+  measured margin and the `TIMELINE_GRID_STEP_PX >= 7` precondition; **M-6** the VH.1.1 pin's
+  "changes no item" assertion covered only the one item the rollover dialog can list, so it is
+  extended to EVERY item in the workspace, per the house's "enumerate every instance of its
+  container" precedent. The other four findings are Orchestrator record corrections and are already
+  applied (the seven stale `file:line` citations, the three TODO.md rows that still claimed the unit
+  was pending the human's acceptance, the Active Lessons size figure, and the acknowledgement of the
+  slice-011 reopen record in the unit's ledger). **The verdict fields are CLEARED for the repair
+  round** — the Orchestrator invalidates prior verdicts before a new product write, and the write
+  guard refuses a product write while a `review_fingerprint` is present. After the repair: the
+  **incremental Reviewer** audits the post-audit surface, then the Compound Gate, then the Goal Gate.
+  Then VH.2, then the two units the human added to slice 011 (011.3 the landing ghost, 011.4 the
+  user-controlled persisted row order). No push, no deploy.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
