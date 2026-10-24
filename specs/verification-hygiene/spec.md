@@ -1,11 +1,14 @@
 # Verification Hygiene (a change unit, not a slice)
 
-status: draft
+status: accepted
+accepted_on: 2026-10-24
 proposed: 2026-10-24
-execution_authority: NONE — this document is a DRAFT. Nothing in it is executed yet: there is no
-  product write, no truth-layer change and no acceptance evidence. The write guard is deliberately
-  closed (`loop/CURRENT.md` `status: draft`). The Contract Gate is OPEN and the human's acceptance
-  is what authorizes execution.
+execution_authority: STARTED 2026-10-24 — the human accepted the contract AS DRAFTED on 2026-10-24
+  (questionnaire `ask_de73b64763a43d627f9fa7ae`, option a on the scope question and option a on the
+  prune-rule question): the whole contract runs as drafted, VH.1 and VH.2 in that order, and the
+  Active Lessons prune work is the RULE only — no Active Lesson is deleted in this unit. The
+  Objective Acceptance block was not edited, narrowed or reordered at acceptance; its md5 is recorded
+  in "Contract Gate decisions" below.
 parent_contract: none — this unit does not reopen slice 9 (011) nor slice 8 (010); it is a change
   unit over surfaces those two slices delivered, and it inherits none of their contracts or scopes.
 
@@ -284,6 +287,18 @@ contract.
 
 ## Contract Gate decisions
 
-To be recorded when the human rules. The open decisions are the acceptance of this contract as
-drafted (including its two-unit split), and the confirmation that Direction 2's slice numbers stay
-`specs/012-*` … `specs/015-*` while this change unit takes a descriptive id and no slice number.
+- **2026-10-24 — the human accepted the contract AS DRAFTED** (questionnaire
+  `ask_de73b64763a43d627f9fa7ae`). The whole contract runs: **VH.1** (the pins, the truth-layer
+  wording, the prune rule) and then **VH.2** (the four fixes, then the controlled-revert question),
+  each unit with its own RED→GREEN cycle, its own Checker round and its own Reviewer. Nothing was
+  added, removed, reordered or narrowed at acceptance.
+- **2026-10-24 — the Active Lessons prune question was settled in favour of the RULE ONLY** (the
+  same questionnaire, option a): this unit writes the prune rule and **deletes no Active Lesson**;
+  the first application of the rule stays a separate, human-visible decision. This is what VH.1.6
+  and the Deferred list already said, so **no criterion changed**.
+- **2026-10-24 — the change unit's identity was confirmed**: it takes a **descriptive id and no
+  slice number**, so Direction 2's T1–T4 keep `specs/012-*` … `specs/015-*` exactly as the human
+  ruled on the same day (`ask_30f385d083882597f507623d`).
+- **Acceptance integrity:** the Objective Acceptance block (16 items) was not edited at acceptance.
+  Its md5 is **`a52af65cd42023ae2dd4e50a1e0c20d5`** and it must not change afterwards; any later
+  change is a recorded **ruling** or **waiver**, never a narrowing.

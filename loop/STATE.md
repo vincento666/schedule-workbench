@@ -2,12 +2,14 @@
 
 ## Current Checkpoint
 
-- **Objective/contract:** the **verification-hygiene change unit**, drafted at
-  `specs/verification-hygiene/spec.md` (status: **draft**, 2026-10-24). It is NOT accepted yet and
-  **no product write is authorized** (`loop/CURRENT.md` `status: draft`, `state: CONTRACT_DRAFT`).
-  Slice 9 (**011 Gantt Time Axis**) is **CLOSED** at its Goal Gate (2026-10-23) — SATISFIED WITH TWO
-  HUMAN WAIVERS — and the pointer moved to this change unit only because the human ordered the
-  hygiene debt to be cleared first.
+- **Objective/contract:** the **verification-hygiene change unit** at
+  `specs/verification-hygiene/spec.md` — **ACCEPTED by the human on 2026-10-24, as drafted**
+  (questionnaire `ask_de73b64763a43d627f9fa7ae`). The write surface is open for this unit's units
+  (`loop/CURRENT.md` `status: contracted`), `current_unit` is **VH.1**, and the Objective Acceptance
+  block (16 items) was not edited at acceptance — its md5 is `a52af65cd42023ae2dd4e50a1e0c20d5`. Slice
+  9 (**011 Gantt Time Axis**) is **CLOSED** at its Goal Gate (2026-10-23) — SATISFIED WITH TWO HUMAN
+  WAIVERS — and the pointer moved to this change unit because the human ordered the hygiene debt to
+  be cleared first.
 - **What the closed slice delivered (why the debt exists).** The timeline had two time axes that did
   not agree: the row axis carried a time and the column axis was seven separate cells with gutters,
   so a bar's width was not its duration. 011 gave the view **one continuous wall-clock axis** over
@@ -49,29 +51,32 @@
   directory — this line does not correct it; the numbering correction rides on the materialization.
   (3) The **hygiene debt is cleared FIRST, as an independent unit**, and only then does Direction 2's
   T1 open — one contract must not carry two success predicates.
-- **The drafted unit (what the human is being asked to accept).** Two bounded units, in order, each
-  with its own RED→GREEN cycle, its own Checker round and its own Reviewer. **VH.1** — no product
-  source: pin the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's preserved
-  dates and a timed multi-day span's tier-granular edge resize (each mutation-proven red), correct the
-  truth layer's date-level SPAN wording, write the Active Lessons prune rule (no lesson deleted).
-  **VH.2** — four bounded fixes (the settings surface's per-field error element, the empty timeline's
-  axe scan and its `scrollable-region-focusable` violation, the tier control's first click after a
-  drag, the unchecked `Object.entries` downcast) plus the controlled-revert question settled by
-  REPRODUCTION (either fixed with a RED pin, or refuted with recorded evidence). The unit takes **no
-  slice number** — 001–011 and 012–015 are reserved for slices.
+- **The unit (ACCEPTED as drafted, 2026-10-24).** Two bounded units, in order, each with its own
+  RED→GREEN cycle, its own Checker round and its own Reviewer. **VH.1** — no product source: pin the
+  rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's preserved dates and a timed
+  multi-day span's tier-granular edge resize (each mutation-proven red), correct the truth layer's
+  date-level SPAN wording, write the Active Lessons prune rule (the human settled it: **the rule
+  only — no Active Lesson is deleted**). **VH.2** — four bounded fixes (the settings surface's
+  per-field error element, the empty timeline's axe scan and its `scrollable-region-focusable`
+  violation, the tier control's first click after a drag, the unchecked `Object.entries` downcast)
+  plus the controlled-revert question settled by REPRODUCTION (either fixed with a RED pin, or
+  refuted with recorded evidence). The unit takes **no slice number** — 001–011 and 012–015 are
+  reserved for slices.
 - **The gates on 011's final tree (unchanged since the closure).** Root vitest 32 files / 217 tests;
   three typechecks exit 0; the full Playwright suite 296 passed; `build:gate` exit 0;
   `openspec validate --specs` 4 passed; the write isolation clean; no stray artifacts; the distDir
   restored; the 002 baseline byte-identical; **3210 = PID 53795 untouched**; 3211 free before and after
   every run. **No product code changed after `acf74e4`** — the two repair rounds touched the truth layer
   and the ledger only.
-- **Remaining problems, risks and gates.** (1) **The Contract Gate on the drafted contract is open** —
-  the next bounded action. (2) **Direction 2 (team-project-workbench)** is accepted as product intent
-  and ordered after this unit; it needs its own Open Loop alignment, its own spec (`specs/012-*` …) and
-  its own Contract Gate — it does not inherit 011's contract or scope. (3) **Deferred backlog**
-  (`loop/TODO.md`): the waived narrowest bar's grab affordance, the `nested-interactive` a11y finding,
-  the four deferred engineering candidates, the Active Lessons' first application of the prune rule,
-  the 011.1 fingerprint rows (waived, recorded only), and the two 011 rows this unit claims.
+- **Remaining problems, risks and gates.** (1) **VH.1 is open and unbuilt** — the next bounded
+  action. Its pins are characterization pins, so each one's RED is a recorded, reverted mutation; a
+  pin that has never been red is not evidence. (2) **Direction 2 (team-project-workbench)** is
+  accepted as product intent and ordered after this unit; it needs its own Open Loop alignment, its
+  own spec (`specs/012-*` …) and its own Contract Gate — it does not inherit 011's contract or scope.
+  (3) **Deferred backlog** (`loop/TODO.md`): the waived narrowest bar's grab affordance, the
+  `nested-interactive` a11y finding, the four deferred engineering candidates, the Active Lessons'
+  first application of the prune rule, the 011.1 fingerprint rows (waived, recorded only), and the
+  two 011 rows this unit claims.
 - **Harness facts on record.** The context pack's total budget is 96000 B and the Active Lessons cap
   24000 B (the section is at 22505 B — close to the truncation edge, and the cut drops the NEWEST
   lessons first). The `split_scope` manifest defect, the gate-log overwrite, the fingerprint's
@@ -87,9 +92,10 @@
 - **Evidence location:** `specs/verification-hygiene/tasks.md` for this unit; slice 9's evidence stays
   in `specs/011-gantt-time-axis/tasks.md`, and the re-entry review that routed the candidates is
   `.omx/drafts/2026-10-23-slice-011-product-reentry.md` (`ad5007d`).
-- **Next bounded action:** the **human's Contract Gate on the drafted contract** — accept it as
-  drafted, or change it. On acceptance the Orchestrator opens VH.1, points the write guard at
-  `status: contracted`, and the unit runs Builder → Checker → Reviewer → Compound Gate → Goal Gate.
-  No product write until then.
+- **Next bounded action:** **build VH.1** — the four e2e pins with their mutation proofs, the truth
+  layer's date-level SPAN wording correction with its archived change proposal, and the Active
+  Lessons prune rule (Orchestrator-written, no lesson deleted). Then Checker → Reviewer → Compound
+  Gate → Goal Gate, and only then VH.2. Direction 2's Open Loop alignment starts after both units
+  close. No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.

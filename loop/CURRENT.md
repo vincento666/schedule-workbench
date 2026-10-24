@@ -6,8 +6,8 @@ shape: Goal
 readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
-current_unit: VH.0
-state: CONTRACT_DRAFT
+current_unit: VH.1
+state: CONTRACT_ACCEPTED
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -21,12 +21,14 @@ state: CONTRACT_DRAFT
 # was unaccepted: the guard's allow-list is
 # contracted|active|implementing|closed-loop|repairing
 # (`loop/hooks/pretool.sh:293-296`), so anything else blocked every
-# product-source write. The contract was ACCEPTED on 2026-10-23, so the status is
-# now `contracted` and the surface is open. `checker`, `reviewer` and
+# product-source write. 011's contract was ACCEPTED on 2026-10-23 and the
+# verification-hygiene contract on 2026-10-24, so the status is now
+# `contracted` and the surface is open for this unit's units. `checker`,
+# `reviewer` and
 # `review_fingerprint` stay ABSENT until a unit has a verdict and a reviewed
 # surface — the guard blocks a write while a stale fingerprint is present, so
 # they must be cleared at every unit transition.
-status: draft
+status: contracted
 verifier: loop/VERIFIERS.md
 verifier_anchor: verification-hygiene
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -60,7 +62,7 @@ budget_policy: the verification-hygiene change unit only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 9258458
+base: af3264f
 merge_target: main
 frozen_scope: per the DRAFT verification-hygiene contract (`specs/verification-hygiene/spec.md`,
   2026-10-24): **VH.1** pins what the truth layer already promises and changes NO product source —
@@ -83,41 +85,33 @@ frozen_scope: per the DRAFT verification-hygiene contract (`specs/verification-h
   this line does not touch that file); no mobile/AI/sync/deploy/push, and no push of any kind.
 
 evidence_location: specs/verification-hygiene/tasks.md
-goal_gate: **WAITING_HUMAN — the verification-hygiene Contract Gate (2026-10-24).** Slice 9 (011
-  Gantt Time Axis) closed on 2026-10-23 as **SATISFIED WITH TWO HUMAN WAIVERS** (unit 011.2
-  SATISFIED WITH TWO HUMAN WAIVERS; acceptance items 1–14 MET and never narrowed, the Objective
-  Acceptance block byte-identical at `2e9716f74f2d2810beab49f757b0aa4c`); that verdict, its evidence
-  and its waivers live in `specs/011-gantt-time-axis/tasks.md` and in `loop/VERIFIERS.md`'s 011
-  section, and this pointer carries only the one-line state. **The next change is not a slice:** the
-  human ruled on 2026-10-24 (questionnaire `ask_30f385d083882597f507623d`, option a on all three)
-  that the team-project-workbench PRD is accepted as Direction 2's product intent, that Direction
-  2's T1–T4 materialize as `specs/012-*` … `specs/015-*` while the PRD file stays untouched in
-  another line's untracked `docs/prd/`, and that the **hygiene debt is cleared first, as an
-  independent unit**. The contract is DRAFTED at `specs/verification-hygiene/spec.md` (status: draft)
-  with its ledger at `specs/verification-hygiene/tasks.md` and its gate set drafted in
-  `loop/VERIFIERS.md`'s verification-hygiene section; **nothing has been executed**: there is no
-  builder output, no checker verdict, no reviewer audit, and the product write surface is closed
-  (`status: draft`). **The human's acceptance of that contract is the gate.**
+goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-24 (as drafted) and
+  unit VH.1 is open.** The human accepted it in questionnaire `ask_de73b64763a43d627f9fa7ae`
+  (option a on the scope question, option a on the prune-rule question: the Active Lessons prune work
+  is the RULE only, and no Active Lesson is deleted in this unit). The Objective Acceptance block (16
+  items) was not edited, narrowed or reordered at acceptance, and its md5 is
+  `a52af65cd42023ae2dd4e50a1e0c20d5`; any later change is a recorded ruling or waiver, never a
+  narrowing. The unit's evidence lives in `specs/verification-hygiene/tasks.md`; its gate set is in
+  `loop/VERIFIERS.md`'s verification-hygiene section. **For provenance:** slice 9 (011 Gantt Time
+  Axis) closed on 2026-10-23 as SATISFIED WITH TWO HUMAN WAIVERS (unit 011.2 SATISFIED WITH TWO
+  HUMAN WAIVERS; acceptance items 1–14 MET and never narrowed, the Objective Acceptance block
+  byte-identical at `2e9716f74f2d2810beab49f757b0aa4c`); that verdict, its evidence and its waivers
+  live in `specs/011-gantt-time-axis/tasks.md` and in `loop/VERIFIERS.md`'s 011 section. Direction 2
+  (team-project-workbench) is accepted as product intent and ordered AFTER this unit (questionnaire
+  `ask_30f385d083882597f507623d`): its T1–T4 materialize as `specs/012-*` … `specs/015-*`, the PRD
+  file stays untouched in another line's untracked `docs/prd/`, and Direction 2 returns to Open Loop
+  with its own alignment and its own Contract Gate once this unit closes. **The write surface is
+  open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
+  the unit's scope changed.
 
-next: **The human's Contract Gate on the DRAFTED verification-hygiene contract
-  (`specs/verification-hygiene/spec.md`, drafted 2026-10-24) — accept it as drafted, or change it.**
-  Slice 9 (011) is CLOSED at its Goal Gate (see `goal_gate`) and **no product write is authorized**
-  — the product write surface is CLOSED (`status: draft`) until the contract is accepted. The
-  human's 2026-10-24 rulings (questionnaire `ask_30f385d083882597f507623d`) are: the
-  team-project-workbench PRD is **accepted as Direction 2's product intent**; Direction 2's T1–T4
-  materialize as `specs/012-*` … `specs/015-*` while the PRD file stays untouched in another
-  line's untracked `docs/prd/`; and the **hygiene debt is cleared FIRST, as an independent unit**,
-  before Direction 2's T1 opens. That unit is the drafted contract: **VH.1** pins what the truth
-  layer already promises (the rollover's outside click, 改期明天 on a span, 标记完成's dates, a
-  timed multi-day span's edge resize) plus the truth-layer wording and the Active Lessons prune
-  rule; **VH.2** fixes the three recorded defects (the shared settings error element, the unscanned
-  empty timeline, the swallowed first click after a drag) plus the unchecked downcast, and settles
-  the controlled-revert question by reproduction. **The change unit deliberately takes NO slice
-  number** — the slice numbers 001–011 and 012–015 are reserved for slices. Direction 2 returns to
-  Open Loop after this unit closes: its own product-intent conversation, its own spec, its own
-  Contract Gate. **Also still on the backlog:** the waived narrowest bar's grab affordance, the
-  `nested-interactive` a11y finding, the four deferred engineering candidates, and the Active
-  Lessons' first application of the prune rule.
+next: **Run unit VH.1** — the four e2e pins (each mutation-proven red), the truth layer's
+  date-level SPAN wording correction with its archived change proposal, and the Active Lessons prune
+  rule (the Orchestrator writes it; **no Active Lesson is deleted**). **VH.1 changes NO product
+  source**: its pins are characterization pins whose RED is a recorded, reverted mutation, and the
+  truth-layer change goes through the house's archive route (revert the truth file first, re-paste
+  `## Purpose` by hand). After the build: Checker round → Reviewer → Compound Gate → Goal Gate, and
+  only then VH.2. Direction 2's Open Loop alignment starts after both units close. No push, no
+  deploy, no CI target.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
