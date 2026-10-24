@@ -57,11 +57,11 @@ No product-source write in this unit. The work is evidence.
 2. **改期明天 on a spanning item moves its end with it.** The truth layer states it ("改期明天 moves
    the item to tomorrow … with a spanning item's end moving with it"), and the code agrees —
    `web/app/prototype/use-rollover.ts:113-129` builds the span shift into both the "today" and the
-   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:483`) and the
-   "收回收件箱" branch (`:525`), **not the "tomorrow" branch on a span.** Add that pin.
+   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:542`) and the
+   "收回收件箱" branch (`:584`), **not the "tomorrow" branch on a span.** Add that pin.
 3. **标记完成 preserves the item's dates.** The truth layer states it ("its dates are preserved — a
    finished item simply stops being listed"), but the 005.5 pin asserts `status` only
-   (`web/e2e/rollover.spec.ts:154-183`). Add a pin that asserts the date fields are untouched.
+   (`web/e2e/rollover.spec.ts:213-242`). Add a pin that asserts the date fields are untouched.
 4. **A timed multi-day span's edge resize is tier-granular.** This is the human's 2026-10-23 ruling
    and it is load-bearing, but it is pinned at unit level only
    (`tests/web/timeline-layout.test.ts`): the e2e suite covers a same-day `time_block`'s edge
