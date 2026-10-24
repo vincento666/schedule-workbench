@@ -54,33 +54,6 @@ file it names, and a pointer that is re-broken by the next edit is not a fact at
 appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
 such a line is labelled with its commit.
 
-**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
-cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
-line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
-M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
-above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
-file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
-appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
-such a line is labelled with its commit.
-
-**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
-cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
-line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
-M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
-above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
-file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
-appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
-such a line is labelled with its commit.
-
-**How this section points into source.** A pointer that says WHICH test or WHICH symbol is in view is
-cited by the test's **TITLE** or by the **SYMBOL** (a function, a constant, an element) — **never by a
-line number**. This unit's own insertions re-staled a line-number pointer three times: the Reviewer's
-M-1, the incremental Reviewer's N-3, and again after the second repair round (which inserted 99 lines
-above the cited ones). The house's rule is that a stale pointer reads as a false statement about the
-file it names, and a pointer that is re-broken by the next edit is not a fact at all. A line number
-appears only where it is bound to the tree it was measured on — a recorded RED's assertion line — and
-such a line is labelled with its commit.
-
 ### VH.1 — Pin what the truth layer already promises
 
 No product-source write in this unit. The work is evidence.
