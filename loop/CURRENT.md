@@ -4,12 +4,10 @@ project: schedule-workbench
 mode: Open Loop
 shape: Goal
 readiness_level: L1
-contract: specs/011-gantt-time-axis/spec.md
+contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
-parent_contract: specs/010-week-start-reachability/spec.md
-parent_contract_anchor: Accepted Scope
-current_unit: 011.2
-state: SLICE_011_CLOSED
+current_unit: VH.0
+state: CONTRACT_DRAFT
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -30,124 +28,97 @@ state: SLICE_011_CLOSED
 # they must be cleared at every unit transition.
 status: draft
 verifier: loop/VERIFIERS.md
-verifier_anchor: 011-gantt-time-axis
+verifier_anchor: verification-hygiene
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
-success_predicate: (1) The timeline's horizontal axis is ONE continuous wall-clock axis over the
-  visible week: the seven days are equal, adjacent segments of it (no gutter), and a bar's width is
-  its duration's share of the week — a 60-minute bar is 1/168 of the axis width — independent of the
-  day it sits on; the 006.UAT R4 56px readability floor is REVERSED (its reason moved to the left
-  column), so a bar's width is its duration. (2) The tier is switchable between 1h / 30min / 15min
-  (default 30min); it is the drag/resize snapping grid AND the zoom, with a constant 8 CSS px grid
-  step (1h -> the week is 1344px, 30min -> 2688px, 15min -> 5376px); NO time tick marks and no tick
-  labels are drawn - the week dates are the axis's only markers. (3) The axis scrolls horizontally
-  (scroll width > client width at the 30min and 15min tiers), the seven segments are exactly equal,
-  the header's dates scroll in lockstep with the rows, and the view opens on the current day.
-  (4) The row label shows the item's title and NO date and NO time; the
-  column is at least 120 CSS px and stays fixed while the axis scrolls; a bar's accessible name and
-  tooltip carry its time range. (5) Dragging a timed bar moves its start instant to follow the
-  pointer, snapped to the tier, with the duration preserved, persisted and undoable; the target is
-  resolved by pointer hit-testing against the axis, never from a stale overlay; a date-level item's
-  drag stays day-granular; and a timed item that SPANS MULTIPLE DAYS is the carve-out - it shifts as a
-  whole by WHOLE DAYS, preserving its length in days AND its time of day (the human's ruling of
-  2026-10-23, questionnaire ask_8308b58da10214a31fdaeace). (6) A timed item — including a `time_block` — exposes edge handles; an
-  edge drag moves that edge along the wall clock, snapped to the tier, with a one-tick minimum
-  duration and the model's bounds respected; a date-level item keeps its day-granularity resize.
-  (7) A multi-day span renders as ONE bar from its start instant to its end instant, clipped to the
-  visible week, with squared continuation ends, and dragging it shifts both endpoints by the same
-  wall-clock delta - for a timed multi-day span that delta is a whole-day delta, so its time of day is
-  preserved too, and its exact times stay editable through the tier-granular edge handles. (8) The tier is view-local: not in `workspace.json`, not in the schema, not
-  surviving a reload. (9) No schema change, no `schemaVersion` bump, no new dependency, no new
-  view, no change to the item model, the wall-clock predicates, the week-start rule, the matrix, the
-  month grid, the table view or the week agenda. (10) The captured default view is unchanged and the
-  002 baseline PNGs stay byte-identical. (11) The `timeline-view` truth layer carries the delivered
-  behavior through archived change proposals and `openspec validate --specs` passes. (12) root
-  vitest + 3 typechecks + full playwright + `.next-gate` build pass, `git diff --exit-code` and
-  `git diff --cached --exit-code` are exit 0, `web/next-env.d.ts` still imports `./.next/dev`, 3210
-  untouched and 3211 free. (13) The timeline keeps its region/grid roles and its seven day
-  columnheaders' accessible names, every bar's accessible name carries its time range, the tier
-  control has an accessible name and is keyboard-operable, and the timeline's axe scan stays
-  clean. (14) Every new string comes from `strings.ts` in zh-CN.
+success_predicate: (1) The truth layer's promises about the rollover dispositions, the settings
+  surface and the timeline's edges are PINNED — an outside click does not dismiss the rollover
+  dialog, 改期明天 moves a spanning item's end with it, 标记完成 preserves the item's dates, and a
+  timed multi-day span's edge resize is tier-granular — each pin proven red by a recorded, reverted
+  mutation, and the truth layer's date-level edge-resize scenario names the DATE-LEVEL SPAN case.
+  (2) The Active Lessons prune rule is written, and no Active Lesson is deleted. (3) The settings
+  surface gives each field its own error element, so committing one field does not clear the other
+  field's visible error. (4) The a11y gate scans the EMPTY timeline, and its serious
+  `scrollable-region-focusable` violation is gone while the populated scan stays green. (5) The tier
+  control answers the FIRST click after a dnd-kit drag ends. (6) The settings surface's option
+  lookup is type-safe, with no unchecked `Object.entries` downcast. (7) The controlled-revert path
+  is reproduced and fixed, or refuted with recorded evidence. (8) Every behavior this unit changes is
+  carried in `openspec/specs/` through exactly one archived change proposal per unit, and no truth
+  scenario is weakened or deleted. (9) The gates are green on the final tree: root vitest, the three
+  typechecks, the full Playwright suite, `build:gate`, `openspec validate --specs`, the tracked write
+  isolation, `git diff --exit-code` and `git diff --cached --exit-code` exit 0, the 002 baseline
+  byte-identical, 3210 = PID 53795 untouched and 3211 free before and after every Playwright run.
+  (10) Nothing in the contract's Deferred and Non-goals lists is touched: the waived grab
+  affordance, the two waived 011.1 fingerprint rows, the `nested-interactive` finding, the four
+  refactor candidates, the Active Lessons' first prune, and every Direction 2 behavior. (11) Every
+  new user-visible string comes from `strings.ts` in zh-CN. The Objective Acceptance block is not
+  edited after acceptance; its md5 is recorded at acceptance and any later change is a recorded
+  ruling or waiver, never a narrowing.
+
 max_attempts: 3 per failing behavior
 ttl_or_deadline: current development turn
-budget_policy: Slice 9 (011) only
+budget_policy: the verification-hygiene change unit only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: ad5007d
+base: 9258458
 merge_target: main
-frozen_scope: **SLICE 9 (011) IS CLOSED AND ITS SCOPE IS SPENT** (per the ACCEPTED 011 contract, 2026-10-23, as revised) — 011.1 is CLOSED and its scope is
-  spent (read/geometry: one continuous wall-clock axis over
-  the visible week, equal adjacent day segments, the tier as an undrawn snapping grid plus zoom with
-  a constant 8px grid step, the
-  horizontal scroll, the title row label, the bar's time range in its accessible name); 011.2 is the
-  OPEN unit (interaction: wall-clock drag with the duration preserved, the snap step following the
-  CURRENTLY SELECTED TIER per the human's post-acceptance ruling, tier-granular edge resize, handles on
-  timed blocks including `time_block`, undo + persistence, AND the deferred F-1 ARIA repair —
-  `role="rowgroup"` on `.timeline-body` with the empty state moved out — carried by an orchestrator note
-  in the contract and surfaced to the human) plus their pins; no schema change and no
-  `schemaVersion` bump; no new dependency; no new view; no change to the item model, the wall-clock
-  predicates, the week-start rule, the matrix, the month grid, the table view or the week agenda; no
-  change to the row set, the row order, the week navigation or the empty state (the F-1 repair moves
-  the empty state's DOM position, it does not change the empty state itself); the tick tier is
-  view-local and is NOT persisted; no re-capture of the 002 baseline PNGs (the capture asserts the
-  matrix grid and never opens the timeline); no drawn time ticks or tick labels; no virtualization of
-  the axis; no fit-to-viewport mode; no day-scoped axis level; no cross-midnight `time_block`; no
-  pinch-zoom or axis-drag panning; no change to the week
-  agenda's own 06:00–24:00 axis; nothing from `docs/prd/` (another line's live, unaccepted PRD
-  drafts — 010's contract forbade touching them and the human ruled on 2026-10-21 to keep them);
-  no OpenSpec backfill of slices 001–007; no mobile/AI/sync/deploy/push.
-evidence_location: specs/011-gantt-time-axis/tasks.md
-goal_gate: **SLICE 9 (011 Gantt Time Axis) SATISFIED AND CLOSED (2026-10-23) — UNIT 011.2 SATISFIED WITH TWO
-  HUMAN WAIVERS.** 011.2 was the slice's LAST unit, so the slice closes with it. The unit's inputs: the
-  candidate (BUILT `acf74e4`, REPAIRED `f6a4c53` and `f100638` — the truth layer and the ledger only, **zero
-  product code**: `git diff acf74e4 HEAD -- web/ tests/ packages/ src/` is 0 bytes); the Checker evidence
-  (three independent rounds, each SATISFIED_CANDIDATE — round 1's single Major was a genuine conflict
-  between two of the contract's own clauses, closed by the HUMAN'S RULING with no code change; rounds 2 and
-  3 returned 0 Major, and round 2 MEASURED the ruled behaviour on the real UI); the Reviewer trust review
-  (the main audit **PASS WITH FINDINGS**, risk medium, 7 findings, over `3ca9191` -> `847166e`, plus TWO
-  incremental reviews over the post-audit surface, risk low, whose findings are all dispositioned); and the
-  limits (`max_attempts: 3` per failing behavior — three Checker rounds and two repair rounds used; the TTL
-  is the turn; the budget "Slice 9 (011) only" HELD: no schema change, no `schemaVersion` bump, no new
-  dependency, no new view, no change to the item model, the wall-clock predicates, the week-start rule, the
-  matrix, the month grid, the table view or the week agenda, the tier view-local and unpersisted, no drawn
-  ticks, the 002 baseline byte-identical). **Acceptance items 1-14 are MET and were never narrowed** — the
-  Objective Acceptance block is byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`) from `ddaf555` onward,
-  and both human rulings are recorded as a post-acceptance RULING and a post-acceptance WAIVER, never as a
-  change to a criterion. **TWO WAIVERS (2026-10-23, questionnaire `ask_46540e78a0d137e7074c076e`, option a
-  on both):** (a) the narrowest bar's 2 CSS px grab affordance is **WAIVED, NOT MET** — the necessary
-  consequence of acceptance item 6, which REQUIRES the edge handles and is itself MET; the affordance is
-  deferred to a later unit; (b) the house rule that a diff fingerprint never lives in the evidence file is
-  **WAIVED for 011.1's two closed rows only**. **The gates on the final tree:** root vitest 32 files / 217
-  tests, three typechecks exit 0, the full Playwright suite 296 passed, `build:gate` exit 0,
-  `openspec validate --specs` 4 passed, the write isolation clean for every path the unit owns, no stray
-  artifacts, the distDir restored, the 002 baseline byte-identical, 3210 = PID 53795 untouched, 3211 free
-  before and after every run. **For provenance:** slice 010 closed on 2026-10-21 as SATISFIED WITH ONE
-  CLAUSE WAIVED BY THE HUMAN, and 011 was a SUPPLEMENT to 010, not a reopening of it. The accepted contract
-  is `specs/011-gantt-time-axis/spec.md` (`status: accepted`, `accepted_on: 2026-10-23`) and is now CLOSED
-  with its verdict; its ledger is `specs/011-gantt-time-axis/tasks.md`; the 011 section of
-  `loop/VERIFIERS.md` is ACTIVE for the closed slice.
-next: **The Product Re-entry Review for slice 9's close is DELIVERED (`.omx/drafts/2026-10-23-slice-011-product-reentry.md`, committed `ad5007d`); the next bounded action is the HUMAN'S SELECTION among its three candidates, then Direction 2's product-intent conversation.** Slice 9 (011) is CLOSED at
-  its Goal Gate (see `goal_gate`), and **no product write is authorized** — the product write surface is
-  CLOSED (`status: draft`) until a new contract is accepted. The review recommends **Direction 2
-  (team-project-workbench)** as the next line, with the recorded hygiene debt (the 010 review's candidates
-  A and B, and 011's own leftovers) taken FIRST as a small unit and NOT mixed into Direction 2's first slice
-  — one contract must not carry two success predicates — and it recommends AGAINST treating the PRD's own
-  slice numbering (`011-014`) as still valid: `specs/011-gantt-time-axis` is slice 9's, so the materialization
-  has to be `012-015`. **The human's ordering is already on record (2026-10-22): Direction 2
-  (team-project-workbench) comes after 011.** It needs its own product-intent conversation and its own
-  Contract Gate — it is NOT a continuation of 011's contract and it does not inherit 011's scope. Its PRD
-  proposal (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is still an unaccepted proposal in another
-  line's untracked directory, which this line must not touch; the human's product-intent conversation decides
-  whether this line adopts that draft or writes its own, and who owns that file's numbering correction.
-  **Also on the
-  backlog for the next slice, from the closures just made:** the narrowest bar's grab affordance (the 2px
-  strip the human WAIVED as a consequence of acceptance item 6), an empty-timeline axe scan, a standing e2e
-  pin for a timed multi-day span's edge resize, the truth layer's wording for a date-level item that has only
-  one edge handle, and the Active Lessons prune rule (the section is at 22505 B against the 24000 B cap).
-  **The human's ruling, in one line:** a timed item that spans multiple days shifts as a whole by whole days
-  (its length in days and its time of day are unchanged, 007.2's behavior); acceptance item 5 governs a
-  SINGLE-DAY timed bar and item 7 governs EVERY multi-day span; a timed span's exact times stay editable
-  through the tier-granular edge handles.
+frozen_scope: per the DRAFT verification-hygiene contract (`specs/verification-hygiene/spec.md`,
+  2026-10-24): **VH.1** pins what the truth layer already promises and changes NO product source —
+  the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's preserved dates, and a
+  timed multi-day span's tier-granular edge resize (each mutation-proven red), plus the truth
+  layer's date-level SPAN wording and the Active Lessons prune rule (no lesson deleted); **VH.2**
+  fixes four recorded defects and settles one question — the settings surface's per-field error
+  element, the empty timeline's axe scan and its `scrollable-region-focusable` violation, the tier
+  control's first click after a drag, the unchecked `Object.entries` downcast, and the
+  controlled-revert path reproduced or refuted. **The change unit takes NO slice number** — the
+  numbers 001–011 and 012–015 belong to slices. NOT in this unit: the waived narrowest bar's grab
+  affordance (the human's 2026-10-23 waiver), the two waived 011.1 fingerprint rows, the
+  `nested-interactive` a11y finding, the four deferred engineering candidates, the Active Lessons'
+  first prune, any Direction 2 behavior, no new view, no new dependency, no schema change and no
+  `schemaVersion` bump, no change to the item model, the rollover's dispositions, the settings
+  surface's two settings, the week-start rule, the wall-clock predicates, the matrix, the month grid,
+  the table view or the week agenda, no change to 011's accepted 16px bar floor or to the 011.2
+  handles, no re-capture of the 002 baseline PNGs, and nothing from `docs/prd/` (another line's
+  untracked PRD drafts — the human ruled on 2026-10-21 to keep them, and again on 2026-10-24 that
+  this line does not touch that file); no mobile/AI/sync/deploy/push, and no push of any kind.
+
+evidence_location: specs/verification-hygiene/tasks.md
+goal_gate: **WAITING_HUMAN — the verification-hygiene Contract Gate (2026-10-24).** Slice 9 (011
+  Gantt Time Axis) closed on 2026-10-23 as **SATISFIED WITH TWO HUMAN WAIVERS** (unit 011.2
+  SATISFIED WITH TWO HUMAN WAIVERS; acceptance items 1–14 MET and never narrowed, the Objective
+  Acceptance block byte-identical at `2e9716f74f2d2810beab49f757b0aa4c`); that verdict, its evidence
+  and its waivers live in `specs/011-gantt-time-axis/tasks.md` and in `loop/VERIFIERS.md`'s 011
+  section, and this pointer carries only the one-line state. **The next change is not a slice:** the
+  human ruled on 2026-10-24 (questionnaire `ask_30f385d083882597f507623d`, option a on all three)
+  that the team-project-workbench PRD is accepted as Direction 2's product intent, that Direction
+  2's T1–T4 materialize as `specs/012-*` … `specs/015-*` while the PRD file stays untouched in
+  another line's untracked `docs/prd/`, and that the **hygiene debt is cleared first, as an
+  independent unit**. The contract is DRAFTED at `specs/verification-hygiene/spec.md` (status: draft)
+  with its ledger at `specs/verification-hygiene/tasks.md` and its gate set drafted in
+  `loop/VERIFIERS.md`'s verification-hygiene section; **nothing has been executed**: there is no
+  builder output, no checker verdict, no reviewer audit, and the product write surface is closed
+  (`status: draft`). **The human's acceptance of that contract is the gate.**
+
+next: **The human's Contract Gate on the DRAFTED verification-hygiene contract
+  (`specs/verification-hygiene/spec.md`, drafted 2026-10-24) — accept it as drafted, or change it.**
+  Slice 9 (011) is CLOSED at its Goal Gate (see `goal_gate`) and **no product write is authorized**
+  — the product write surface is CLOSED (`status: draft`) until the contract is accepted. The
+  human's 2026-10-24 rulings (questionnaire `ask_30f385d083882597f507623d`) are: the
+  team-project-workbench PRD is **accepted as Direction 2's product intent**; Direction 2's T1–T4
+  materialize as `specs/012-*` … `specs/015-*` while the PRD file stays untouched in another
+  line's untracked `docs/prd/`; and the **hygiene debt is cleared FIRST, as an independent unit**,
+  before Direction 2's T1 opens. That unit is the drafted contract: **VH.1** pins what the truth
+  layer already promises (the rollover's outside click, 改期明天 on a span, 标记完成's dates, a
+  timed multi-day span's edge resize) plus the truth-layer wording and the Active Lessons prune
+  rule; **VH.2** fixes the three recorded defects (the shared settings error element, the unscanned
+  empty timeline, the swallowed first click after a drag) plus the unchecked downcast, and settles
+  the controlled-revert question by reproduction. **The change unit deliberately takes NO slice
+  number** — the slice numbers 001–011 and 012–015 are reserved for slices. Direction 2 returns to
+  Open Loop after this unit closes: its own product-intent conversation, its own spec, its own
+  Contract Gate. **Also still on the backlog:** the waived narrowest bar's grab affordance, the
+  `nested-interactive` a11y finding, the four deferred engineering candidates, and the Active
+  Lessons' first application of the prune rule.
+
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of
 the grid that actually rendered; derive dates from the surface under test, or freeze the clock in the

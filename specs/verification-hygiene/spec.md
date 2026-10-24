@@ -1,0 +1,289 @@
+# Verification Hygiene (a change unit, not a slice)
+
+status: draft
+proposed: 2026-10-24
+execution_authority: NONE — this document is a DRAFT. Nothing in it is executed yet: there is no
+  product write, no truth-layer change and no acceptance evidence. The write guard is deliberately
+  closed (`loop/CURRENT.md` `status: draft`). The Contract Gate is OPEN and the human's acceptance
+  is what authorizes execution.
+parent_contract: none — this unit does not reopen slice 9 (011) nor slice 8 (010); it is a change
+  unit over surfaces those two slices delivered, and it inherits none of their contracts or scopes.
+
+> **Orchestrator note (2026-10-24, at drafting).** The human ruled on 2026-10-24
+> (questionnaire `ask_30f385d083882597f507623d`, option a on all three questions): (1) the
+> team-project-workbench PRD (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is **accepted as
+> Direction 2's product intent**; (2) Direction 2's T1–T4 materialize as `specs/012-*` …
+> `specs/015-*`, and the PRD file itself stays where it is — another line's untracked
+> `docs/prd/` directory — untouched by this line; (3) the **hygiene debt is cleared FIRST, as an
+> independent unit**, and only then does Direction 2's T1 open. This contract is that unit.
+
+## Outcome
+
+Two slices closed with promises that no gate actually checks. The truth layer says things the
+application does, but **the evidence that says so is missing**, so a future change can break the
+promise without any test going red. Three defects recorded during those closures are also still
+open — they were diagnosed, not fixed.
+
+The outcome of this unit is narrow and measurable: **every promise the truth layer makes about the
+rollover dispositions, the settings surface and the timeline's edges is either pinned by a test that
+fails when the promise is broken, or explicitly deferred with a recorded reason** — and the three
+known defects are either fixed or refuted with evidence.
+
+## Why this is a change unit and not a slice
+
+This unit deliberately consumes **no slice number**. The house's slice numbers are 001–011, and the
+human ruled on 2026-10-24 that Direction 2's T1–T4 take `specs/012-*` … `specs/015-*`. This unit
+therefore takes a descriptive change id (`specs/verification-hygiene/`) and leaves every slice number
+to a slice. It adds **no product surface**: it pins existing behavior, corrects wording, and fixes
+three defects in already-delivered surfaces.
+
+## Accepted Scope
+
+Two bounded units, in this order. Each one is a Closed Loop unit with its own RED→GREEN cycle, its
+own Checker round and its own Reviewer; the contract closes when both are closed.
+
+### VH.1 — Pin what the truth layer already promises
+
+No product-source write in this unit. The work is evidence.
+
+1. **The outside click does not dismiss the rollover dialog.** The truth layer states it
+   (`openspec/specs/rollover/spec.md`, "An outside click does not dismiss the dialog"), and the code
+   agrees — `web/app/components/rollover-dialog.tsx:71` renders the overlay with no click handler and
+   no document-level outside-click listener exists. **Nothing pins it.** Add an e2e pin that clicks
+   the overlay and asserts the dialog stays open and no item changed.
+2. **改期明天 on a spanning item moves its end with it.** The truth layer states it ("改期明天 moves
+   the item to tomorrow … with a spanning item's end moving with it"), and the code agrees —
+   `web/app/prototype/use-rollover.ts:113-129` builds the span shift into both the "today" and the
+   "tomorrow" branch. 007.4 pinned the "today" branch (`web/e2e/rollover.spec.ts:471`) and the
+   "收回收件箱" branch (`:501`), **not the "tomorrow" branch on a span.** Add that pin.
+3. **标记完成 preserves the item's dates.** The truth layer states it ("its dates are preserved — a
+   finished item simply stops being listed"), but the 005.5 pin asserts `status` only
+   (`web/e2e/rollover.spec.ts:154-183`). Add a pin that asserts the date fields are untouched.
+4. **A timed multi-day span's edge resize is tier-granular.** This is the human's 2026-10-23 ruling
+   and it is load-bearing, but it is pinned at unit level only
+   (`tests/web/timeline-layout.test.ts`): the e2e suite covers a same-day `time_block`'s edge
+   (`web/e2e/timeline-view.spec.ts:1326`) and the multi-day span's **drag** (`:1420`), while the
+   007.2 span-resize pins (`:1193`, `:1255`) use **untimed** spans. Add the missing e2e pin.
+5. **The truth layer's wording for a date-level item's left edge handle.** The scenario "A date-level
+   item's edge resize edits the corresponding date" says "WHEN a user drags the left edge handle of
+   a DATE-LEVEL item", but a **single-day** date-level item has no left handle at all
+   (`web/app/components/timeline-view.tsx:76-78` — `hasLeftHandle` is a span or a timed item). Only a
+   date-level **span** does. Correct the wording; no scenario's meaning may change.
+6. **The Active Lessons prune rule.** `loop/LESSONS.md`'s Active Lessons section measures 22505 B
+   against the 24000 B cap and the section has no rule for what leaves it — so it can only grow.
+   Write the rule (what leaves, on which signal a lesson stops being current, who applies it). **No
+   Active Lesson is deleted in this unit.**
+
+### VH.2 — Fix the three defects the closures recorded
+
+Each fix is a bounded defect with a RED before it. Product-source write is authorized **for these
+four changes only**.
+
+1. **The settings surface's two fields share one error element.**
+   `web/app/components/settings-popover.tsx:113-117` renders a single `role="alert"` paragraph for
+   one `error` state, so a successful commit of one field clears the other field's visible error.
+   Give each field its own error element, and pin that a successful commit of one field does not
+   clear the other field's error.
+2. **The empty timeline is never scanned.** The a11y gate scans a **populated** timeline
+   (`web/e2e/a11y.spec.ts:153-175`, which seeds a `time_block` first). The empty timeline's scrollport
+   (`.timeline-body`) holds no focusable content, which axe reports as the serious
+   `scrollable-region-focusable` violation; no gate has ever seen it. Add the empty-timeline scan to
+   the gate, prove it red, fix the violation, and keep the populated scan green.
+3. **The first click after a drag is swallowed.** After a dnd-kit drag ends, dnd-kit suppresses the
+   document click briefly, so the **first** click on the tier control does nothing and the second one
+   switches the tier (`web/app/components/timeline-view.tsx:313-324` binds `onClick`; the suppression
+   is documented at `web/e2e/timeline-view.spec.ts:927-928`). The tier control must answer the first
+   click.
+4. **The unchecked `Object.entries` downcast.**
+   `web/app/components/settings-popover.tsx:13-16` casts `Object.entries(...)` to
+   `[WeekStart, string][]` without a check, so a value the control did not offer could be committed
+   through it. Make the lookup type-safe; the existing settings pins stay green.
+
+### VH.2b — The controlled-revert dependency: reproduce first
+
+`openspec/specs/workspace-settings/spec.md` promises that a refused week-start change "shows an
+inline error naming the field" and "the control shows the last committed value". The 010 review
+recorded a **mechanism-derived** doubt: a transport failure, or a second consecutive identical
+refusal, may leave the control showing an un-committed value — derived from the code shape (the same
+unguarded `fetch` form pre-dates 010 in the 005.6 capacity path), **not reproduced**.
+
+This item's outcome is honest in either direction, and both are acceptable ends of the unit:
+
+- **reproduced** → a RED pin precedes the fix, the control shows the last committed value, and the
+  truth layer's promise stays as it is; or
+- **not reproduced** → the ledger records what was tried, with the evidence, and the TODO row is
+  rewritten to say the promise holds under the attempts made (it is not promoted to "verified
+  forever" without a pin).
+
+## Deferred — explicitly NOT in this unit
+
+- **The narrowest bar's grab affordance (the 2 CSS px strip).** The human WAIVED it on 2026-10-23
+  (questionnaire `ask_46540e78a0d137e7074c076e`) as the necessary consequence of acceptance item 6 of
+  slice 9. Changing the handles or the accepted 16px floor is a product decision, not hygiene. **Not
+  touched here.**
+- **011.1's two ledger rows that carry a diff fingerprint.** Waived for those two rows only on
+  2026-10-23. Rewriting a closed unit's evidence rows would reopen it. **Not touched here.**
+- **The `nested-interactive` a11y finding.** Open by the human's decision since slice 008; available,
+  not recommended without the human saying so.
+- **The four deferred engineering candidates** (the `timeline-layout.ts` module split, the
+  `applyMove` options-object refactor, the `TimelineBar`/`TimelineSpanBar` markup dedup, the
+  `plainDate`/`date` naming alignment). Refactors, not hygiene; they need their own units.
+- **Direction 2 (team-project-workbench) itself.** Accepted as product intent on 2026-10-24, but its
+  own alignment and Contract Gate are a separate line of work. This unit builds **no** team, board,
+  member, role, activity, agent or metric behavior.
+- **The Active Lessons' first application of the prune rule.** This unit writes the rule; whether and
+  when a lesson is actually removed is a separate, human-visible decision.
+
+## Non-goals
+
+- No new view, no new dependency, no new API route, no schema change and no `schemaVersion` bump.
+- No change to the item model, the rollover's four dispositions, the settings surface's two settings,
+  the week-start rule, the wall-clock predicates, the matrix, the month grid, the table view or the
+  week agenda.
+- No change to slice 9's accepted 16px bar floor, to the 011.2 edge handles, to the tier set
+  (1h / 30min / 15min, default 30min) or to the tick-granular drag and resize behavior.
+- No new user-visible string outside `strings.ts` (zh-CN).
+- No re-capture of the 002 baseline PNGs; the capture asserts the matrix grid and never opens the
+  timeline.
+- No tree-empty clause: another line's untracked `docs/prd/` drafts live in this worktree.
+- Nothing from `docs/prd/` is read into a contract, copied, modified, staged or committed.
+- No push, no deploy, no CI target.
+
+## Source Of Truth And Assumptions
+
+- The truth layer is `openspec/specs/{rollover,timeline-view,workspace-settings}/spec.md`. The
+  acceptance contracts of the delivered slices are `specs/005-execution-layer/spec.md`,
+  `specs/006-table-timeline-estimates/spec.md`, `specs/007-multiday-gantt/spec.md`,
+  `specs/010-week-start-reachability/spec.md` and `specs/011-gantt-time-axis/spec.md`. This contract
+  does not modify any of them.
+- The delivery evidence for the debt this unit clears is `specs/011-gantt-time-axis/tasks.md` (the
+  011 rows), `loop/TODO.md` (the deferred rows, each with its dated finding) and
+  `.omx/drafts/2026-10-23-slice-011-product-reentry.md` (the re-entry review that routed the
+  candidates).
+- **Assumption (checked, 2026-10-24):** every promise this unit pins is TRUE today. Each was read
+  in the source (the citations in Accepted Scope) rather than taken from a review's summary; the
+  pins are characterization pins, not bug reports.
+- **Assumption (checked, 2026-10-24):** the three defects are real as described. The shared error
+  element, the unscanned empty timeline and the swallowed first click were each read in the source;
+  the empty-timeline violation is additionally reported by axe's `scrollable-region-focusable` rule
+  when the timeline is empty.
+- **Not assumed:** that the controlled-revert defect reproduces. VH.2b exists to find out.
+- The house's truth-layer archive route has two traps: **revert the truth file to its pre-change
+  state before archiving** (otherwise `openspec archive` aborts with `RENAMED failed for header …
+  - source not found` and changes nothing), and **re-paste `## Purpose` by hand** afterwards. One
+  archived change proposal per unit; the route is re-runnable from the committed tree, but a
+  re-archive changes the archived delta's bytes, so any byte-diff proof must name the tree it
+  belongs to.
+
+## Objective Acceptance
+
+1. **VH.1.1** An e2e pin clicks outside the rollover dialog and asserts the dialog stays open and no
+   item changed; the pin is proven **red** by a recorded, reverted mutation that makes the overlay
+   close.
+2. **VH.1.2** An e2e pin picks 改期明天 on a spanning item and asserts the item's start and end both
+   moved by exactly one day (the span's length in days unchanged) and the change is undoable; the
+   pin is proven red by a recorded, reverted mutation that drops the end shift.
+3. **VH.1.3** An e2e pin picks 标记完成 on a dated item and asserts the status becomes `done` **and**
+   the item's date fields are unchanged; the pin is proven red by a recorded, reverted mutation that
+   clears the dates.
+4. **VH.1.4** An e2e pin drags a **timed multi-day** span's edge handle and asserts the edge moved
+   along the wall clock, snapped to the currently selected tier, with the one-tick minimum duration
+   respected; the pin is proven red by a recorded, reverted mutation that moves the edge by days.
+5. **VH.1.5** The truth layer's date-level edge-resize scenario names the **date-level SPAN** case,
+   and no truth scenario claims a left edge handle for a single-day date-level item;
+   `openspec validate --specs` passes.
+6. **VH.1.6** The Active Lessons prune rule is written in the repo's loop harness docs and states
+   what leaves the section, the signal by which a lesson stops being current, and who applies it.
+   **No Active Lesson is deleted.**
+7. **VH.2.1** The settings surface renders a **separate** error element per field, so a successful
+   commit of one field does not clear the other field's visible error; a pin proves it red before the
+   fix and green after.
+8. **VH.2.2** The a11y gate scans the **empty** timeline; the scan is proven red before the fix, the
+   `scrollable-region-focusable` violation is gone after it, and the populated-timeline scan stays
+   green.
+9. **VH.2.3** The tier control answers the **first** click after a dnd-kit drag ends; a pin proves
+   it red before the fix and green after.
+10. **VH.2.4** No unchecked `Object.entries` downcast remains in the settings surface's option
+    lookup; the lookup is type-safe, the three typechecks are exit 0, and the existing settings pins
+    stay green.
+11. **VH.2.5** The controlled-revert path is reproduced **or** refuted with recorded evidence. If
+    reproduced: a RED pin precedes the fix and the control shows the last committed value. If not
+    reproduced: the ledger records what was tried and the TODO row is rewritten to match.
+12. **Truth layer.** Every behavior VH.2 changes is carried in `openspec/specs/` through exactly one
+    archived change proposal per unit, following the house's archive route (revert the truth file
+    first, re-paste `## Purpose` by hand). **No truth scenario is weakened or deleted**; the changes
+    are additions or corrections of wording.
+13. **Gates.** On the final tree: root vitest, the three typechecks, the full Playwright suite and
+    `build:gate` are green; `openspec validate --specs` passes; `git diff --exit-code` and
+    `git diff --cached --exit-code` are exit 0; the tracked write isolation is clean for every path
+    these units own; no stray artifact; `web/next-env.d.ts` still imports `./.next/dev`; the 002
+    baseline PNGs are byte-identical; **3210 is PID 53795 and untouched**; **3211 is free before and
+    after every Playwright run**.
+14. **No narrowing.** The Objective Acceptance block is not edited after acceptance; the md5 of the
+    block is recorded at acceptance and any later change is a recorded **ruling** or **waiver**, never
+    a narrowing.
+15. **No new surface.** Nothing in Deferred or Non-goals is touched: the waived grab affordance, the
+    two waived 011.1 fingerprint rows, the `nested-interactive` finding, the four refactor
+    candidates, the Active Lessons' first prune, and every Direction 2 behavior.
+16. **Strings.** Every new user-visible string comes from `strings.ts` in zh-CN; the empty
+    timeline's fix may add an accessible name, and it comes from there.
+
+## RED/TDD Plan (unit order)
+
+- **VH.1** — no product behavior changes, so the observable RED for each pin is its **mutation
+  proof**: the pin is written, then a recorded mutation to the behavior it asserts turns it red, and
+  the mutation is reverted. A pin that has never been red is not evidence. The truth-layer wording
+  correction and the prune rule are documentation changes, checked by `openspec validate --specs` and
+  by reading the rule back.
+- **VH.2** — each of the four fixes follows RED → GREEN: write the failing pin (the defect
+  reproduced), observe the RED, then make the minimum change that turns it green, then refactor only
+  if needed. VH.2.2's RED is the axe scan itself; VH.2.5's RED is the reproduction (or the recorded
+  refutation).
+- `tdd` is invoked for every code behavior change, and the Builder must show an observable RED
+  before the implementation.
+
+## Verification
+
+```bash
+export PATH="/opt/homebrew/bin:$PATH"
+set -o pipefail
+
+pnpm run test
+pnpm run typecheck
+pnpm --filter web run typecheck
+pnpm --filter @schedule-workbench/core run typecheck
+pnpm --filter web exec playwright test
+pnpm --filter web run build:gate
+openspec validate --specs
+
+git diff --exit-code
+git diff --cached --exit-code
+test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"
+grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts
+git diff --exit-code -- specs/002-interaction-prototype/screenshots/
+
+lsof -nP -iTCP:3210 -sTCP:LISTEN   # must be PID 53795 — the UAT dev server, never touched
+lsof -nP -iTCP:3211 -sTCP:LISTEN   # must be free before and after every Playwright run
+```
+
+The **tree-empty form is NOT a gate here** (another line's untracked `docs/prd/` drafts live in this
+worktree, the same condition that made the human waive slice 010's item 9). The always-applicable
+forms above are the gate. The evidence location is this unit's ledger, `tasks.md`, beside this
+contract.
+
+## Delivery Boundary
+
+- Local commits only, on `main`, prefixed `hygiene:`. **No push** — the repository has no remote —
+  and no deploy, no CI target, no release.
+- The evidence is this unit's ledger (`specs/verification-hygiene/tasks.md`) plus the closed truth
+  layer's archived change proposal.
+- The write surface is closed outside the two units' scope: no other product source, no other truth
+  file, no other spec, and nothing under `docs/`.
+- When both units close, the goal gate records the verdict and the pointers advance to Direction 2's
+  T1 — which has its own Open Loop alignment and its own Contract Gate.
+
+## Contract Gate decisions
+
+To be recorded when the human rules. The open decisions are the acceptance of this contract as
+drafted (including its two-unit split), and the confirmation that Direction 2's slice numbers stay
+`specs/012-*` … `specs/015-*` while this change unit takes a descriptive id and no slice number.
