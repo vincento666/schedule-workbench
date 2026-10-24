@@ -1500,11 +1500,16 @@ test("VH.1 timeline: a timed multi-day span's edge resize is tier-granular", asy
   await expect(target.getByTestId("timeline-resize-right")).toBeVisible();
 
   // 1. The edge moves along the WALL CLOCK, snapped to the currently selected
-  //    tier: the right edge dragged to 03:40 — OFF the 30-minute grid — lands
+  //    tier: the right edge dragged to 03:35 — OFF the 30-minute grid — lands
   //    on 03:30, and the end's day becomes the span's last day.
+  //    03:35 and not 03:40: `snapToTier` rounds to the NEAREST 30-minute
+  //    gridline, so the decisive boundary is 03:45. 03:35 sits 10 minutes
+  //    (2.67 CSS px at the 8px grid step) below that boundary — twice the
+  //    margin 03:40 had — and is still 5 minutes off the 03:30 gridline, so
+  //    the snap itself stays proven.
   await scrollTimelineDayIntoView(page, week[2]!);
   const handleBox = (await target.getByTestId("timeline-resize-right").boundingBox())!;
-  const dropX = await minuteX(page, "定时跨度", week[3]!, 3 * 60 + 40);
+  const dropX = await minuteX(page, "定时跨度", week[3]!, 3 * 60 + 35);
   const resized = page.waitForResponse(isMovePut);
   await dragTo(
     page,

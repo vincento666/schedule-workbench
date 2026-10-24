@@ -42,11 +42,70 @@ interface StateItem {
   endsAt?: string;
 }
 
-async function stateItem(page: Page, title: string): Promise<StateItem | undefined> {
+/**
+ * VH.1: EVERY item in the workspace, read in one call — the bulk read a
+ * structural "nothing changed" assertion needs. `stateItem` finds ONE item by
+ * title; the rollover pin's promise ("changes no item") is about the whole
+ * set, so the pin compares every item, not only the one the dialog can list.
+ */
+async function stateItems(page: Page): Promise<StateItem[]> {
   const res = await page.request.get("/api/state");
   expect(res.ok()).toBe(true);
   const state = (await res.json()) as { items: StateItem[] };
-  return state.items.find((item) => item.title === title);
+  return state.items;
+}
+
+async function stateItem(page: Page, title: string): Promise<StateItem | undefined> {
+  const items = await stateItems(page);
+  return items.find((item) => item.title === title);
+}
+
+/**
+ * VH.1: an item's date/time/status fields — the ones a disposition (or any
+ * stray write) may change — plus the id that names the item, so two snapshots
+ * compare item BY item.
+ */
+interface ItemFields {
+  id: string;
+  title: string;
+  status: string;
+  plainDate?: string;
+  endsDate?: string;
+  startsAt?: string;
+  endsAt?: string;
+}
+
+function dateTimeStatus(item: StateItem): ItemFields {
+  return {
+    id: item.id,
+    title: item.title,
+    status: item.status,
+    plainDate: item.plainDate,
+    endsDate: item.endsDate,
+    startsAt: item.startsAt,
+    endsAt: item.endsAt,
+  };
+}
+
+/** VH.1: the workspace's items, normalized and ordered by id. */
+async function workspaceSnapshot(page: Page): Promise<ItemFields[]> {
+  const items = (await stateItems(page)).map(dateTimeStatus);
+  return items.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * VH.1: assert that NO item in the workspace changed. The state is read again
+ * after a beat, so a write that is still in flight when the outside click
+ * returns cannot slip past the comparison — one read could not see it.
+ */
+async function expectWorkspaceUnchanged(
+  page: Page,
+  snapshot: ItemFields[],
+): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    expect(await workspaceSnapshot(page)).toEqual(snapshot);
+    if (attempt < 2) await page.waitForTimeout(150);
+  }
 }
 
 function dialog(page: Page) {
@@ -549,7 +608,9 @@ test("007.4 rollover: 收回收件箱 on a span bundles endsDate: null (no 400),
  * VH.1: the truth layer's "An outside click does not dismiss the dialog"
  * (`openspec/specs/rollover/spec.md`). The overlay carries no click handler and
  * no document-level outside-click listener exists, so an outside click changes
- * nothing — nothing pinned it before.
+ * nothing — nothing pinned it before. The pin's own name claims "changes no
+ * item", so the assertion enumerates EVERY item in the workspace, not only
+ * the one the dialog can list.
  */
 test("VH.1 rollover: an outside click does not dismiss the dialog and changes no item", async ({
   page,
@@ -560,6 +621,15 @@ test("VH.1 rollover: an outside click does not dismiss the dialog and changes no
 
   const dlg = dialog(page);
   await expect(dlg).toBeVisible();
+
+  // BEFORE the click: EVERY item in the workspace, with the date/time/status
+  // fields a disposition may change. The dialog lists only the OVERDUE items
+  // — the seed fixtures are all dated on or after today — so the workspace
+  // holds items the dialog never shows. The pin's promise ("changes no item")
+  // is about all of them, not about the listed row alone.
+  const before = await workspaceSnapshot(page);
+  const listedRows = await dlg.locator(".rollover-row").count();
+  expect(before.length).toBeGreaterThan(listedRows);
 
   // The overlay is the full-viewport layer UNDER the dialog; its top-left
   // corner is outside the dialog's 460px box, so the click lands on the
@@ -578,6 +648,9 @@ test("VH.1 rollover: an outside click does not dismiss the dialog and changes no
   expect(item?.startsAt).toBeUndefined();
   expect(item?.endsAt).toBeUndefined();
   expect(item?.status).toBe("planned");
+  // …and NO OTHER item changed either: every item in the workspace, not only
+  // the one the dialog can list.
+  await expectWorkspaceUnchanged(page, before);
 });
 
 /**
