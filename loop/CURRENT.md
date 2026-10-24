@@ -7,7 +7,8 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: Accepted Scope
 current_unit: VH.1
-state: CONTRACT_ACCEPTED
+checker: **SATISFIED_CANDIDATE — round 1, 2026-10-24.** The independent Checker's round 1 found 0 Major in the candidate's own surface and 6 Minor, all dispositioned; the single Major was the Orchestrator's own uncommitted write to 011's contract, since committed. The human ratified a post-acceptance RULING on VH.1.2's unsatisfiable phrase (questionnaire `ask_204c2a21d344ac8bff3b0b48`); no criterion was relaxed. The candidate is commit `e48218c` ("hygiene: pin what the truth layer promises"), built on the Orchestrator's prune-rule commit `f10c196`.
+state: UNIT_VH_1_REVIEWER
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -104,14 +105,16 @@ goal_gate: **OPEN — the verification-hygiene contract was ACCEPTED on 2026-10-
   open for this unit's two units** (`status: contracted`); the Reviewer audits that nothing outside
   the unit's scope changed.
 
-next: **Run unit VH.1** — the four e2e pins (each mutation-proven red), the truth layer's
-  date-level SPAN wording correction with its archived change proposal, and the Active Lessons prune
-  rule (the Orchestrator writes it; **no Active Lesson is deleted**). **VH.1 changes NO product
-  source**: its pins are characterization pins whose RED is a recorded, reverted mutation, and the
-  truth-layer change goes through the house's archive route (revert the truth file first, re-paste
-  `## Purpose` by hand). After the build: Checker round → Reviewer → Compound Gate → Goal Gate, and
-  only then VH.2. Direction 2's Open Loop alignment starts after both units close. No push, no
-  deploy, no CI target.
+next: **VH.1 is BUILT (`e48218c`) and the Checker's round 1 returned SATISFIED_CANDIDATE; the next
+  bounded action is the REVIEWER's trust audit** over the unit's diff from base `af3264f` — which
+  includes the Orchestrator's VH.1.6 prune-rule commit `f10c196` and the truth layer's date-level SPAN
+  wording correction — then the Compound Gate, then the Goal Gate, and only then VH.2. The Reviewer
+  must independently re-derive the four mutation proofs, audit the truth layer's diff and the archived
+  proposal, confirm the prune rule as a learning write, and recompute the diff fingerprint. After
+  VH.1 closes, VH.2 (the three recorded defects plus the controlled-revert reproduction) runs, and
+  then the two units the human added to slice 011 on 2026-10-24 (011.3 the landing ghost, 011.4 the
+  user-controlled persisted row order) — see `specs/011-gantt-time-axis/spec.md`'s "The human's
+  2026-10-24 request" section. Direction 2's T1 comes after them. No push, no deploy.
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
 red in January 2027 because its dates were computed from "last day of month + 1" instead of read out of

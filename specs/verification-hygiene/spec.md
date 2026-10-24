@@ -302,3 +302,27 @@ contract.
 - **Acceptance integrity:** the Objective Acceptance block (16 items) was not edited at acceptance.
   Its md5 is **`a52af65cd42023ae2dd4e50a1e0c20d5`** and it must not change afterwards; any later
   change is a recorded **ruling** or **waiver**, never a narrowing.
+
+## Post-acceptance ruling — VH.1.2's phrase "both moved by exactly one day" (2026-10-24)
+
+**The human ratified this ruling on 2026-10-24** (questionnaire `ask_204c2a21d344ac8bff3b0b48`,
+option a), on the independent Checker's round-1 derivation.
+
+**The phrase is read as:** the item's date becomes tomorrow and the end moves **with** it — both
+endpoints shift by the **same** number of days, the span's length in days is unchanged, and the
+change is undoable.
+
+**The literal reading is unsatisfiable, and no implementation could satisfy it.** A row is listed in
+the rollover dialog only when its end is strictly before today (`isOverdueBefore`:
+`(endsDate ?? date) < today`, `web/app/lib/timeline-layout.ts:76-81`), and a genuine span requires
+`plainDate < endsDate`; so `plainDate ≤ today − 2`. 改期明天 sets `plainDate' = today + 1` and
+`endsDate' = plainDate' + L`, which shifts **both** endpoints by `Δ = today + 1 − plainDate ≥ 3`
+days. A `Δ = 1` shift would require `plainDate = today`, which makes `endsDate ≥ today + 1` — not
+overdue, so not listed.
+
+**No criterion was relaxed: an unsatisfiable phrase was clarified.** The pin asserts the criterion's
+intent — the truth layer's promise ("the item's date becomes tomorrow, with a spanning item's end
+moving with it", `openspec/specs/rollover/spec.md`) plus the criterion's own parenthetical (the
+span's length in days unchanged) — and on the delta-equality dimension it is **stronger** than the
+literal wording. The Objective Acceptance block is untouched: its md5 stays
+`a52af65cd42023ae2dd4e50a1e0c20d5`.

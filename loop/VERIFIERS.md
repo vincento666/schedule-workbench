@@ -112,10 +112,14 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
 ## verification-hygiene
 
-**DRAFT — the contract is drafted (2026-10-24) and NOT accepted yet.** The contract is
-`specs/verification-hygiene/spec.md`; its evidence ledger is `specs/verification-hygiene/tasks.md`.
-**Nothing has been executed**: no builder output, no checker verdict, no reviewer audit, and the
-product write surface is closed (`loop/CURRENT.md` `status: draft`).
+**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted), and unit VH.1 is BUILT and
+under review.** The contract is `specs/verification-hygiene/spec.md`; its evidence ledger is
+`specs/verification-hygiene/tasks.md`. VH.1 was built at `e48218c` (four e2e pins with four
+mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
+archive route) and the independent Checker's round 1 returned **SATISFIED_CANDIDATE** (0 Major in
+the candidate's own surface + 6 Minor, all dispositioned; the single Major was the Orchestrator's
+own uncommitted write, since committed). The review surface is the unit's diff from base
+`af3264f`, which includes the Orchestrator's VH.1.6 prune-rule commit `f10c196`.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
 already promises — the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's
@@ -127,21 +131,21 @@ the controlled-revert question by reproduction.
 
 | Status | Purpose | Command |
 |---|---|---|
-| DRAFTED | root regression | `pnpm run test` |
-| DRAFTED | root typecheck | `pnpm run typecheck` |
-| DRAFTED | web typecheck | `pnpm --filter web run typecheck` |
-| DRAFTED | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
-| DRAFTED | browser E2E | `pnpm --filter web exec playwright test` |
-| DRAFTED | focused rollover spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/rollover.spec.ts` |
-| DRAFTED | focused timeline spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/timeline-view.spec.ts` |
-| DRAFTED | focused a11y spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/a11y.spec.ts` |
-| DRAFTED | web production build | `pnpm --filter web run build:gate` |
-| DRAFTED | truth layer | `openspec validate --specs` |
-| DRAFTED | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
-| DRAFTED | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
-| DRAFTED | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
-| DRAFTED | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
-| DRAFTED | each new pin's RED is a recorded, reverted MUTATION | the pin's own discriminating power — a pin that has never been red is not evidence |
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | focused rollover spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/rollover.spec.ts` |
+| ACTIVE | focused timeline spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/timeline-view.spec.ts` |
+| ACTIVE | focused a11y spec (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/a11y.spec.ts` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
+| ACTIVE | truth layer | `openspec validate --specs` |
+| ACTIVE | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
+| ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+| ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
+| ACTIVE | each new pin's RED is a recorded, reverted MUTATION | the pin's own discriminating power — a pin that has never been red is not evidence |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **this unit carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev

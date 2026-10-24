@@ -6,7 +6,15 @@
   `specs/verification-hygiene/spec.md` — **ACCEPTED by the human on 2026-10-24, as drafted**
   (questionnaire `ask_de73b64763a43d627f9fa7ae`). The write surface is open for this unit's units
   (`loop/CURRENT.md` `status: contracted`), `current_unit` is **VH.1**, and the Objective Acceptance
-  block (16 items) was not edited at acceptance — its md5 is `a52af65cd42023ae2dd4e50a1e0c20d5`. Slice
+  block (16 items) was not edited at acceptance — its md5 is `a52af65cd42023ae2dd4e50a1e0c20d5`.
+  **VH.1 is BUILT at `e48218c`** ("hygiene: pin what the truth layer promises") and the independent
+  Checker's round 1 returned **SATISFIED_CANDIDATE** — 0 Major in the candidate's own surface and 6
+  Minor, all dispositioned; the single Major was the Orchestrator's own uncommitted write to 011's
+  contract, since committed. The human ratified a **post-acceptance RULING** on VH.1.2's unsatisfiable
+  phrase (questionnaire `ask_204c2a21d344ac8bff3b0b48`): it is read as "the date becomes tomorrow and
+  the end moves with it — both endpoints shift by the same number of days, the span's length in days is
+  unchanged, and the change is undoable", because the literal reading (each endpoint advances by
+  exactly one calendar day) cannot be satisfied by any implementation. **No criterion was relaxed.** Slice
   9 (**011 Gantt Time Axis**) is **CLOSED** at its Goal Gate (2026-10-23) — SATISFIED WITH TWO HUMAN
   WAIVERS — and the pointer moved to this change unit because the human ordered the hygiene debt to
   be cleared first.
@@ -98,10 +106,11 @@
 - **Evidence location:** `specs/verification-hygiene/tasks.md` for this unit; slice 9's evidence stays
   in `specs/011-gantt-time-axis/tasks.md`, and the re-entry review that routed the candidates is
   `.omx/drafts/2026-10-23-slice-011-product-reentry.md` (`ad5007d`).
-- **Next bounded action:** **build VH.1** — the four e2e pins with their mutation proofs, the truth
-  layer's date-level SPAN wording correction with its archived change proposal, and the Active
-  Lessons prune rule (Orchestrator-written, no lesson deleted). Then Checker → Reviewer → Compound
-  Gate → Goal Gate, and only then VH.2. Direction 2's Open Loop alignment starts after both units
-  close. No push, no deploy.
+- **Next bounded action:** the **Reviewer's trust audit** over VH.1's diff from base `af3264f` — the
+  four mutation proofs, the truth layer's diff and the archived proposal, the prune rule as a learning
+  write, and the diff fingerprint, all re-derived independently. Then the Compound Gate, then the Goal
+  Gate, and only then VH.2. The two units the human added to slice 011 on 2026-10-24 (011.3 the
+  landing ghost, 011.4 the user-controlled persisted row order) follow the hygiene package, and
+  Direction 2's Open Loop alignment follows them. No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.
