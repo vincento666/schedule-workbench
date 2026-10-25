@@ -113,7 +113,8 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 ## verification-hygiene
 
 **ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
-at its Goal Gate, 2026-10-24) and unit VH.2 is OPEN.** The contract is `specs/verification-hygiene/spec.md`;
+at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on a human ruling
+about 011's contract.** The contract is `specs/verification-hygiene/spec.md`;
 its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
 with four mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
 archive route, plus the Active Lessons prune rule at `f10c196`); the independent Checker's round 1 returned
@@ -127,7 +128,17 @@ incremental Reviewer returned **PASS** (risk medium, 2 medium + 3 low), all disp
 the Compound Gate's mandatory scan wrote **eight** reusable signals to the Candidate Inbox — nothing
 promoted into Active Lessons, nothing deleted, nothing truncated, because the section is at 23873 B against
 the 24000 B cap and the first prune is the human's to order — with the learning write reviewed **PASS WITH
-FINDINGS** (risk low, 1 medium + 6 low) and dispositioned at `51c6520`. The review surface is the unit's
+FINDINGS** (risk low, 1 medium + 6 low) and dispositioned at `51c6520`. **VH.2** was built at `937cece` (four
+fixes, each with an observable RED; the controlled-revert path REFUTED with recorded evidence; ONE archived
+truth proposal `2026-10-24-verification-hygiene-vh2`); its Checker's round 1 returned **SATISFIED_CANDIDATE**
+(risk medium, 2 medium + 4 low, dispositioned at `578e358`); repair round `b38a25c` narrowed the tier commit
+to a real ACTIVATION and added two pins; the Reviewer's trust audit returned **PASS WITH FINDINGS** (risk
+medium, 1 Major + 2 medium + 3 low) — the Major is acceptance item 13, because the full suite is **306
+collected / 305 passed / 1 failed** and the red is the e2e test "011.1 timeline: the view opens on the
+current day", a CLOSED unit's pin that the Reviewer PROVED pre-dates this unit (identical numbers on the
+pre-repair file AND on the pre-VH.2 base file) and whose mechanism it MEASURED (scrollWidth 2808, clientWidth
+660, maxScrollLeft 2148, a desired scroll of 2304 for a Sunday, an overhang of exactly 156). That finding is
+a human RULING against 011's contract, not a defect of this unit. The review surface is the unit's
 diff from base `af3264f`.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer

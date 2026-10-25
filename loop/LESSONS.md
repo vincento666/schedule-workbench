@@ -420,6 +420,7 @@ rejection, no inline error, and the control showing the un-committed value; (b) 
 identical refusal — `setError` is called with the SAME string, React's `useState` eager bailout skips
 the re-render, and the controlled value is never restored. The FIRST refusal is proven to revert
 (the e2e pin `toHaveValue("monday")` is green).
+**2026-10-25: PARTLY FALSIFIED — see the 2026-10-25 entry at the end of this inbox.** Point (b) above is FALSIFIED: react-dom 19.2.8 restores a controlled `<select>`'s OWN value from the prop at the END of the change event (`restoreStateOfTarget` → `case "select"` → `updateOptions`), so React's eager `useState` bailout does NOT strand the control on an un-committed value — VH.2's Builder, Checker and Reviewer each measured it. The second hazard — the un-guarded `fetch` whose rejection escapes the `void` call, so NO inline error is set — is CONFIRMED and is now a backlog row in `loop/TODO.md`. The text above is kept as recorded.
 Evidence: 010 slice Reviewer F5 — MECHANISM-DERIVED, NOT REPRODUCED: both paths need a transport
 failure or two consecutive 5xx, and no pin exercises them. The unguarded-`fetch` shape is NOT new to
 010.2: the 005.6 capacity path (`adapter.updateDailyCapacity` → `void onCommit(...)`) has the same
@@ -594,5 +595,106 @@ with the tier snap disabled the pin stayed red at both STEP=8 and STEP=3).
 Source roles: Reviewer, Builder, Orchestrator.
 Next use: every pixel-snapped pin.
 Promotion candidate: Active Lessons (merge into the live-geometry lesson) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-25
+Context: VH.2.3 — the tier control's first click after a dnd-kit drag ends, and the repair round that
+narrowed it.
+Observation: two rules came out of the same fix. (1) DEFINE THE TRIGGER BY ACTIVATION, NOT BY A RAW
+POINTER EVENT. `pointerdown` fires for EVERY pointer button and for a press that is dragged away, so a
+control bound to it answers gestures that are not activations at all; a right-click dispatches NO `click`
+(only `auxclick`), and a press that is dragged away dispatches its click to the COMMON ANCESTOR of the
+press and the release, never to the button. Binding the control to the browser's own `click` and letting
+the browser decide the target makes both non-activation gestures fall out for free. (2) PROVE THE
+WORKAROUND IS LOAD-BEARING BY MAKING THE ORIGINAL PATH INVISIBLE. A green pin cannot tell "the new path
+works" from "the old path still works" — the decisive counterfactual is to count the events the OLD path
+would have received: with dnd-kit's post-drag swallow armed, a button-level click counter recorded ZERO
+clicks at the button while the tier still switched, which only a window capture-phase listener can
+explain.
+Evidence: the Checker's F-1 and F-2 (a right-click and a press-and-drag-away both switched the tier); the
+repair round's two new pins plus its M1 and M2 mutations; the Reviewer's decisive probe and its reading
+of the installed dnd-kit 6.3.1 (`AbstractPointerSensor.detach` arms a document capture-phase
+`stopPropagation` for 50 ms after a drag).
+Source roles: Checker, Builder (repair round), Reviewer, Orchestrator.
+Next use: any control that must answer a click the framework swallows, and any UI that must distinguish a
+real activation from a raw pointer gesture.
+Promotion candidate: Active Lessons (merge into the activation / first-click family) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-25
+Context: VH.2b — the controlled-revert question the verification-hygiene contract asked ("reproduced and
+fixed, or refuted with recorded evidence"), and the 2026-10-21 Candidate Inbox entry above about a
+controlled control that fails to restore.
+Observation: a REFUTATION IS A RESULT, and the CONDITION inside a promise decides what counts as a
+counterexample. The truth layer's scenario is conditioned on "WHEN the server refuses", so a TRANSPORT
+FAILURE is a DIFFERENT path, not a counterexample: the promise is MET for a refusal and merely SILENT
+elsewhere, and the honest verdict is "the promise holds under the attempts made, and the uncovered path is
+disclosed" — never "verified forever", and never "the promise is broken". The mechanism behind it is worth
+recording: a CONTROLLED native `<select>` restores its own DOM value from the prop at the END of the
+change event, with NO re-render involved — react-dom 19.2.8's `restoreStateOfTarget` → `case "select"` →
+`updateOptions(target, !!props.multiple, props.value, !1)` (the helper's signature is `updateOptions(node,
+multiple, propValue, setDefaultSelected)`, so the value is the THIRD argument, and the DOM value is taken from
+the prop). React 19 **removed** the `restoreStateIfNeeded`/`enqueueStateRestore` helpers (both present in React
+16–18) and inlined their bodies into `batchedUpdates$1`; `restoreTarget`/`restoreQueue` are unchanged, and
+`restoreStateOfTarget` has existed under that name since React 16. That is why React's eager `useState` bailout
+does not strand the control on an un-committed value. This CORRECTS the 2026-10-21 entry above: its point (b) —
+that a second identical refusal leaves the controlled value un-restored — is FALSIFIED, and its second hazard
+(the un-guarded `fetch`) is CONFIRMED.
+Evidence: the Builder's three refusals and its characterising pin (the mutation `value` →
+`defaultValue` gives Expected `monday` / Received `sunday`); the Checker's decisive probe (the request
+delayed 3000 ms, the control read 11 ms after the route was hit — still `monday`); the Reviewer's five
+probes and its reading of the installed react-dom.
+Source roles: Builder, Checker, Reviewer, Orchestrator.
+Next use: any "reproduce or refute" question about a promise, and any controlled control whose value must
+be restored after a refused commit.
+Promotion candidate: Active Lessons (merge into the controlled-control family; the react-dom mechanism is
+RepoWiki-shaped) — pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-25
+Context: the VH.2 Reviewer's F6 — a full-suite failure in the e2e test "011.1 timeline: the view opens on
+the current day" that appeared during this unit.
+Observation: when a gate turns red inside a unit, establish INDEPENDENCE by reverting to the BASE of the
+unit, not only to the state before your last change — the Reviewer ran the failing test against THREE
+product-file states (current, pre-repair, and the pre-unit base) and got the IDENTICAL numbers on the two
+older ones, which moved the failure out of the unit's diff entirely. Independence needs the BASE, because
+"it predates my last change" is not "it predates my unit". Pair it with the mechanism MEASURED from the
+running product rather than argued: scrollWidth 2808, clientWidth 660, maxScrollLeft 2148, a desired scroll
+of 2304 for a Sunday (index 6) and an overhang of exactly the observed 156 px. A promise that the geometry
+makes UNSATISFIABLE on some days (a closed unit's "the current day is at the left edge of the viewport"
+when today is the LAST visible day) is then a RULING for the human, not a bug for the builder.
+Evidence: the Reviewer's three-state run and its geometry probe; the Builder's independent reproduction
+with the pre-repair file; the Orchestrator's own re-derivation of the same arithmetic.
+Source roles: Builder, Reviewer, Orchestrator.
+Next use: any red that appears mid-unit, and any calendar-dependent promise.
+Promotion candidate: Active Lessons (merge into the "claims written into records" / calendar family) —
+pending the prune.
+Status: inbox
+```
+
+```text
+Date: 2026-10-25
+Context: writing VH.2's reviewed `review_fingerprint` into `loop/CURRENT.md`.
+Observation: the fingerprint's `current-basis` hash covers EVERY line of `loop/CURRENT.md` except the
+stripped ones (`status`, `last_run`, `checker`, `reviewer`, `review_fingerprint`, `next`) — and "stripped"
+means the whole LINE, so the stripped FIELDS are excluded but a PROSE COMMENT beside them is not. Adding a
+three-line comment next to the `review_fingerprint` field changed the recorded value from `5e69a600…` to
+`20d4ff60…` without touching a single stripped field. The house's own explanation of the field lives in the
+comment block at the TOP of the file, where it is equally inside the hash — so the rule is not "keep
+comments out of the pointer" but "COMPUTE THE VALUE LAST, over the final content, and RE-VERIFY it after the
+field is written". A fingerprint that was computed before the last edit is stale, and the prepush gate's
+equality check would catch it — but only at push time, which this repo never reaches.
+Evidence: the Orchestrator's own near-miss during VH.2's learning write (the value changed after the field
+was written), and the incremental Reviewer's independent re-derivation at two bases.
+Source roles: Orchestrator.
+Next use: every write of `loop/CURRENT.md` that is followed by a fingerprint, and every pointer edit that
+adds prose.
+Promotion candidate: Active Lessons (merge into the fingerprint family) — pending the prune.
 Status: inbox
 ```
