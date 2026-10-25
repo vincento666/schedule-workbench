@@ -249,6 +249,42 @@ export function TimelineView({
     node.stageId ? (stages.find((s) => s.id === node.stageId) ?? null) : null;
 
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  // VH.2.3 (repair round): the tier commits on an ACTIVATION.
+  //
+  // dnd-kit arms a document-level CAPTURE listener that swallows every
+  // `click` for 50ms after a drag ends (`AbstractPointerSensor.detach` →
+  // `setTimeout(this.documentListeners.removeAll, 50)`), so the FIRST click
+  // on a tier button right after a drag did nothing and the second one
+  // switched the tier. A React `onClick` therefore cannot be the ONLY commit
+  // point — after a drag the event never reaches the button at all.
+  //
+  // The commit is observed at the WINDOW, in the CAPTURE phase. The capture
+  // path visits the window before the document, so the click is seen even
+  // while dnd-kit holds its document-level swallow. The click's TARGET then
+  // carries the browser's own definition of an activation:
+  //   - a right-click dispatches no `click` at all (only `auxclick`), so it
+  //     is not an activation;
+  //   - a press that is dragged away dispatches its click to the COMMON
+  //     ANCESTOR of the press and the release, never to the button, so it is
+  //     not an activation;
+  //   - a keyboard activation (Enter, Space) and a synthetic activation (an
+  //     assistive technology's dispatch) both dispatch a click to the button,
+  //     so they are.
+  useEffect(() => {
+    const onWindowClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("[data-tier-option]");
+      if (!button) return;
+      const option = button.getAttribute("data-tier-option");
+      const tier = option === null ? undefined : TIMELINE_TIERS.find((t) => t === option);
+      if (!tier) return;
+      setTier(tier);
+    };
+    window.addEventListener("click", onWindowClick, true);
+    return () => window.removeEventListener("click", onWindowClick, true);
+  }, []);
+
   // 011.1: the view opens on the current day — a Gantt that opens on an empty
   // Monday 00:00 is worse than useless. When the visible week does not
   // contain today, the axis opens on the week's first day.
@@ -317,18 +353,15 @@ export function TimelineView({
               type="button"
               className="timeline-tier-button"
               aria-pressed={option === tier}
-              // VH.2.3: dnd-kit arms a document-level CAPTURE listener that
-              // swallows every `click` for 50ms after a drag ends
-              // (`AbstractPointerSensor.detach` →
-              // `setTimeout(this.documentListeners.removeAll, 50)`), so the
-              // FIRST click on a tier button right after a drag did nothing —
-              // the second one switched the tier. The tier is therefore
-              // committed on POINTER DOWN, which dnd-kit never suppresses, and
-              // on KEY DOWN, because the keyboard's activation of a button is
-              // a `click` event too and dnd-kit swallows that as well. The
-              // click handler stays as the fallback for a synthetic
-              // activation (an assistive technology's dispatch).
-              onPointerDown={() => setTier(option)}
+              // VH.2.3 (repair round): WHICH tier this button commits — read
+              // back by the window listener above, which is the only path
+              // that survives dnd-kit's post-drag click suppression. (The
+              // region itself carries `data-timeline-tier` — the CURRENT
+              // tier — so the button's own attribute is named apart from it.)
+              data-tier-option={option}
+              // VH.2.3: the fallback for an activation dispatched straight at
+              // the button — the same commit, kept because it is the path a
+              // synthetic activation takes when no drag is in flight.
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   // The default action of this key press IS the click, so it is

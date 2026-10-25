@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dragTo, seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
 
 // 011.1 acceptance 14: the tier labels are compared against the shared copy
@@ -190,6 +190,36 @@ async function dayDropEndPoint(page: Page, title: string, date: string) {
 /** The tier control (011.1): a named group of three tier buttons. */
 function tierControl(page: Page) {
   return page.getByRole("group", { name: "时间刻度" });
+}
+
+/**
+ * The tier control's pressed-state map — EVERY tier button, so an assertion
+ * about it is exhaustive. A `.first()` locator would turn "no tier changed"
+ * into "the first tier did not change", and a defect painted on the later
+ * ones would pass.
+ */
+async function pressedTiers(control: Locator): Promise<Record<string, string | null>> {
+  const entries = await control
+    .getByRole("button")
+    .evaluateAll((els) =>
+      els.map((el) => [el.textContent ?? "", el.getAttribute("aria-pressed")] as const),
+    );
+  return Object.fromEntries(entries);
+}
+
+/**
+ * Let the DOM settle after a gesture — two animation frames. A read that
+ * follows is then never racing a re-render, in either direction: the pin
+ * cannot pass because the change had not landed yet, and cannot fail because
+ * it had not landed yet.
+ */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
 }
 
 /**
@@ -1027,6 +1057,67 @@ test("VH.2 timeline: the tier control answers the FIRST click after a drag ends"
   // unanswered click is an ASSERTION failure and not a timeout.
   const widthAfter = (await track(page).boundingBox())!.width;
   expect(widthAfter).toBeCloseTo(widthAt1h * 4, 0);
+});
+
+test("VH.2 timeline: a right-click on a tier button does not switch the tier", async ({
+  page,
+}) => {
+  // VH.2.3 (repair round): the tier commits on an ACTIVATION, and a
+  // secondary-button gesture is not one. The browser dispatches `auxclick`
+  // for a non-primary button and NEVER a `click`, so no activation happens at
+  // all — the tier must stay where it is.
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const control = tierControl(page);
+  const before = await pressedTiers(control);
+  // The default tier is the 30min one — the state the gesture must not change.
+  expect(before[strings.timelineView.tierNames["30min"]]).toBe("true");
+
+  const target = control.getByRole("button", { name: strings.timelineView.tierNames["15min"] });
+  const box = (await target.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.up({ button: "right" });
+  await settle(page);
+
+  // EVERY tier button, compared: the gesture changed no tier at all.
+  expect(await pressedTiers(control)).toEqual(before);
+});
+
+test("VH.2 timeline: a press-and-drag-away from a tier button does not switch the tier", async ({
+  page,
+}) => {
+  // VH.2.3 (repair round): a press that is dragged AWAY from the button and
+  // released elsewhere is not an activation either — the browser dispatches
+  // that click to the COMMON ANCESTOR of the press and the release, never to
+  // the button, so the tier must stay where it is.
+  await seedFixtures(page);
+  await page.goto("/prototype");
+  await openTimeline(page);
+
+  const control = tierControl(page);
+  const before = await pressedTiers(control);
+  expect(before[strings.timelineView.tierNames["30min"]]).toBe("true");
+
+  const target = control.getByRole("button", { name: strings.timelineView.tierNames["15min"] });
+  const box = (await target.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  // The pointer LEAVES the button before the release: it ends on the header's
+  // month title, a plain span that activates nothing.
+  const title = await page.locator(".month-title").boundingBox();
+  await page.mouse.move(
+    (title?.x ?? 0) + (title?.width ?? 0) / 2,
+    (title?.y ?? 0) + (title?.height ?? 0) / 2,
+    { steps: 12 },
+  );
+  await page.mouse.up();
+  await settle(page);
+
+  // EVERY tier button, compared: the gesture changed no tier at all.
+  expect(await pressedTiers(control)).toEqual(before);
 });
 
 test("011.2 timeline: dragging a timed bar moves its start instant, the duration preserved (persisted, undoable)", async ({
