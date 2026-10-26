@@ -125,21 +125,42 @@ reproducible FALSE GREEN and a compared field set that missed every write's `ver
 second incremental Reviewer returned **PASS** (risk medium, 1 medium + 5 low) and repair round 3
 (`fbe39cd`) closed the prototype-chain guard and documented the request-log assertion's coupling; the third
 incremental Reviewer returned **PASS** (risk medium, 2 medium + 3 low), all dispositioned at `330b5a6`; and
-the Compound Gate's mandatory scan wrote **eight** reusable signals to the Candidate Inbox — nothing
-promoted into Active Lessons, nothing deleted, nothing truncated, because the section is at 23873 B against
-the 24000 B cap and the first prune is the human's to order — with the learning write reviewed **PASS WITH
+the Compound Gate's mandatory scan wrote **eight** reusable signals to the Candidate Inbox — on VH.1's final
+tree nothing was promoted into Active Lessons, nothing was deleted and nothing was truncated, because the
+section stood at 23873 B against the 24000 B cap and the first prune was the human's to order — with the
+learning write reviewed **PASS WITH
 FINDINGS** (risk low, 1 medium + 6 low) and dispositioned at `51c6520`. **VH.2** was built at `937cece` (four
 fixes, each with an observable RED; the controlled-revert path REFUTED with recorded evidence; ONE archived
 truth proposal `2026-10-24-verification-hygiene-vh2`); its Checker's round 1 returned **SATISFIED_CANDIDATE**
 (risk medium, 2 medium + 4 low, dispositioned at `578e358`); repair round `b38a25c` narrowed the tier commit
 to a real ACTIVATION and added two pins; the Reviewer's trust audit returned **PASS WITH FINDINGS** (risk
-medium, 1 Major + 2 medium + 3 low) — the Major is acceptance item 13, because the full suite is **306
-collected / 305 passed / 1 failed** and the red is the e2e test "011.1 timeline: the view opens on the
-current day", a CLOSED unit's pin that the Reviewer PROVED pre-dates this unit (identical numbers on the
+medium, 1 Major + 2 medium + 3 low) — the Major is acceptance item 13, because the full suite on **VH.2's final
+tree, measured 2026-10-25 (a Sunday)**, was **306 collected / 305 passed / 1 failed** and the red was the e2e test
+"011.1 timeline: the view opens on the current day", a CLOSED unit's pin that the Reviewer PROVED pre-dates this
+unit (identical numbers on the
 pre-repair file AND on the pre-VH.2 base file) and whose mechanism it MEASURED (scrollWidth 2808, clientWidth
 660, maxScrollLeft 2148, a desired scroll of 2304 for a Sunday, an overhang of exactly 156). That finding is
 a human RULING against 011's contract, not a defect of this unit. The review surface is the unit's
-diff from base `af3264f`.
+diff from base `af3264f`. **That red is DATE-DEPENDENT and is not the only one** — see the note on the 011.5
+gate below.
+
+**The human ruled on 2026-10-26 (questionnaire `ask_cb260b61986b376207d2a678`; the human's "统一" and
+"同意" on the same day).** Four decisions, all on the recommended path: **(1)** 011's promise is read as
+"as far as the axis can reach" — zero product change, the truth layer's wording is corrected and the old
+pin's expectation is derived from the surface under test; **(2)** the correction belongs to a **separate
+bounded unit**, 011.5 of slice 011, and NOT to this unit — the reason is this contract's own acceptance
+item 12 (exactly one archived truth proposal per unit) and item 13 (the full suite green on the final
+tree); **(3)** the Active Lessons' **first prune** is ordered, scope two — 23873 B down to **23649 B** on the
+current tree (351 B of headroom; the first pass reached 23231 B, and restoring the operative clauses an
+incremental Reviewer found dropped brought it back up), seven of VH.1's eight candidates promoted, one deferred
+to the next cycle; **(4)** 011.3 and
+011.4 are **accepted as a whole**, with the two open decisions at the recommended values (the first manual
+reorder materializes the affected week only; the vertical threshold is 8 CSS pixels). **What this unit's
+Goal Gate still needs:** acceptance item 13 stays **unmet** until 011.5 lands and the suite is green
+again. No waiver is claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
+The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
+section now measures **23649 B** with 28 blocks, and the Candidate Inbox holds 15 entries (7 promoted, 8 still
+in the inbox) that the pack does not emit, so it cannot be truncated.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
 already promises — the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's
@@ -204,7 +225,35 @@ pointer, the duration does not change; edge handles are grid-granular, including
 | ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
+| ACTIVE | 011.5's gate — the FULL suite green on EVERY day of the week | the browser E2E row above, run on the tree 011.5 lands on: the suite is red on the last day of the visible week until the truth-and-pin correction lands, so a run on a Sunday is the decisive one — and the run must be CONSTRUCTED, because the client derives both the visible week and "today" from the BROWSER clock (see the note below) |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **011 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
+
+**011.5 is OPEN (contracted 2026-10-26).** The human's ruling that the axis opens with the current day
+**as far as the axis can reach** — the promise is unsatisfiable on the last day of the visible week, where
+the axis clamps exactly 156 px short — is carried by unit 011.5, whose contract sits in the same spec file
+("Unit 011.5 — the current day at the left edge, as far as the axis reaches"). **It is a TRUTH-AND-PIN
+unit: no product source changes** — the product already scrolls as far as the axis can. The truth layer's
+"The axis scrolls horizontally" clause is corrected through **one** archived change proposal, and the e2e
+test "011.1 timeline: the view opens on the current day" is rewritten so its expectation is derived from
+the surface under test (`scrollLeft === min(desired, maxScroll)`), keeping the old exact geometry whenever
+the desired scroll is reachable. **Its gate is the FULL suite, green including on a Sunday** — the browser
+E2E row above is the gate and the focused timeline spec is a subset of it, not a substitute. **Both suite reds are
+DATE-DEPENDENT, and the run must be CONSTRUCTED.** The client derives BOTH the visible week (`anchor`, initialized
+from `localISODate(new Date())`) and "today" from the BROWSER clock, so a `page.clock.install` BEFORE the navigation
+shifts the whole week and the current day together (Playwright 1.61.1; the repo already uses it in
+`web/e2e/focus-timer.spec.ts`), and the test's own date source (the Node clock) must be made to AGREE with the mocked
+browser date or the pin asserts on a day the row is not in. Measured on 2026-10-26 (a Monday): the 011.1 pin is
+**GREEN** (the current day is the week's first day, the desired scroll is 0, nothing is clamped), and the suite's red
+is a DIFFERENT, pre-existing pin — "004.UAT month: the drag overlay matches the month chip's size", which drops onto
+`today + 7` = 2026-11-02 while October's grid ends at 2026-11-01, red on 2026-10-26 … 2026-10-31 and green from
+2026-11-01. **011.5 does not remove that one**; it is recorded in the pointer and in both ledgers and still needs a
+bounded unit of its own, which is **NOT yet contracted**. The unit's
+discriminating power is proven by TWO recorded, reverted mutations, because the browser's clamp masks one of them —
+(A) the axis's requested scroll target moved by one pixel, red at the assertion on every day whose desired scroll is
+reachable and MASKED on the clamped day; (B) the axis not scrolling at all, red at the assertion on the clamped day
+and masked only on the first day of the week — with the proof run on a day whose desired scroll is reachable; the
+pin's title is unchanged so 011.1's closed ledger rows that cite it by
+title keep resolving.
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
 server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST use

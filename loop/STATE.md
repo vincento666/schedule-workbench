@@ -2,128 +2,113 @@
 
 ## Current Checkpoint
 
-- **Objective/contract:** the **verification-hygiene change unit** at
-  `specs/verification-hygiene/spec.md` — **ACCEPTED by the human on 2026-10-24, as drafted**
-  (questionnaire `ask_de73b64763a43d627f9fa7ae`). The write surface is open for this unit's units
-  (`loop/CURRENT.md` `status: contracted`), and the Objective Acceptance block (16 items) was not edited
-  at acceptance — its md5 is `a52af65cd42023ae2dd4e50a1e0c20d5`.
-- **Unit state: VH.1 is CLOSED — SATISFIED at its Goal Gate on 2026-10-24. VH.2 is BUILT, CHECKED,
-  REVIEWED and its learning write is REVIEWED; its Goal Gate is WAITING on a human ruling about 011's
-  contract.**
-  `current_unit` is **VH.2** and `state` is `UNIT_VH_2_WAITING_HUMAN`.
-- **VH.1's verdict chain (all roles, in order).** Builder `e48218c` (four e2e pins, each proven RED by a
-  recorded, reverted mutation; the truth layer's date-level SPAN wording through the archive route; the
-  Active Lessons prune rule at `f10c196`) → Checker round 1 **SATISFIED_CANDIDATE** (0 Major + 6 Minor) →
-  the human's post-acceptance **RULING** on VH.1.2's unsatisfiable phrase (`ask_204c2a21d344ac8bff3b0b48`,
-  nothing relaxed) → Reviewer trust audit **PASS WITH FINDINGS** (0 Major + 6 Minor) → repair round 1
-  `585bcfc` → incremental Reviewer 1 **PASS** (3 medium + 3 low) → repair round 2 `98ba0c6` (a
-  reproducible FALSE GREEN and a field set that missed every write's `version`/`updatedAt` bump) →
-  incremental Reviewer 2 **PASS** (1 medium + 5 low) → repair round 3 `fbe39cd` (the prototype-chain guard
-  and the request-log coupling) → incremental Reviewer 3 **PASS** (2 medium + 3 low), dispositioned at
-  `330b5a6` → the Compound Gate's eight Candidate Inbox entries → the learning write's incremental Reviewer
-  **PASS WITH FINDINGS** (1 medium + 6 low), dispositioned at `51c6520`.
-- **VH.2's verdict chain (all roles, in order).** Builder `937cece` (four bounded fixes, each with an
-  observable RED; the controlled-revert path **REFUTED** with recorded evidence; ONE archived truth
-  proposal `2026-10-24-verification-hygiene-vh2`; no truth scenario weakened or deleted) → Checker round 1
-  **SATISFIED_CANDIDATE** (risk medium, 2 medium + 4 low), dispositioned at `578e358` → repair round
-  `b38a25c` (the tier commit narrowed to a real ACTIVATION via a window capture-phase `click`, two new
-  pins, and the honest disclosure that the pre-repair file would have kept the existing pin GREEN) →
-  Reviewer trust audit **PASS WITH FINDINGS** (risk medium, **1 Major** + 2 medium + 3 low) → the
-  Orchestrator's dispositions of F1–F5 (the ledger's stale mechanism sentence, its unbound gate counts and
-  the repair row's over-broad "no `loop/` file changed" are corrected; the `data-tier-option` namespacing
-  cost and the recurring "a count without a tree label" signal became `loop/TODO.md` backlog rows) →
-  the Compound Gate's three new Candidate Inbox entries, one 2026-10-21 inbox candidate marked partly
-  FALSIFIED, and the learning write now in front of the incremental Reviewer.
-- **Why VH.2's Goal Gate cannot close yet (the Reviewer's F6).** Acceptance item 13 requires the full
-  Playwright suite to be green on the final tree. On the final tree it is **306 collected / 305 passed /
-  1 failed**, and the red is the e2e test "011.1 timeline: the view opens on the current day"
-  (`Expected 388 / Received 544 / difference 156`) — a CLOSED unit's pin. The Reviewer PROVED the failure
-  pre-dates VH.2 (identical numbers with the pre-repair product file AND with the pre-VH.2 base file) and
-  MEASURED the mechanism: scrollWidth 2808 (a 120 px label column + 7 × 384 px day segments), clientWidth
-  660, maxScrollLeft 2148, a desired scroll of 6 × 384 = 2304 for a Sunday (index 6), an overhang of
-  exactly 156 px. 011's promise that "the current day is at the left edge of the viewport" is therefore
-  geometrically UNSATISFIABLE when today is the LAST visible day — Saturday (index 5, 1920 ≤ 2148) is
-  fine, which is why the suite was green on 2026-10-24. This is a human RULING against a closed unit's
-  contract, not a defect of this unit, and it cannot be fixed inside VH.2.
-- **VH.2's four fixes, as they stand.** (1) the settings surface gives each field its OWN error state and
-  its OWN `role="alert"` element, so one field's successful commit no longer clears the other's visible
-  error; (2) the a11y gate scans the EMPTY timeline and the serious `scrollable-region-focusable`
-  violation is gone (the scrollport is focusable) while the populated scan stays green, with no new string
-  added; (3) the tier control answers the FIRST click after a dnd-kit drag ends, because the commit rides
-  the browser's own ACTIVATION semantics — a right-click dispatches no `click` and a press dragged away
-  clicks the common ancestor, so neither switches the tier; (4) the unchecked `Object.entries` downcast is
-  gone — `WEEK_START_OPTIONS` derives from the runtime list `WEEK_STARTS` in `web/app/lib/week-start.ts`.
-  VH.2b: the controlled-revert promise HOLDS under the attempts made (a server refusal, a second
-  consecutive identical refusal and a transport failure), because react-dom 19.2.8 restores a controlled
-  `<select>`'s own value from the prop at the end of the change event (`restoreStateOfTarget` →
-  `case "select"` → `updateOptions`) with no re-render involved — it is **refuted, not verified forever**,
-  and the transport-failure path (no inline error, an unhandled `TypeError`) is a disclosed backlog row.
-- **Acceptance integrity.** 011's items 1–14 were MET **at 011's own Goal Gate** and were NEVER narrowed: the
-  Objective Acceptance block is byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`) from `ddaf555` onward.
-  **Two of them are RED on the CURRENT tree** — item 12's full-suite clause and item 3's "the view opens scrolled
-  to the current day" — and that is exactly the F6 failure recorded above; it is recorded as **UNMET, not waived**.
-  The hygiene contract's own block is byte-identical (`a52af65cd42023ae2dd4e50a1e0c20d5`) from acceptance onward. The
-  human's VH.1.2 phrase is carried as a post-acceptance RULING, never as a change to a criterion.
-- **The human's 2026-10-24 rulings (questionnaire `ask_30f385d083882597f507623d`, option a on all
-  three).** (1) The team-project-workbench PRD
-  (`docs/prd/2026-10-20-team-project-workbench-prd.md`) is **accepted as Direction 2's product
-  intent**. (2) Direction 2's T1–T4 materialize as **`specs/012-*` … `specs/015-*`**, and the PRD file
-  itself stays **untouched** in another line's untracked `docs/prd/` directory. (3) The **hygiene debt is
-  cleared FIRST, as an independent unit**, and only then does Direction 2's T1 open.
-- **Pending human decisions.** (1) **The 011 Sunday ruling and its ownership** (`ask_9d5328e87be55ac00847547d`,
-  unanswered): read the promise as "as far left as the axis can reach" (recommended — no product change; the
-  truth wording is corrected and the old pin derives its expectation from the surface under test), or fix
-  the product (trailing scroll space, which collides with the accepted "the seven day segments together are
-  the whole axis" scenario), or record a WAIVER (the suite stays red and item 13 stays unmet); plus whether
-  the change belongs to this unit or to a separate bounded unit. (2) **The Active Lessons' first prune** —
-  the section is at 23873 B against the 24000 B cap, so VH.1's eight and VH.2's three lessons stay in the
-  Candidate Inbox (nothing deleted, nothing promoted, nothing truncated); the overflow has now been surfaced
-  **four times** — `ask_0cf2219e510c16902e0d8366` and `ask_3ea47816607f3c8ba4616231` (both named in VH.1's Goal
-  Gate row, which counted two at its own closure), then `ask_e829198fabbc21dda9ad1216`, then the consolidated
-  `ask_cb260b61986b376207d2a678` — and **no order has arrived**, so the fallback stands and the count is recorded
-  in this unit's ledger too (the VH.2 Compound Gate row)
-  with the measured scopes (scope one 23849 B / 151 B of headroom, scope two 23231 B / 769 B, scope two
-  recommended; the bounded-probe-window rule is the next prune cycle's candidate). (3) **The 011.3 / 011.4
-  Contract Gate** — the criteria are drafted and four of the six questions are answered; the two still open
-  are the first re-order's MATERIALIZATION SCOPE (recommended: write only the affected week) and the
-  VERTICAL DISPLACEMENT THRESHOLD (recommended: 8 px, matching dnd-kit's activation threshold and
-  `TIMELINE_GRID_STEP_PX`). The execution order is VH.2 → 011.3 → 011.4 → Direction 2 T1.
-- **The gates on the current tree (measured at the tree the Reviewer audited, `b38a25c`).** Root vitest
-  32 files / 217 tests; three typechecks exit 0; `build:gate` exit 0; `openspec validate --specs` 4 passed;
-  the write isolation clean; no stray artifacts; the distDir restored; the 002 baseline byte-identical; the
-  full Playwright suite **306 collected / 305 passed / 1 failed** (the disclosed 011.1 red); **3210 =
-  PID 53795 untouched**; 3211 free before and after every run. `docs/` is another line's untracked
-  directory — read-only, never modified, staged or committed by this line.
-- **Harness facts on record.** The context pack's total budget is 96000 B and the Active Lessons cap
-  24000 B. The prune rule EXISTS (2026-10-24, at the top of the Active Lessons section in
-  `loop/LESSONS.md`; the human ruled that introducing it deletes no lesson and the cap was NOT raised).
-  The section is at **23873 B / 23871 characters** — 127 B of headroom — and it is byte-identical after
-  this unit's learning writes, so every new lesson went to the Candidate Inbox, which the pack does not
-  emit and which therefore cannot truncate. The `split_scope` manifest defect, the gate-log overwrite, the
-  fingerprint's untracked-file stream and the "child turn without a verdict" gap stay deferred in
-  `loop/TODO.md`.
-- **Process notes.** Fingerprints are handoff-carried and are NOT written into the evidence file — the
-  ledger row for a reviewed surface names the fingerprint's presence, never its value. The fingerprint's
-  order is fixed: write the pointer first, compute it, write the field LAST. Gate commands get an explicit
-  `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`; `cmd | tail && echo OK`
-  takes tail's exit code and is banned. One Orchestrator per worktree writes `CURRENT.md` / `STATE.md`
-  / `VERIFIERS.md` / learning artifacts. A background child turn can end WITHOUT its verdict while
-  reporting `succeeded` — the Orchestrator must check for the report block itself. The truth-layer archive
-  route has TWO traps (revert the truth file FIRST, re-paste `## Purpose` by hand) and is RE-RUNNABLE from
-  the committed tree. A ledger cell must never carry a literal pipe; prefer a pipe-free command form. A
-  pointer to a test or a symbol is cited by TITLE or SYMBOL, never by a line number, unless it is bound to
-  the commit it was measured on. A count in an evidence record is a claim about the tree it was measured
-  on, and must be labelled with that tree.
-- **Evidence location:** `specs/verification-hygiene/tasks.md` for this unit; slice 9's evidence stays
-  in `specs/011-gantt-time-axis/tasks.md`, and the re-entry review that routed the candidates is
-  `.omx/drafts/2026-10-23-slice-011-product-reentry.md` (`ad5007d`).
-- **Next bounded action:** **the human's ruling on 011's Sunday promise** (the one item that blocks this unit's
-  Goal Gate), and — already done and reviewed — the Compound Gate's learning write, whose incremental Reviewer
-  returned **PASS WITH FINDINGS** (risk low, 1 medium + 4 low) with all five findings dispositioned. When the ruling
-  lands, VH.2's Goal Gate can be recorded (SATISFIED if the suite turns green on the final tree, WAITING_HUMAN
-  with the failing evidence if it does not). After this unit closes, the human's 2026-10-24 request continues:
-  **011.3** (the landing ghost with a visible `HH:mm–HH:mm` label, preview = commit) and **011.4** (a
-  user-controlled, persisted row order — only a human gesture changes it, never an earlier start time), then
-  Direction 2's Open Loop alignment. No push, no deploy.
+- **Objective/contract:** slice **011 (the Gantt time axis)** at `specs/011-gantt-time-axis/spec.md` —
+  **unit 011.5 is CONTRACTED (2026-10-26) and OPEN**: "the current day at the left edge, as far as the axis
+  reaches". `current_unit` is **011.5** and `state` is `UNIT_011_5_BUILDER`. The unit's own section in the
+  contract carries its scope, its eight objective acceptance items, its RED/TDD plan and its non-goals;
+  its evidence ledger is `specs/011-gantt-time-axis/tasks.md`.
+- **The human's 2026-10-26 ruling (questionnaire `ask_cb260b61986b376207d2a678`, and the human's own
+  "统一" and "同意" on the same day) settled FOUR things.** (1) **011's "the current day is at the left edge
+  of the viewport" is read as "as far as the axis can reach"** — the promise is geometrically unsatisfiable
+  on the last day of the visible week, where the axis clamps exactly 156 px short; zero product change, the
+  truth layer's wording is corrected and the old pin's expectation is derived from the surface under test.
+  (2) **The correction belongs to a separate bounded unit** — 011.5, of this slice, and NOT to the
+  verification-hygiene unit: that contract's acceptance item 12 expects exactly one archived truth proposal
+  per unit, and its acceptance item 13 requires the full Playwright suite to be green on its final tree.
+  (3) **The Active Lessons' first prune is ordered**, scope two. (4) **011.3 and 011.4 are accepted as a
+  whole**, with the two open decisions at the recommended values.
+- **Why 011.5 exists, in one derivation.** The axis is the 120 px fixed label column plus seven equal 384 px
+  day segments, so its scroll width is 2808 px; the scrollport shows 660 px of it, so the largest reachable
+  `scrollLeft` is 2148 px; the current day asks for `index × 384 px` — 2304 px on a Sunday — and the browser
+  clamps. The e2e test "011.1 timeline: the view opens on the current day" therefore fails on the last day of
+  the visible week (`Expected 388 / Received 544 / difference 156`) and only on that day. The product already
+  scrolls as far as the axis can, so 011.5 changes **no product source**: it is a TRUTH-AND-PIN unit.
+- **The verification-hygiene unit, one step behind.** VH.1 is **SATISFIED** (closed 2026-10-24). VH.2 is
+  built (`937cece`), checked (`578e358`), repaired (`b38a25c`) and independently audited (**PASS WITH
+  FINDINGS**, risk medium, 1 Major + 2 medium + 3 low) — its Major is acceptance item 13, and the Reviewer
+  PROVED that failure pre-dates the unit (identical numbers on the pre-repair file AND on the unit's base
+  file). **VH.2's Goal Gate is therefore WAITING on 011.5**: item 13 is recorded as **UNMET, not waived**, and
+  becomes met when 011.5 lands and the suite is green again. The human's ruling is a reading, not a waiver.
+- **The Active Lessons' first prune is DONE (2026-10-26, scope two).** On the current tree the section measures
+  **23649 B** with **28 blocks** against the 24000 B cap — **351 B** of headroom, up from 127 B. The first pass
+  reached 23231 B; restoring the operative clauses an incremental Reviewer found dropped (F-5, F-6 and F-11) brought
+  the section back up to 23649 B, so the headroom is 351 B and not the 769 B the pre-review pass measured. What
+  left: three blocks merged
+  into one (the "claims written into records" family, every clause kept), one block rewritten to correct its
+  version-dependent edge (the truth-layer route's `## Purpose` trap does not survive on the CLI in use), **two
+  trimmed** (the gate-isolation lesson's second paragraph and the grab-affordance lesson) and **one tightened**
+  (the `/api/state` ordering lesson — whose seed-dates clause the incremental Reviewer found dropped and which was
+  restored, and whose `file:line` citation became the symbol `readJsonDirectory`). **Seven of VH.1's eight
+  candidates are promoted** (the unsatisfiable-criterion
+  rule now opens the section; six more merged into their families), and each promoted entry now reads
+  `Status: promoted` and names where it landed. **One is deferred to the next prune cycle** — the "a pin that
+  claims nothing changed must be able to SEE a change" rule (the two independent signals) — with its full text
+  kept. The Candidate Inbox holds **15** entries (7 `promoted`, 8 `inbox`); the pack does not emit it, so it
+  cannot be truncated. The 2026-10-21 candidate keeps its **PARTLY FALSIFIED** marker and its original text.
+- **011.3 and 011.4 are CONTRACTED, nothing executed.** 011.3 is the landing ghost (a visible `HH:mm–HH:mm`
+  label, preview = commit, timed bars only). 011.4 is the user-controlled, persisted row order — the first
+  manual reorder materializes **the affected week only**, and the vertical threshold is **8 CSS pixels** (the
+  number dnd-kit's activation and `TIMELINE_GRID_STEP_PX` already use). ONE of the three decisions was carried by
+  the draft's own text — no other surface's order changes (011.4's item 10). The other two are the **Orchestrator's
+  derivations, recorded in the contract as PENDING THE HUMAN'S CONFIRMATION**: the rank is scoped per visible week,
+  and the cross-week case does not arise (the axis IS the visible week — the truth layer's own "the seven day
+  segments together are the whole axis").
+- **The gates on the current tree — measured 2026-10-26, a MONDAY.** Root vitest 32 files / 217 tests; three
+  typechecks exit 0; `build:gate` exit 0; `openspec validate --specs` 4 passed; the write isolation clean; no
+  stray artifacts; the distDir restored; the 002 baseline byte-identical; the full Playwright suite **306
+  collected / 305 passed / 1 failed** — but **the red is NOT the 011.1 pin today**. Both suite reds are
+  DATE-DEPENDENT, and today belongs to the other one. (1) The 011.1 pin ("011.1 timeline: the view opens on the
+  current day") is red only when today is the LAST day of the visible week: the client derives BOTH the visible
+  week and "today" from the BROWSER clock, so on a Monday the current day is the week's first day, the desired
+  scroll is 0, the axis clamps nothing and the old exact geometry HOLDS — that pin is **GREEN today**. (2) Today's
+  red is the e2e test "004.UAT month: the drag overlay matches the month chip's size"
+  (`web/e2e/month-calendar.spec.ts`): it drops onto `today + 7` = **2026-11-02**, while October's grid ends at
+  **2026-11-01** (`buildCells` lays out only whole weeks of the current month, plus leading days), so the target
+  cell does not exist and `boundingBox()` times out. Measured: red on **2026-10-26 … 2026-10-31**, green from
+  2026-11-01, and the same shape recurs at every month end. That pin pre-dates this write set (no product, e2e
+  or truth file is in the diff) and **011.5 does not remove it**, so item 13 stays UNMET on today's tree for two
+  independent reasons. **3210 = PID 53795 untouched**; 3211 free before and after every run. `docs/` is another
+  line's untracked directory — read-only, never modified, staged or committed by this line.
+- **Acceptance integrity.** 011's Objective Acceptance block is byte-identical (`2e9716f74f2d2810beab49f757b0aa4c`)
+  — the ruling does not touch it, and it needs no ruling: its own item 3 says only "the view opens scrolled to
+  the current day", which is TRUE on every day, the clamped one included. The unsatisfiable phrase lives in
+  011.1's scope and in Contract Gate decision 2; both are left exactly as accepted and are read through the
+  2026-10-26 ruling, the house's pattern for a closed unit's text. The hygiene contract's own block is
+  byte-identical (`a52af65cd42023ae2dd4e50a1e0c20d5`).
+- **Harness facts on record.** The context pack's total budget is 96000 B and the Active Lessons cap 24000 B.
+  The prune rule EXISTS (2026-10-24, at the top of the Active Lessons section) and its first application was
+  ordered on 2026-10-26 — it is a learning write, so it went to an incremental Reviewer before its commit.
+  The `split_scope` manifest defect, the gate-log overwrite, the fingerprint's untracked-file stream and the
+  "child turn without a verdict" gap stay deferred in `loop/TODO.md`.
+- **Process notes.** Fingerprints are handoff-carried and are NOT written into the evidence file — the ledger
+  row for a reviewed surface names the fingerprint's presence, never its value. The fingerprint's order is
+  fixed: write the pointer first, compute it LAST over the final content, write the field after, and
+  re-verify — a prose comment beside a stripped field is itself inside the hash. Gate commands get an
+  explicit `set -o pipefail`, an untruncated log, and `PATH="/opt/homebrew/bin:$PATH"`; `cmd | tail && echo
+  OK` takes tail's exit code and is banned. One Orchestrator per worktree writes `CURRENT.md` / `STATE.md` /
+  `VERIFIERS.md` / learning artifacts. A background child turn can end WITHOUT its verdict while reporting
+  `succeeded` — the Orchestrator must check for the report block itself. The truth-layer archive route has
+  TWO traps (revert the truth file FIRST, and re-measure the `## Purpose` edge on the CLI in use) and is
+  RE-RUNNABLE from the committed tree. A ledger cell must never carry a literal pipe; prefer a pipe-free
+  command form. A pointer to a test or a symbol is cited by TITLE or SYMBOL, never by a line number, unless it
+  is bound to the commit it was measured on. A count in an evidence record is a claim about the tree it was
+  measured on, and must be labelled with that tree.
+- **Evidence location:** `specs/011-gantt-time-axis/tasks.md` for 011.5 (and for 011.1 / 011.2);
+  `specs/verification-hygiene/tasks.md` for the hygiene unit.
+- **Next bounded action:** **011.5's Builder** — rewrite the e2e test "011.1 timeline: the view opens on the
+  current day" so its expectation is derived from the surface under test (the current day's index, the day
+  segment's width read from the DOM, the scrollport's own `scrollWidth` and `clientWidth`), keeping the old
+  exact geometry whenever the desired scroll is reachable, keeping the current day's visibility, and keeping
+  the pin's TITLE; prove the pin's discriminating power with TWO recorded, reverted mutations, because the
+  browser's clamp masks one of them — (A) the axis's requested scroll target moved by one pixel, red at the
+  assertion on every day whose desired scroll is reachable and masked on the clamped day; (B) the axis not
+  scrolling at all, red at the assertion on the clamped day and masked only on the first day of the week — with
+  the proof run on a day whose desired scroll is reachable; correct the truth layer's "The axis scrolls horizontally"
+  clause through **ONE** archived change proposal on the house's archive route (revert the truth file to its
+  pre-change state FIRST, and re-measure the route's version-dependent edges); and run the full gate set
+  green — the FULL Playwright suite green **including on a Sunday**, which is the point of the unit. The unit
+  changes no product source, so there is no behavior RED to observe: the RED is the suite itself on the last
+  day of the visible week. **After 011.5 closes**, the pointer returns to the verification-hygiene contract
+  for VH.2's Goal Gate, and the order continues 011.3 → 011.4 → Direction 2 T1. No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.

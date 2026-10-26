@@ -632,15 +632,29 @@ in **011.1's** closed rows, which still carry two fingerprints. The human **waiv
 two rows only — 011.1's verdicts, texts and conclusions are not reopened, and the exception is
 recorded in `loop/TODO.md`. **It does not extend to any row this unit wrote.**
 
-## The human's 2026-10-24 request — units 011.3 and 011.4 (DRAFT, not yet contracted)
+## The human's 2026-10-24 request — units 011.3 and 011.4 (CONTRACTED 2026-10-26)
 
-> **Orchestrator note (2026-10-24).** Slice 9 (011) was CLOSED at its Goal Gate on 2026-10-23.
-> The human has since asked for **two more units on this slice**, so the slice is **REOPENED** by
-> that request, and its Goal Gate is re-decided after the new units close. The Objective Acceptance
-> block above (items 1–14) is **untouched** — its md5 stays
+> **Orchestrator note (2026-10-24, updated 2026-10-26).** Slice 9 (011) was CLOSED at its Goal Gate on
+> 2026-10-23. The human has since asked for **two more units on this slice**, so the slice is
+> **REOPENED** by that request, and its Goal Gate is re-decided after the new units close. The Objective
+> Acceptance block above (items 1–14) is **untouched** — its md5 stays
 > `2e9716f74f2d2810beab49f757b0aa4c` — and the new units' criteria live in their OWN sections
-> below, never inside that block. **Nothing in these two units has been executed**: no contract
-> acceptance, no product write, no truth-layer change and no acceptance evidence.
+> below, never inside that block.
+>
+> **Contracted 2026-10-26** (questionnaire `ask_cb260b61986b376207d2a678`, and the human's own
+> "统一" and "同意" on 2026-10-26). The two units below are now **ACCEPTED AS DRAFTED**, with the two
+> open Contract Gate decisions settled at the recommended values: **the first manual reorder
+> materializes the affected WEEK only** (011.4's item 8) and **the vertical threshold is 8 CSS
+> pixels** (011.4's item 3). One more decision was already carried by the draft's own text and is now
+> stated as such: **no other surface's order changes** (011.4's item 10). **The other two are the
+> Orchestrator's derivations, recorded here as part of the accepted text and PENDING THE HUMAN'S
+> CONFIRMATION**: the rank is scoped **per visible week** (011.4's items 6 and 8) and the cross-week
+> case **does not arise** in this unit (011.4's item 8's second paragraph). Both are derived from the
+> truth layer's own scenario — "the seven day segments together are the whole axis" — and from the
+> fact that the timeline's rows ARE one week's items, so the axis is the visible week and a block
+> cannot be dragged out of it; the draft left both as open questions, and this contract says plainly
+> whose reasoning they are. **Neither unit has been executed yet**: no product write, no truth-layer
+> change and no acceptance evidence exist for them.
 
 **What the human asked for (2026-10-24, in their words).** (1) "对时间线中的非天时间活动块拖拽时加入预期落点幽灵位置显示效果，能知道当前拖拽松手后块落点位置" — while a timed block is dragged in the timeline, show a GHOST at the position it would land on if released now. (2) "调整开始时间后，开始时间更前的不应该自动排在更前面，应该只有人为拖动可以改变活动的前后顺序" — changing a start time must NOT re-sort the rows; only a manual drag may change their order.
 
@@ -687,7 +701,250 @@ recorded in `loop/TODO.md`. **It does not extend to any row this unit wrote.**
 - The two new units run **after the hygiene unit's package**: VH.1 → VH.2 → 011.3 → 011.4, and
   Direction 2's T1 comes after them.
 
-**Unit 011.3 (proposed) — the timeline's landing ghost.** DRAFT: its scope and criteria are drafted
-at the Contract Gate that follows.
-**Unit 011.4 (proposed) — a user-controlled, persisted row order.** DRAFT: its scope and criteria are
-drafted at the Contract Gate that follows.
+**Unit 011.3 (CONTRACTED 2026-10-26) — the timeline's landing ghost.**
+
+*Scope.* While a **timed block** (a timeline bar that carries `startsAt` / `endsAt` — a `time_block`
+or a multi-day span with times) is dragged **as a whole bar** inside the timeline, a **ghost** shows
+where the block would land if the pointer were released now, with a **visible `HH:mm–HH:mm` label**.
+
+*Why it is more than cosmetics.* Today a whole-bar drag shows exactly one piece of feedback: the target
+**day cell** gets an outline, and that outline is driven by dnd-kit's `over`
+(`web/app/components/timeline-view.tsx`, the `useDroppable(...).isOver` → `.timeline-col-over` rule).
+The commit, by contrast, resolves the target by **pointer hit-testing** (`resolveTimelineTarget` +
+`timelineDragResult` in `web/app/prototype/workspace.tsx`) — and `over` is documented as one render
+stale (004.UAT R4 item 3). So the day that is highlighted can differ from the day the block actually
+lands on, and **no time is shown at all**. The ghost closes that gap by using the commit's own
+resolution, so what it shows IS what happens.
+
+*Objective Acceptance.*
+
+1. **The ghost appears and carries a visible label.** During a timed block's whole-bar drag, a ghost is
+   rendered that shows the landing **time range** as `HH:mm–HH:mm` in the app's existing format (e.g.
+   `13:30–14:30`). The label is a **visible** text node — not a tooltip, not a `title` attribute, not an
+   `aria-label` — because the axis draws no tick marks and no tick labels (011.1's own decision), so the
+   label is the only place the exact landing minute can be read.
+2. **Preview = commit.** The ghost's placement comes from the **same** resolution the drop uses —
+   `resolveTimelineTarget` + `timelineDragResult` with the currently selected tier — and never from
+   dnd-kit's `over` (004.UAT R4 item 3's rule). Therefore the ghost's label and the committed item's
+   `startsAt` / `endsAt` **agree by construction**, and a pin proves it by dragging to a position,
+   reading the ghost's label, dropping, and asserting the committed times equal the label.
+3. **The ghost is not a bar.** It does not change the number of rendered bars (011's acceptance item 13
+   counts them), it carries `aria-hidden="true"` and its own `data-testid`, and it is gone when the drag
+   ends — both on a drop and on a cancel (Esc / pointer-up outside).
+4. **The ghost writes nothing.** While the pointer moves, no request is sent and the workspace's items
+   are unchanged; the only write happens at the drop.
+5. **Timed bars only, and the two timed cases behave differently.** A date-level bar (no `startsAt`) gets
+   **no** timed landing ghost — the human's phrase limits this unit to "非天时间活动块", and the
+   date-level behavior stays exactly as it is today. Within the timed bars, a **same-day** timed block
+   (`time_block`) is dragged along the wall clock, snapped to the tier (`timelineDragResult` in
+   `web/app/lib/timeline-layout.ts`), so its ghost's label changes with the pointer; a **multi-day
+   timed span** shifts as a WHOLE — its time of day and its length in days are preserved — so its ghost
+   shows the landing **day** while the label keeps the span's own time range. The ghost must not imply
+   that a span's time of day moves.
+6. **No new copy.** The label is a format of the item's own two times; no new user-facing string is
+   introduced, and every string that does exist stays zh-CN in `strings.ts` (011's acceptance item 14).
+7. **Evidence.** Each claim is pinned by an e2e pin, and each pin is proven **red** by a recorded,
+   reverted mutation (mutating the ghost's source — its resolution function, its label, or its lifetime —
+   must turn the pin red **at the assertion line**, not at a compile error or a timeout).
+
+*RED/TDD plan.* RED first: the ghost's e2e pin fails because the ghost does not exist (the locator finds
+nothing) → GREEN: a preview state resolved by the shared `resolveTimelineTarget` + `timelineDragResult`,
+rendered as a ghost in the timeline's day cells with the `HH:mm–HH:mm` label → REFACTOR: keep the ghost's
+geometry derived from the same functions the drop uses, so preview and commit cannot drift.
+
+*Non-goals.* No landing ghost for date-level bars; no landing ghost for the **edge-resize** gesture (that
+preview already exists) or for the week grid (that ghost already exists); no change to the axis's tick
+marks, the 16px bar floor or the resize handles; no change to slice 011's accepted items 1–14; no new
+view, no new dependency, no `schemaVersion` bump; 011.4's landing **row** indication is not in this unit
+(011.4's item 9).
+
+**Unit 011.4 (CONTRACTED 2026-10-26) — a user-controlled, persisted row order.**
+
+*Scope.* The timeline's **row order** becomes user-controlled and **persisted**. Two reorder paths exist
+(the human's ruling, 2026-10-24): the **two-axis block drag** (horizontal = time, vertical = row) and an
+explicit **row-title reorder gesture** (vertical only, no time change). Only a manual gesture changes the
+order.
+
+*Objective Acceptance.*
+
+1. **Only a manual gesture reorders.** Changing a start time by any other route — an inspector edit, an
+   edge resize, an undo — does **not** move a row. A pin: give the second item an earlier start time and
+   assert the row order is **byte-identical** before and after.
+2. **The vertical drag component moves the row.** A block dragged **vertically** into another row takes
+   that row's position, and the rows between shift to make room — in the same gesture, the horizontal
+   component still moves the block in time (the two-axis rule).
+3. **Jitter does not reorder.** A drag whose **vertical** displacement is below **8 CSS pixels** changes
+   only the time; the row is unchanged. **8 px is the Contract Gate's decision (2026-10-26)** and it is
+   the one number the app already uses: dnd-kit activates a drag only on a movement **strictly greater**
+   than 8 px, and the timeline's grid step `TIMELINE_GRID_STEP_PX` is 8 at every tier. A displacement of
+   exactly 8 px does **not** change the row; more than 8 px does.
+4. **The row-title gesture reorders without touching the time.** Dragging a row's title vertically
+   reorders the row and leaves the item's `plainDate` / `startsAt` / `endsAt` unchanged.
+5. **The order persists.** After the reorder, a **reload** shows the same rows in the same order — the
+   order is written to disk.
+6. **An old workspace behaves exactly as today.** With no order field present, the rows are in the
+   derived order (`date → startsAt → id`, `timelineRows` in `web/app/lib/timeline-layout.ts`) and
+   **nothing is written** until the user performs a reorder.
+7. **The persistence uses an optional field on the item**, following the repository's existing
+   optional-field convention (`actualMinutes` / `estimatedMinutes` / `endsDate`): **no `schemaVersion`
+   bump, no migration**, and the field is optional in the item's input schema. **The field's shape
+   follows item 8**: it is **ONE** optional field whose value carries **the week AND the position** —
+   a composite, not a bare scalar like the cited ones — and the item's own `plainDate` does **not**
+   stand in for the rank's week, because an item that changes week by another route must come back
+   un-ranked in its new week. The Builder picks the concrete encoding; item 8's rule holds either
+   way. *(An Orchestrator clarification of an internal inconsistency between items 7 and 8, added
+   after this slice's second incremental Reviewer. Nothing is narrowed: item 8's rule stands, and
+   this only makes it deliverable.)*
+8. **The rank is scoped to the visible week, and the first manual reorder materializes that week only.**
+   **(a)** A rank orders the items of **one week** — the rows of the timeline are that week's items, so a
+   rank means nothing outside the week it was made in. **(b) The Contract Gate's decision (2026-10-26):
+   the first manual reorder writes the rank of the affected WEEK only** — the items of that week each
+   carry a rank once, and every other week's rows keep the derived order until a reorder happens there.
+   The write is therefore small, and a week the user never rearranged behaves exactly as an old
+   workspace does. **The cross-week case does not arise in this unit:** the timeline's axis **is** the
+   visible week ("the seven day segments together are the whole axis"), so a block cannot be dragged out
+   of it. And a rank is only honoured **inside the week it was made in**: the stored rank records the
+   week as well as the position, so an item that changes week by any other route (an inspector edit) is
+   un-ranked in its new week and joins it by the derived order among that week's un-ranked items — a
+   rank is never silently carried into a week it does not describe.
+9. **The 011.3 ghost shows the landing ROW** when the vertical component is active (the human's ruling:
+   the ghost shows the landing time **and** the landing row), and it keeps showing the landing time.
+10. **No other surface's order changes.** The table view, the week agenda and the month grid keep their
+    own ordering — the human's request was about the timeline's rows.
+11. **Evidence.** Each claim is pinned by an e2e pin and proven **red** by a recorded, reverted mutation;
+    the persistence claim is proven by a **reload** in the same pin, not by an in-memory assertion.
+
+*RED/TDD plan.* RED first: the pins fail because the order is derived from the time and nothing persists
+→ GREEN: an optional rank field on the item, a sort that prefers it, and the two reorder gestures →
+REFACTOR: the reorder operation writes the affected week's ranks in one pass so no intermediate state is
+observable.
+
+*Non-goals.* No `schemaVersion` bump and no migration; no change to the item model's existing fields, and
+no change to any persisted value except the new optional field; no change to the derived order for
+workspaces that never reorder; no change to slice 011's accepted items 1–14; no new view, no new
+dependency; 011.3's landing ghost does not gain a row indication before 011.4 (item 9 above).
+
+## Post-acceptance ruling — the current day at the left edge, as far as the axis reaches (2026-10-26)
+
+011's accepted text says, in two places, that the axis "is scrolled so the current day is at the left
+edge of the viewport on load" — **011.1's scope** ("**The view opens on today.** The axis is scrolled so
+the current day is at the left edge of the viewport on load.") and **Contract Gate decision 2** (the
+same sentence, with the mainstream-Gantt note). **That promise is geometrically UNSATISFIABLE on the last
+day of the visible week**, and the human ruled on 2026-10-26 how it is to be read (questionnaire
+`ask_cb260b61986b376207d2a678`, option A; the human's "统一" and "同意" on the same day).
+
+**The derivation, so the ruling rests on a proof.** The axis is the 120 px fixed label column plus the
+seven equal day segments (`--timeline-label-width: 120px`, `--timeline-day-width: 384px`,
+`--timeline-axis-width: 2688px` in `web/app/globals.css`), so its scroll width is 2808 px; the
+scrollport (`.timeline-body`, the rowgroup) shows 660 px of it, so the largest reachable `scrollLeft`
+is 2808 − 660 = **2148 px**. The current day's segment starts at `index × 384 px` from the axis's left
+edge, and the implementation asks for exactly that (`body.scrollLeft = (index >= 0 ? index : 0) *
+axis.dayWidthPx` in `web/app/components/timeline-view.tsx`) — the browser then clamps it. On **Sunday**
+(the last day of the visible week) the request is 6 × 384 = **2304 px** against a reachable 2148 px, so
+the axis stops **156 px** short and the current day's segment starts at 544 px instead of the label
+column's right edge at 388 px. On Monday to Saturday the request is at most 1920 px and the clamp never
+fires. The promise is therefore true on six days of the week and **false on the seventh** — the e2e
+pin "011.1 timeline: the view opens on the current day" fails on that day with `Expected 388 /
+Received 544 / difference 156`.
+
+**The ruling.** The human's decision is that the promise is read as:
+
+> **The axis opens scrolled so the current day is at the left edge of the viewport, AS FAR AS THE AXIS
+> CAN REACH. On the last day of the visible week the axis is at its maximum scroll and the current day
+> is the LAST visible segment.**
+
+**Nothing is narrowed.** The Objective Acceptance block is byte-identical to the accepted text — its
+md5 stays `2e9716f74f2d2810beab49f757b0aa4c` — and **it needs no ruling**: its own item 3 says only
+"the view opens scrolled to the current day", which is TRUE on every day of the week, the clamped one
+included. The unsatisfiable phrase lives in the two SCOPE sentences quoted above; **they are left
+exactly as accepted** and this ruling supplies their reading, the house's pattern for a closed unit's
+text (the same one 011.2's snap-step ruling uses: "this section annotates 011.2's scope, it does not
+change a criterion"). No criterion is edited and no acceptance item is waived.
+
+**What it does not change.** The product's behaviour, the axis's geometry (the 120 px label column, the
+seven equal day segments, the 8 px tier grid), the bar floor, the edge handles, the drag, the resize, the
+tier, and 011's accepted items 1–14. The product already scrolls as far as the axis can — the ruling
+makes the TRUTH LAYER say so, and makes the PIN express it.
+
+**Where it is executed.** Unit **011.5** below — a bounded unit of this slice, and deliberately **not**
+part of the verification-hygiene unit: that contract's acceptance item 12 expects exactly one archived
+truth proposal per unit, and its acceptance item 13 requires the full Playwright suite to be green on
+its final tree. 011.5 therefore executes **before** the hygiene unit's Goal Gate — that unit's item 13
+is unmet until the suite is green again.
+
+## Unit 011.5 — the current day at the left edge, as far as the axis reaches (CONTRACTED 2026-10-26)
+
+*Scope.* The truth layer's clause about the axis's initial scroll is corrected to the ruled reading, and
+the e2e pin that asserts it is rewritten so that its expectation is **derived from the surface under
+test** instead of from a geometry the axis cannot always reach.
+
+**No product source changes in this unit.** The product already scrolls as far as the axis can, so this
+is a **truth-and-pin** unit: the behavior promise becomes TRUE for every day of the week, and the pin
+stops failing every Sunday.
+
+*Objective Acceptance.*
+
+1. **The truth layer says what the product does on every day.** The scenario "The axis scrolls
+   horizontally" says the view opens scrolled so the current day starts at the RIGHT EDGE of the fixed
+   label column **as far as the axis can reach** — that column covers the axis's own left edge, so the
+   current day is the first segment the user can see — and, on the last day of the visible week, the
+   axis is at its maximum scroll and the current day is the **last** visible segment. No truth scenario
+   is weakened or deleted, and the change rides **one** archived change proposal on the house's archive
+   route.
+2. **The pin derives its expectation from the surface.** The e2e test "011.1 timeline: the view opens on
+   the current day" computes the expected `scrollLeft` from the surface under test — the current day's
+   index in the visible week, the day segment's width read from the DOM, the scrollport's own
+   `scrollWidth` and `clientWidth` — and asserts `scrollLeft === min(desired, maxScroll)`.
+3. **The pin is not weakened into a tautology.** Whenever the desired scroll is **reachable**, the pin
+   ALSO asserts the old exact geometry: the current day's left edge is exactly at the label column's
+   right edge. On every day but the last of the visible week that is the whole geometry, so the old
+   promise stays pinned; on the clamped day the pin asserts the clamp instead.
+4. **The current day stays visible.** The pin asserts that the current day's segment lies inside the
+   scrollport's visible area in every case — the view opens **on** the current day, which is the
+   promise's plain sense, and a scroll that overshot would break it.
+5. **The pin's discriminating power is proven, and the browser's CLAMP decides which mutation bites.**
+   Two recorded, reverted mutations are needed, because the clamp masks one of them. **(A)** the axis's
+   requested scroll target moved by one pixel — red at the assertion on every day whose desired scroll
+   is **reachable**, and MASKED on the last day of the visible week, where the clamp swallows the
+   change; **(B)** the axis not scrolling at all — red at the assertion on the clamped day, and masked
+   only on the first day of the week, where the desired scroll is 0 anyway. Between them the pin is red
+   on every day of the week, and **each mutation is proven on the day that exposes it**: **A is proven on a
+   day whose desired scroll is reachable**, so that the clamp does not mask it, and **B is proven on the
+   clamped day** (the last day of the visible week), so that the request to scroll is what turns the pin
+   red. Neither proof stands in for the other.
+6. **The pin's title is unchanged.** "011.1 timeline: the view opens on the current day" keeps its title,
+   so 011.1's closed ledger rows that cite it by title keep resolving.
+7. **Nothing else moves.** No product source changes; the axis's geometry — the 120 px label column, the
+   seven equal day segments, the 8 px tier grid — is untouched; the bar floor, the handles, the drag, the
+   resize and the tier are untouched; 011's accepted items 1–14 and the Objective Acceptance block
+   (md5 `2e9716f74f2d2810beab49f757b0aa4c`) are untouched.
+8. **The gates are green on the final tree**, including on the last day of the visible week — the point
+   of the unit. `openspec validate --specs` passes; the truth file's diff against its pre-change state
+   is exactly the intended lines; the 002 baseline PNGs stay byte-identical; 3210 is PID 53795 and
+   untouched; 3211 is free before and after every Playwright run.
+
+*RED/TDD plan.* This unit changes no behavior, so there is no behavior RED to observe. The RED it does
+have is **the suite itself**: before the unit, the full suite is RED on the last day of the visible week
+(the pin asserts a geometry the axis cannot reach — `Expected 388 / Received 544 / difference 156` on
+2026-10-25, a Sunday). The unit's GREEN is the ruled reading, and the pin's discriminating power is then
+proven by the **two** mutations in item 5 — A on a day whose desired scroll is reachable, B on the clamped
+day.
+
+> **Orchestrator note (2026-10-26, added after this unit's second incremental Reviewer).** Item 8 is **NOT
+> narrowed** — it stands exactly as accepted. What follows is a fact about the CALENDAR, not about the
+> criterion. **The suite's red is DATE-DEPENDENT, and on 2026-10-26 … 2026-10-31 there is a SECOND,
+> INDEPENDENT red** on the tree: the e2e test "004.UAT month: the drag overlay matches the month chip's
+> size", a date-boundary defect in a CLOSED slice's pin (it drops onto `today + 7` = 2026-11-02 while
+> October's grid ends at 2026-11-01). This unit does **not** remove it and it is outside this unit's scope,
+> so item 8's suite gate cannot be OBSERVED green on those dates until that pin is fixed in its own bounded
+> unit — which is **NOT yet contracted** and is the human's to order. On any other date, and after that pin
+> is fixed, item 8 is this unit's gate as written. The proof days are **CONSTRUCTED, not waited for**: the
+> client derives BOTH the visible week and "today" from the BROWSER clock, so a `page.clock.install` BEFORE
+> the navigation shifts them together (Playwright 1.61.1; the repo already uses it in
+> `web/e2e/focus-timer.spec.ts`), and the test's own date source must be made to agree with the mocked
+> browser date.
+
+*Non-goals.* No product source change; no change to the axis's geometry, the tick design, the bar floor
+or the handles; no change to 011's accepted items 1–14 and no change to the Objective Acceptance block; no
+new view, no new dependency, no `schemaVersion` bump; no re-capture of the 002 baseline PNGs; nothing
+from `docs/prd/`.

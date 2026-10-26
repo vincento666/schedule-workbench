@@ -28,6 +28,14 @@ NEWEST lessons, so the Orchestrator must surface the overflow to the human in th
 never let it happen silently.
 
 ```text
+Before writing a criterion, check the DOMAIN PRECONDITION it silently assumes — the phrase may be
+unsatisfiable for ANY implementation (VH.1's 改期明天 criterion could not hold for any span: the shift was
+at least 3 days). The remedy is not a rewrite but a human RULING that CLARIFIES the phrase, recorded as a
+post-acceptance ruling that narrows nothing and leaves the acceptance md5 untouched. Derive the
+impossibility yourself first, so the ruling rests on a proof.
+```
+
+```text
 When adding tests outside tests/, confirm the root Vitest include/exclude does not collect browser
 or package-specific specs. Evidence: root vitest.config.ts and loop/VERIFIERS.md.
 ```
@@ -36,6 +44,9 @@ or package-specific specs. Evidence: root vitest.config.ts and loop/VERIFIERS.md
 diff_fingerprint travels in the Builder/Checker handoff message, never inside the evidence file it
 describes — appending it to tasks.md drifts the fingerprint structurally. Evidence: 004.2 Checker
 note and all 004.UAT round handoffs.
+
+A commit cannot carry its own hash either: the hash travels in the handoff, or in a later row that names
+the earlier commit.
 ```
 
 ```text
@@ -45,16 +56,13 @@ build distDir. Sharing web/.next with next build corrupts the dev cache and serv
 incidents). Prove zero writes via a before/after manifest. Enforced by web/playwright.config.ts +
 next.config.ts; keep the invariant when changing the harness.
 
-Those three axes do NOT bound where a spec may write. `web/e2e/screenshots.spec.ts` captures into
-`../specs/002-interaction-prototype/screenshots/` — a tracked, locked UAT baseline outside the
-sandbox — so a full gate run dirties the tree and silently replaces a locked slice's UAT evidence
-with a later slice's UI. After any full gate run, `git status` is part of the gate, not a courtesy:
-restore unintended writes with `git checkout --` before reading evidence. A gate that leaves tracked
-files modified has failed even when every test passes. A reviewer's or checker's own probe files
-inside the repo are part of that manifest — delete them before recording a verdict, and re-run the
-gate clean afterwards. Evidence: 007 close-out 2026-10-15 (both 002 baseline PNGs overwritten;
-`web/next-env.d.ts` left pointing at `.next-e2e`); 008.4 round 2 (two `web/e2e/zz-checker-*.spec.ts`
-probes left in the tree by an interrupted Checker).
+Those three axes do NOT bound where a spec may write: `web/e2e/screenshots.spec.ts` captures into the
+tracked, locked 002 baseline outside the sandbox, so a full gate run dirties the tree and silently
+replaces a locked slice's UAT evidence. After any full gate run, `git status` is part of the gate, not a
+courtesy: restore unintended writes with `git checkout --` before reading evidence. A gate that leaves
+tracked files modified has failed even when every test passes, and a reviewer's or checker's own probe
+files inside the repo are part of that manifest — delete them before recording a verdict, then re-run the
+gate clean.
 
 The write-isolation check's OPERATIVE form is "the gate run left no TRACKED file modified", read as
 before/after snapshot EQUALITY; the absolute `test -z "$(git status --porcelain)"` also forbids
@@ -64,7 +72,7 @@ do not call it failed for a directory another session left behind. Evidence: 010
 Reviewer finding E (the untracked docs/ directory of a rolled-back parallel session); the absolute
 form becomes load-bearing at the slice gate, where acceptance requires an empty
 `git status --porcelain`.
-```</newString>
+```
 
 ```text
 dnd-kit 6.3.1: onDragMove receives a one-render-stale `over` (over-state syncs in a later effect).
@@ -74,10 +82,11 @@ resolveWeekGridTarget.
 ```
 
 ```text
-e2e authoring: /api/state returns items id-alphabetical (readJsonDirectory filename sort), never
-insertion order — an order-dependent RED can pass by UUID coin flip. Tests must force the draw or
-not depend on order; and create their own data at the real today instead of relying on fixed seed
-dates (a mid-round date rollover broke month tests). Evidence: 004.UAT R4 Builder notes.
+e2e authoring: /api/state returns items id-alphabetical (the storage adapter's own filename sort —
+`readJsonDirectory` in `packages/core/src/storage/json-files.ts`), never
+insertion order — an order-dependent RED can pass by UUID coin flip. Force the draw or do not depend on
+order; and create their own data at the real today instead of relying on fixed seed dates (a mid-round
+date rollover broke month tests). Evidence: 004.UAT R4 Builder notes.
 ```
 
 ```text
@@ -114,6 +123,9 @@ Optimistic-UI e2e: any canonical-state assertion (reload, /api/state) must first
 mutation's response (waitForResponse / a waitForItemPut-style helper), or the test races the
 in-flight PUT and flakes under load. Evidence: 006.review-repair R3 Checker BLOCKER; helper at
 web/e2e/estimates.spec.ts with 9 gated call sites.
+
+A REJECTED write never satisfies an `ok()` wait, so awaiting only `ok()` turns a rejection into a timeout
+instead of an assertion: wait for ANY response and assert its status.
 ```
 
 ```text
@@ -128,6 +140,10 @@ guards in web/e2e/fixtures.ts).
 Kill processes only by port-verified PID (`lsof -nP -i :PORT`), never by name or guess — a
 Builder once killed the live 3210 UAT server mistaking it for a stale 3211 harness orphan.
 Evidence: 006.4b process incident; discipline codified in loop/VERIFIERS.md.
+
+A CANCELLED or aborted Playwright run leaves its e2e server LISTENING on 3211, so the "3211 free before
+and after" check must also be made after an ABORTED run — and the orphan is killed by its port-verified
+PID, never by name.
 ```
 
 ```text
@@ -186,31 +202,28 @@ green).
 ```
 
 ```text
-Narrowing a claim in the evidence ledger does not narrow its other copies — the archived change, a
-module docstring and a test comment each keep the sentence that was already corrected. Grep every
-copy of the claim when correcting it, and count the POINTERS to the claim as copies too: a
-`file:line` citation goes stale the moment the cited file is amended, and a stale pointer reads as a
-false statement about that file. Evidence: 009.1 Reviewer F2 (the archive still carried the
-drift claim the ledger had narrowed), 009 slice Reviewer F1 (the same wording surviving in three
-places: the module docstring, the archived design and the test comment), 010 slice Reviewer F1 (two
-records still cited `loop/VERIFIERS.md:16` for the strict tree-empty form after the human-ruled
-amendment moved that form to line 19).
-```
+A claim written into a record is a claim about the tree it was measured on, and it must carry the
+conditions that reproduce it. A COUNT is bound to its tree: restate it with its composition, or label it
+with the tree. A QUOTED COMMAND must be transcribed exactly, WITH its pathspec, and say what it matches
+— the BRE form `grep -rn '"monday" \| "sunday"'` and the literal-pipe form `grep -rn '"monday" | "sunday"'`
+match different source lines, and the same command over a different pathspec matches a different number
+of files, so a hit count is meaningless without BOTH its pathspec and the tree it was measured on (the
+numbers this lesson once quoted no longer reproduce — the rule's own point). A DIFF quoted as proof must
+use the RANGE form (`git diff <a>..<b> -- <path>`): the working-tree form prints EMPTY once the change is
+committed, so the proof stops reproducing the moment the work lands. A DIGEST quoted as evidence must
+carry the command that reproduces it, and a verdict that a digest is not reproducible must be re-derived
+before it is accepted — the fault is usually the EXTRACTOR, not the artifact (the extraction must run
+THROUGH the trailing heading). The SOURCE of a claim can be wrong too: a dispatch brief describing
+existing pins is itself a claim about the tree, so a Builder that copies it into the evidence inherits
+the error — read the pins off the tree, record the truth, and say so when the brief was wrong.
 
-```text
-A count written into an evidence record is a claim about the tree it was measured on — a later fix
-that adds or removes what is being counted silently invalidates it. Restate the number with its
-composition, or label it with the tree it belongs to. Evidence: 009.1 Checker F3 ("7 new + 3 moved"
-was 6 + 3), 009.2 Checker F6 (the "15 existing 005.x pins" were 12 x 005.x + 3 x 007.4), 009 slice
-Reviewer F2 (the targeted run's "17/17" went stale when the F2 fix added a third pin).
-
-And the SOURCE of a claim can be wrong: a dispatch brief that describes existing pins or scenarios is
-itself a claim about the tree, and a Builder that copies it into the evidence inherits the error. The
-Builder must read the pins off the tree and record the truth — and say so when the brief was wrong.
-Evidence: 011.2's second repair round (the round-1 briefing called the 007.2 resize pins "re-pointed
-at instants"; the Builder read all three, found they still carry their day-granularity comment, and
-the ledger now records the truth and names the old claim wrong); the Checker's third round re-verified
-every line-range citation against the pre-011.1 file.
+Correcting a claim does not correct its other copies: the archived change, a module docstring and a test
+comment each keep the sentence that was already narrowed. Grep every copy when correcting one, and count
+the POINTERS to the claim as copies too — a `file:line` citation goes stale the moment the cited file is
+amended, and a stale pointer reads as a false statement about that file. A correction must be labelled
+with the tree it belongs to and RE-VERIFIED after the tree moves — re-verify by the test's TITLE and the
+cited code's CONTENT, never by the number. Evidence: 009.1 Reviewer F2, 009/010 slice Reviewer F1, 011.2
+Checker round-3 F2 and its second repair round, 010.1's four-step ledger correction.
 ```
 
 ```text
@@ -240,26 +253,11 @@ inside the COPY, so the real tree stays clean), run an UNMUTATED baseline first 
 attributable if the baseline was green — then each mutation, restoring byte-identically (md5).
 Evidence: 011.2 Checker M4/M5 (round 1, re-derived independently by the Reviewer's trust audit), and
 the Reviewer's own out-of-tree mutation runs.
-```
 
-```text
-A quoted command in a record is a claim about what was run — escaping changes its meaning, so
-transcribe the command EXACTLY, WITH ITS PATHSPEC, and say what it matches. Over `web/app web/e2e`,
-`grep -rn '"monday" \| "sunday"'` is a BRE ALTERNATION (13 hits, including plain value comparisons)
-and the literal-pipe form `grep -rn '"monday" | "sunday"'` gives 4 source lines; the same two
-commands run from the repo root over the whole tree give 77 and 19 hits, so a hit count is
-meaningless without the pathspec. One mis-transcribed command cost three rounds of correction to a
-single ledger sentence. Evidence: the 010.1 ledger sentence — `241c3a7`
-draft (escaped pipe, claimed "only week-start.ts:25 plus two prose mentions") → `8bec3e7` F1 (the
-third prose mention `route.ts:41`) → `ed2b748` (scope narrowed from `web/` to `web/app web/e2e`,
-still the escaped pipe) → the 010.1 Reviewer's finding A (escaped → literal pipe).
-
-The same holds for a diff quoted as PROOF: cite the RANGE form (`git diff <a>..<b> -- <path>`), because
-the working-tree form (`git diff HEAD -- <path>`) prints EMPTY once the change is committed — the proof
-stops reproducing the moment the work lands, and a range that later grows stops supporting the claim it
-was written for. Evidence: 011.2 Checker round-3 finding 2 (the cited `git diff HEAD -- …` printed empty
-post-commit); the house form `git diff <a>..<b> -- <path>` is used in
-`specs/010-week-start-reachability/tasks.md`.
+That out-of-tree route is MANDATORY when the write surface is FROZEN: while `loop/CURRENT.md` carries a
+`review_fingerprint`, the house's write guard (`loop/hooks/pretool.sh`) refuses every product-source
+write, so an in-tree mutation cannot even be attempted. Copy the tree out, patch the port in the copy,
+and prove the mutations there — against the tree the Orchestrator fingerprinted.
 ```
 
 ```text
@@ -280,22 +278,23 @@ script's own re-run — see `loop/TODO.md` — so the durable anchors are the tw
 ```
 
 ```text
-A truth-layer correction must travel the change route, and that route has two sharp edges: revert the
-truth file to its PRE-change state FIRST (otherwise `openspec archive` aborts with `RENAMED failed for
-header "…" - source not found` and changes nothing), and the `## Purpose` preamble survives only
-because a human re-applies it by hand — the CLI preserves the preamble as it stands and cannot
-regenerate it. Each archived artifact is one-shot — the CLI cannot re-apply a delta to the file it already
-produced — and the route is not re-runnable IN PLACE. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2 (the abort reproduced),
-011.1 Checker round-2 audit (the re-archive came out byte-identical).
+A truth-layer correction must travel the change route, and one edge of that route bites every time:
+revert the truth file to its PRE-change state FIRST — otherwise `openspec archive` aborts with
+`RENAMED failed for header "…" - source not found` and changes nothing. Each archived artifact is
+one-shot: the CLI cannot re-apply a delta to the file it already produced. It is, however, RE-RUNNABLE
+from the committed tree (`git mv` the archived change back, revert the truth file, correct the DELTA,
+validate, re-archive), and 011.2 ran it twice more on the same artifact. Consequences: a re-archive
+CHANGES the archived delta's bytes, so every earlier byte-diff proof over that file must be labelled with
+the tree it belongs to; and the unit keeps exactly ONE archived proposal — a later change is a CORRECTION
+of the first, never a second file.
 
-It is, however, RE-RUNNABLE from the committed tree — `git mv` the archived change back,
-revert the truth file, correct the DELTA, validate, re-archive, re-paste the preamble — and 011.2 ran
-it twice more on the same artifact (the span carve-out, then the date-level scoping). Two
-consequences: a re-archive CHANGES the archived delta's bytes, so every earlier byte-diff proof over
-that file must be labelled with the tree it belongs to (a range that has since grown no longer
-supports the claim it was written for); and the unit keeps exactly ONE archived proposal, so a later
-change is a CORRECTION of the first, never a second file. Evidence: 011.2's two repair rounds; the
-Checker's round-3 finding that a cited range had grown.
+The SECOND edge is VERSION-DEPENDENT and must be re-measured, not assumed: 011.1 recorded that the
+`## Purpose` preamble survives only because a human re-applies it by hand, but on openspec 1.1.1 the
+preamble SURVIVED the archive on its own — VH.1's Builder and Checker each confirmed that the truth
+file's diff against its pre-change state was exactly the three intended lines, with no preamble byte
+changed. Re-measure the route's edges on the CLI version in use; do not carry an old version's trap
+forward as fact. Evidence: 011.1 repair round F-5/F-6, 011.1 Checker N-2, 011.2's two repair rounds,
+VH.1 Builder and Checker.
 ```
 
 ```text
@@ -321,23 +320,10 @@ waiver `ask_46540e78a0d137e7074c076e`.
 ```
 
 ```text
-A digest quoted as evidence must carry the COMMAND that reproduces it, and a verdict that a digest is
-"not reproducible" must be re-derived before it is accepted — the fault is usually the EXTRACTOR, not the
-artifact. 011.2's Checker reported the acceptance block's md5 as unreproducible after ~35 variants; the
-Orchestrator reproduced it with one more variant (the extraction must run THROUGH the trailing heading),
-and the Checker's own third round then reproduced it at seven commits. Evidence: 011.2 Checker round-1
-F-4, closed by evidence; the ledger records the pipe-free command `md5 -q <(sed -n '…' file)`, which is
-runnable as written and byte-identical to the piped form.
-```
-
-```text
 Adding a resize handle REMOVES that strip from the bar's MOVE target — measure the grab affordance
-whenever handles are added to a bar. 011.2 gave a timed item two edge handles (8 CSS px wide, absolutely
-positioned at the bar's edges, `z-index:1`, no `pointer-events:none`), and on the 16px floor bar that
-left a 2px move strip where 011.1 had 16px (it had no handles). The bar stayed draggable, so no gate
-failed, but the affordance was quantified only at the Reviewer's stage and it needed the HUMAN's
-waiver, because it is a user-visible consequence of an accepted criterion. Evidence: 011.2 Reviewer
-finding 1 (measured on the same 30-minute `time_block` in both trees).
+whenever handles are added to a bar, and a user-visible consequence of an accepted criterion needs the
+HUMAN's waiver, not a backlog entry. Evidence: 011.2 Reviewer finding 1 (011.2's 8px edge handles left a
+2px move strip on the 16px floor bar where 011.1 had 16px).
 ```
 
 ```text
@@ -347,6 +333,16 @@ that hard-codes a pixel constant is not. When a unit changes a scale constant, s
 it: 011.2's five e2e pins stayed GREEN when the grid step went 8px -> 16px, and the four that went red
 were 011.1's and 007.2's. Evidence: 011.2 Checker M6 (round 1), independently re-derived by the
 Reviewer's trust audit.
+
+Measure a geometric pin's margin to the boundary that can actually FLIP the result, not to the nearest
+gridline — for a rounding snap that boundary is the MIDPOINT between gridlines. VH.1's Reviewer measured
+1.333 px (not the 2.67 px an earlier disposition assumed) for a drop 5 minutes off the 30-minute grid:
+those minutes sat below the 03:45 midpoint that would have snapped to 04:00. State the margin and its
+precondition: at the 30-minute tier one minute is `TIMELINE_GRID_STEP_PX / 30` px, so a 10-minute margin
+is `STEP/3` px and the pin needs `STEP >= 3`. State the precondition's ITEMS and its STRICTNESS
+CONVENTION — "the distance to the decisive midpoint is at least 1 px" and "the margin exceeds 1 px" are
+different claims, and comparing their numbers across rounds is a category error. Chromium truncates
+`clientX` to an integer, so the RESOLVED minute is not the drop's minute.
 ```
 
 ```text
@@ -362,7 +358,6 @@ with times and the API refused it).
 `.catch(() => null)` does not short-circuit the wait. Count the instances first, then measure. Evidence:
 011.2 Reviewer's probe (a missing handle's box waited out the timeout instead of returning null).
 ```
-
 ## Candidate Inbox
 
 Read this section at Compound Gate. Orchestrator gathers candidates from Builder, Checker, Reviewer,
@@ -471,6 +466,7 @@ write that settles 400 ms later was invisible: three reads at t=0/159/320 ms all
 exhaustive field-set comparison (plus a coverage guard that turns the pin red if the model grows a field
 the comparison does not carry), and a mutating-request log armed before the interaction — the request log
 is what catches a REFUSED write, which leaves no state trace at all.
+**2026-10-26: DEFERRED to the next prune cycle.** The corrected prune leaves **494 characters** (351 B) of headroom against the 24000 cap, and this entry's condensed Active form measures about **414 characters** — promoting it now would land the section at ~99.7% full, the condition under which the harness silently truncates the newest lesson (the 2026-10-23 incident). The cap is a BUDGET, not a moving target, so this entry stays in the Candidate Inbox with its full text, and the human may order it sooner if a deeper prune is accepted first.
 Evidence: the incremental Reviewer over VH.1's post-repair surface reproduced both false greens
 (a delayed write and a field-only write, each reported `1 passed`) and the repair round closed them; the
 repair Builder added a sixth proof showing the request-log assertion is not vacuous. The existing lesson
@@ -496,8 +492,8 @@ Evidence: the human's ruling `ask_204c2a21d344ac8bff3b0b48`; the Orchestrator's 
 of the ≥ 3-day bound; the contract's post-acceptance ruling section.
 Source roles: human, Orchestrator.
 Next use: before writing any criterion, ask what domain precondition the phrase assumes.
-Promotion candidate: AGENTS.md (short, stable, needed in most contract work) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (short, stable, needed in most contract work) — pending the prune. — promoted 2026-10-26 as its OWN block — it now OPENS the Active Lessons section (the prune's scope two). The candidate surface was AGENTS.md; it landed in the Active Lessons instead
+Status: promoted
 ```
 
 ```text
@@ -512,8 +508,8 @@ Evidence: three Reviewer/Checker audits of this unit each took the out-of-tree r
 and the guard's own refusal is in `loop/hooks/pretool.sh:290-305`.
 Source roles: Reviewer, Builder, Orchestrator.
 Next use: every audit whose surface is frozen, i.e. every review that follows a reviewed write.
-Promotion candidate: Active Lessons (merge into the existing mutation-proof lesson) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the existing mutation-proof lesson) — pending the prune. — promoted 2026-10-26 by MERGING into the mutation-proof lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
@@ -529,8 +525,8 @@ Evidence: the repair round measured the orphan (PID 58971) and killed it by port
 about the stale-build trap names the same port from the other side.
 Source roles: Builder, Orchestrator.
 Next use: any cancelled Playwright run, and every "is 3211 free?" check.
-Promotion candidate: Active Lessons (merge into the port-verified-PID lesson) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the port-verified-PID lesson) — pending the prune. — promoted 2026-10-26 by MERGING into the port-verified-PID lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
@@ -544,8 +540,8 @@ optimistic-UI lesson, which covers the opposite hazard (a canonical-state read r
 Source roles: Builder, Orchestrator.
 Next use: any e2e that awaits a write which can be refused (a refused setting commit, a refused
 disposition).
-Promotion candidate: Active Lessons (merge into the optimistic-UI lesson) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the optimistic-UI lesson) — pending the prune. — promoted 2026-10-26 by MERGING into the optimistic-UI lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
@@ -558,8 +554,8 @@ Evidence: the repair round's handoff, which reports the commit and the fingerpri
 commit message cannot name itself.
 Source roles: Builder, Orchestrator.
 Next use: every commit whose message or ledger row wants to name itself.
-Promotion candidate: Active Lessons (merge into the fingerprint lesson) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the fingerprint lesson) — pending the prune. — promoted 2026-10-26 by MERGING into the fingerprint lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
@@ -574,9 +570,8 @@ test's TITLE and the cited code's CONTENT, never by the number.
 Evidence: the incremental Reviewer's finding, and the twice-repeated failure of the same disposition.
 Source roles: Reviewer, Orchestrator.
 Next use: every correction of a `file:line` citation, count or byte figure in an evidence record.
-Promotion candidate: Active Lessons (merge into the "claims written into records" family) — pending the
-prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the "claims written into records" family) — pending the prune. — promoted 2026-10-26 by MERGING into the 'claims written into records' lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
@@ -594,8 +589,8 @@ Evidence: the Reviewer's measurements (and its failed attempt to falsify the `ST
 with the tier snap disabled the pin stayed red at both STEP=8 and STEP=3).
 Source roles: Reviewer, Builder, Orchestrator.
 Next use: every pixel-snapped pin.
-Promotion candidate: Active Lessons (merge into the live-geometry lesson) — pending the prune.
-Status: inbox
+Promotion candidate: Active Lessons (merge into the live-geometry lesson) — pending the prune. — promoted 2026-10-26 by MERGING into the live-geometry lesson's block (the prune's scope two)
+Status: promoted
 ```
 
 ```text
