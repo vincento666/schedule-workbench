@@ -937,7 +937,8 @@ day.
 > size", a date-boundary defect in a CLOSED slice's pin (it drops onto `today + 7` = 2026-11-02 while
 > October's grid ends at 2026-11-01). This unit does **not** remove it and it is outside this unit's scope,
 > so item 8's suite gate cannot be OBSERVED green on those dates until that pin is fixed in its own bounded
-> unit — which is **NOT yet contracted** and is the human's to order. On any other date, and after that pin
+> unit — **CONTRACTED as VH.3** in the verification-hygiene unit (the human's order, 2026-10-26, on a
+> lightweight contract, as a known bug fix). On any other date, and after that pin
 > is fixed, item 8 is this unit's gate as written. The proof days are **CONSTRUCTED, not waited for**: the
 > client derives BOTH the visible week and "today" from the BROWSER clock, so a `page.clock.install` BEFORE
 > the navigation shifts them together (Playwright 1.61.1; the repo already uses it in

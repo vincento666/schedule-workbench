@@ -9,6 +9,13 @@ execution_authority: STARTED 2026-10-24 — the human accepted the contract AS D
   Active Lessons prune work is the RULE only — no Active Lesson is deleted in this unit. The
   Objective Acceptance block was not edited, narrowed or reordered at acceptance; its md5 is recorded
   in "Contract Gate decisions" below.
+  **2026-10-26 (superseding, on the human's order):** the human ordered the prune rule's FIRST
+  application (scope two), so the acceptance-time "RULE only" sentence above is superseded — the
+  prune ran on 2026-10-26, seven candidates were promoted, one deferred with its full text kept, and
+  the Active Lessons section went 23873 B to 23649 B; the ledger's prune row records it. The human
+  also ordered **VH.3** (the month grid's date-boundary pin) into this unit as a known bug fix on a
+  lightweight contract — a scope extension recorded as a post-acceptance ruling, not a narrowing:
+  the Objective Acceptance block is NOT edited and its md5 is unchanged.
 parent_contract: none — this unit does not reopen slice 9 (011) nor slice 8 (010); it is a change
   unit over surfaces those two slices delivered, and it inherits none of their contracts or scopes.
 
@@ -127,6 +134,57 @@ This item's outcome is honest in either direction, and both are acceptable ends 
   rewritten to say the promise holds under the attempts made (it is not promoted to "verified
   forever" without a pin).
 
+### VH.3 — The month grid's date-boundary pin: derive the target from the grid (CONTRACTED 2026-10-26)
+
+`web/e2e/month-calendar.spec.ts`'s pin "004.UAT month: the drag overlay matches the month chip's
+size" picks its drop target as `today + 7`. The month grid renders **whole weeks of the current
+month plus its leading and trailing days** (`buildCells` — a whole number of weeks, so the grid ends
+on a Sunday), so the target exists only while `today + 7` still
+falls inside the rendered grid. On 2026-10-26 the target is 2026-11-02 while October's grid ends at
+2026-11-01, so the target cell does not exist and the pin fails on a locator timeout. The pin is
+therefore **red on 2026-10-26 … 2026-10-31 and green from 2026-11-01** — a pin that only holds in
+some months, which is exactly the failure mode the 008.4 lesson names.
+
+This unit was ordered by the human on 2026-10-26 (questionnaire `ask_d09db36491b8bc2bc118a3e6`,
+"按你的"), as a **known bug fix on a lightweight contract** (the house rule: known bug fixes and
+bounded optimizations may use a lightweight contract). It is recorded as a **scope extension** of
+this change unit: the pin belongs to slice 004's UAT surface, but it blocks THIS unit's acceptance
+item 13, which requires the full Playwright suite to be green on the final tree.
+
+*Scope.* The e2e pin's drop target is derived from the surface under test — a cell that exists in
+the rendered grid — instead of from the calendar. **No product source changes**: the month grid is
+correct; it shows one month.
+
+*Objective Acceptance.*
+
+1. **The pin's target exists.** The drop target is read out of the rendered grid (a cell that is
+   actually there), not computed as `today + n`, and the pin passes on every day of the month.
+2. **The pin's discriminating power is proven.** A recorded, reverted mutation turns the pin red
+   **at its assertion** — not at a locator timeout — and the pin's TITLE is unchanged, so slice
+   004's closed ledger rows that cite it by title keep resolving.
+3. **Nothing else moves.** No product source change; the month grid's geometry, the chip sizes and
+   the drag overlay are untouched. No new view, no new dependency, no `schemaVersion` bump; no
+   other e2e pin is touched.
+4. **The gates are green on the final tree**, and the full Playwright suite is green **on every day
+   of the month** — the pin no longer depends on the date. `openspec validate --specs` passes; the
+   002 baseline PNGs stay byte-identical; 3210 is PID 53795 and untouched; 3211 is free before and
+   after every Playwright run.
+5. **Nothing is waived.** This unit's Objective Acceptance block is not edited (its md5 stays
+   `a52af65cd42023ae2dd4e50a1e0c20d5`), no criterion is narrowed, and **no archived truth proposal
+   is added** — this unit changes a **test**, not a behavior, so acceptance item 12's "exactly one
+   archived change proposal per unit" does not apply to it. **Item 13 becomes satisfiable only when
+   this unit AND 011.5 have both landed**, because the 011.1 pin is red on the last day of the
+   visible week until that unit's truth-and-pin correction lands.
+
+*RED/TDD plan.* The RED is observable TODAY and needs no clock freeze: the full suite is already red
+on the current tree at this pin's locator timeout. GREEN is the target derived from the grid. The
+mutation proof (item 2) is a recorded, reverted change to the overlay's size, so the pin goes red at
+its size assertion rather than at a timeout.
+
+*Non-goals.* No product source change; no change to the month grid's geometry or to the drag
+overlay; no change to any other e2e pin; no truth-layer change; no `schemaVersion` bump; no
+re-capture of the 002 baseline PNGs; nothing from `docs/prd/`.
+
 ## Deferred — explicitly NOT in this unit
 
 - **The narrowest bar's grab affordance (the 2 CSS px strip).** The human WAIVED it on 2026-10-23
@@ -144,7 +202,9 @@ This item's outcome is honest in either direction, and both are acceptable ends 
   own alignment and Contract Gate are a separate line of work. This unit builds **no** team, board,
   member, role, activity, agent or metric behavior.
 - **The Active Lessons' first application of the prune rule.** This unit writes the rule; whether and
-  when a lesson is actually removed is a separate, human-visible decision.
+  when a lesson is actually removed is a separate, human-visible decision. **SUPERSEDED 2026-10-26:**
+  the human ordered it (scope two) and it ran the same day — the prune's row in this unit's ledger
+  records the measurement, the seven promotions, the one deferral and the restored clauses.
 
 ## Non-goals
 
@@ -251,6 +311,12 @@ This item's outcome is honest in either direction, and both are acceptable ends 
   reproduced), observe the RED, then make the minimum change that turns it green, then refactor only
   if needed. VH.2.2's RED is the axe scan itself; VH.2.5's RED is the reproduction (or the recorded
   refutation).
+- **VH.3** — the RED is already observable on the current tree: the full suite is red at this pin's
+  locator timeout, because the drop target is computed as `today + 7` and the month grid renders whole
+  weeks of the current month plus its leading and trailing days, so `today + 7` can fall outside the
+  rendered grid. GREEN is the target derived from the rendered grid. The
+  mutation proof is a recorded, reverted change to the overlay's size, so the pin goes red at its
+  size assertion and not at a timeout.
 - `tdd` is invoked for every code behavior change, and the Builder must show an observable RED
   before the implementation.
 

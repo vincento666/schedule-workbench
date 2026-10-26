@@ -113,8 +113,10 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 ## verification-hygiene
 
 **ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
-at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on a human ruling
-about 011's contract.** The contract is `specs/verification-hygiene/spec.md`;
+at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on TWO units that
+must land — VH.3 and 011.5. The human's ruling about 011's contract ARRIVED on 2026-10-26
+(`ask_cb260b61986b376207d2a678`), so this unit no longer waits on a human ruling.** The contract is
+`specs/verification-hygiene/spec.md`;
 its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
 with four mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
 archive route, plus the Active Lessons prune rule at `f10c196`); the independent Checker's round 1 returned
@@ -151,15 +153,18 @@ pin's expectation is derived from the surface under test; **(2)** the correction
 bounded unit**, 011.5 of slice 011, and NOT to this unit — the reason is this contract's own acceptance
 item 12 (exactly one archived truth proposal per unit) and item 13 (the full suite green on the final
 tree); **(3)** the Active Lessons' **first prune** is ordered, scope two — 23873 B down to **23649 B** on the
-current tree (351 B of headroom; the first pass reached 23231 B, and restoring the operative clauses an
+current tree (351 B of headroom — the section as it occupies the file; the harness's own `${#body}` comparison measures 23648 characters in the C locale, so the headroom under that comparison is 352 B; the first pass reached 23231 B, and restoring the operative clauses an
 incremental Reviewer found dropped brought it back up), seven of VH.1's eight candidates promoted, one deferred
 to the next cycle; **(4)** 011.3 and
 011.4 are **accepted as a whole**, with the two open decisions at the recommended values (the first manual
 reorder materializes the affected week only; the vertical threshold is 8 CSS pixels). **What this unit's
-Goal Gate still needs:** acceptance item 13 stays **unmet** until 011.5 lands and the suite is green
-again. No waiver is claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
+Goal Gate still needs:** acceptance item 13 stays **unmet** until **BOTH** VH.3 and 011.5 land and the
+suite is green again — item 13 requires the FULL suite green on this unit's final tree, and the suite
+carries **two** independent date-dependent reds (the 011.1 pin, red on the last day of the visible
+week, and the month-calendar pin, red at every month end; see the 011.5 gate note below). No waiver is
+claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
 The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
-section now measures **23649 B** with 28 blocks, and the Candidate Inbox holds 15 entries (7 promoted, 8 still
+section now measures **23649 B** (the section as it occupies the file) with 28 blocks, and the Candidate Inbox holds 15 entries (7 promoted, 8 still
 in the inbox) that the pack does not emit, so it cannot be truncated.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
@@ -187,6 +192,7 @@ the controlled-revert question by reproduction.
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
 | ACTIVE | each new pin's RED is a recorded, reverted MUTATION | the pin's own discriminating power — a pin that has never been red is not evidence |
+| ACTIVE | VH.3's gate — the month-calendar pin is DATE-INDEPENDENT | the browser E2E row above: the pin "004.UAT month: the drag overlay matches the month chip's size" must pass on EVERY day of the month, because its drop target is read out of the rendered grid instead of computed as `today + 7`. It is red today (2026-10-26) at its locator timeout — that RED is the unit's evidence, not a nuisance |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **this unit carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
@@ -197,6 +203,24 @@ starting its own, which silently invalidates the result.
 The unit's pins are **characterization pins**: each is green when it is written, and its RED is the
 mutation that proves it can fail (VH.1's four pins) or the defect it reproduces (VH.2's four fixes).
 Each mutation must be recorded and reverted, and a mutation proof names the tree it belongs to.
+
+**VH.3 is OPEN (contracted 2026-10-26, the human's "按你的" on questionnaire
+`ask_d09db36491b8bc2bc118a3e6`).** It is a **known bug fix on a lightweight contract**, recorded as a
+scope extension of this unit and **not** a narrowing: the Objective Acceptance block is untouched and
+its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`. **It changes a TEST, not a behavior** — the e2e
+test "004.UAT month: the drag overlay matches the month chip's size" derives its drop target from the
+**rendered** month grid instead of computing it as `today + 7` — so **no archived truth proposal is
+added** and acceptance item 12's "exactly one archived change proposal per unit" does not apply to
+it. **No product source changes**: the month grid is correct; it renders one month. The pin's TITLE
+is unchanged, so slice 004's closed ledger rows that cite it by title keep resolving. Its RED is
+already observable — the suite is red today at this pin's locator timeout, because on 2026-10-26 the
+target 2026-11-02 is outside October's grid (which ends 2026-11-01, monday week start).
+
+**The lessons file is the INBOX (the human's ruling, 2026-10-26).** At every merge or gate pass the
+qualifying rules are distilled into the root `AGENTS.md` and that file is then compressed with the
+`agents-md-slim` skill. The 24000 B cap applies to the `## Active Lessons` section alone — the
+Candidate Inbox is never emitted by the pack, so its size is never the bottleneck — and the drain of
+the delivered rules out of the Active section happens at the next prune cycle, not in this write.
 
 ## 011-gantt-time-axis
 
@@ -247,7 +271,8 @@ browser date or the pin asserts on a day the row is not in. Measured on 2026-10-
 is a DIFFERENT, pre-existing pin — "004.UAT month: the drag overlay matches the month chip's size", which drops onto
 `today + 7` = 2026-11-02 while October's grid ends at 2026-11-01, red on 2026-10-26 … 2026-10-31 and green from
 2026-11-01. **011.5 does not remove that one**; it is recorded in the pointer and in both ledgers and still needs a
-bounded unit of its own, which is **NOT yet contracted**. The unit's
+bounded unit of its own — **CONTRACTED as VH.3** in the verification-hygiene unit (the human's order,
+2026-10-26, on a lightweight contract). The unit's
 discriminating power is proven by TWO recorded, reverted mutations, because the browser's clamp masks one of them —
 (A) the axis's requested scroll target moved by one pixel, red at the assertion on every day whose desired scroll is
 reachable and MASKED on the clamped day; (B) the axis not scrolling at all, red at the assertion on the clamped day
