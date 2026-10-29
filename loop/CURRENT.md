@@ -34,9 +34,9 @@ status: contracted
 # house's write guard FREEZES product-source writes (`loop/hooks/pretool.sh`), which is the correct state
 # for a unit that waits at a human gate: any product write now means a new round, and the documented way
 # to open one is to clear `checker`, `reviewer` and this field first.
-checker: not-applicable — this write surface is RECORDS ONLY (no product source, no test, no truth-layer file); there is no Builder/Checker pair to run. The gate that applies here is the incremental Reviewer's.
-reviewer: PASS (risk low) — the incremental Reviewer over this write surface, base `6b496b0`, diff fingerprint `6c3ca6781e15e88b92c7afafa7df129baf2b0b3f7c33e34e566237a9f59a9f68`; its findings (1 medium + 4 low) were dispositioned and a delta review over the corrected surface returned PASS (risk low) with every finding CLOSED except one incomplete disposition (a fifth occurrence of the month-grid wording), which was fixed and re-verified. Both acceptance-block md5s unchanged; no product/test/baseline path touched; 3210 = PID 53795 untouched; 3211 free.
-review_fingerprint: 6c3ca6781e15e88b92c7afafa7df129baf2b0b3f7c33e34e566237a9f59a9f68
+checker: not-applicable — this write surface is RECORDS ONLY (no product source, no test, no truth-layer file); there is no Builder/Checker pair to run. The gate that applies here is the incremental Reviewer's, and it returned **PASS (risk low)** over this surface's diff fingerprint `1b3ebbd94def7a03ea2fb8e48142ae8c3aedff3c01d65720235bcb154919e1da` at base `a029fbe` (the FOUR MOST RECENT rounds with a verdict over this surface returned PASS, then BLOCK, then BLOCK, then PASS — the blockers were the 3210 clause becoming unsatisfiable after the host's reboots and a causal phrase that overstated the evidence; all are dispositioned; the chain over this surface ran eight rounds, one of them interrupted by a network error and therefore carrying no verdict). Each of the three verdict fields must stay on ONE line: a value spanning two lines changes the `current-basis` hash and invalidates the fingerprint.
+reviewer: PASS (risk low) — the incremental Reviewer over this write surface, base `a029fbe`, diff fingerprint `1b3ebbd94def7a03ea2fb8e48142ae8c3aedff3c01d65720235bcb154919e1da` (reproduced independently, matched); it audited the two human rulings of 2026-10-27 (011.4's rank stays scoped per visible week, CONFIRMED by the human; the Active Lessons' drain DEFERRED to the next prune cycle), verified both acceptance-block md5s unchanged and byte-identical to base, the ledgers' table invariants, the Active Lessons size (23649 B / 23506 chars / 28 blocks), the Candidate Inbox count (15), the week-navigation labels against the source, the `base` change, and — after the host's reboots made the "3210 is PID 53795" clause literally unsatisfiable — the clarification of that clause in VH.3's item 4, 011.5's item 8, and (outside its md5-protected block) the hygiene contract's item 13. **That clarification is PENDING THE HUMAN'S CONFIRMATION** — it is the reading the Orchestrator submits, and no file claims the human has backed it; item 13 stays UNMET and no criterion is waived.
+review_fingerprint: 1b3ebbd94def7a03ea2fb8e48142ae8c3aedff3c01d65720235bcb154919e1da
 verifier: loop/VERIFIERS.md
 verifier_anchor: verification-hygiene
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -48,8 +48,9 @@ success_predicate: (1) The e2e test "004.UAT month: the drag overlay matches the
   (3) NO product source changes and NO archived truth proposal: this unit changes a TEST, not a behavior.
   (4) The gates are green on the final tree — root vitest, the three typechecks, the FULL Playwright suite green on EVERY day
   of the month, `build:gate`, `openspec validate --specs`, the tracked write isolation, `git diff --exit-code` and
-  `git diff --cached --exit-code` exit 0, the 002 baseline byte-identical, 3210 = PID 53795 untouched and 3211 free before
-  and after every Playwright run.
+  `git diff --cached --exit-code` exit 0, the 002 baseline byte-identical, **3210 untouched** — the human's UAT dev
+  server's OBSERVED state is recorded as measured (2026-10-27: 3210 not listening, PID 53795 gone, the host rebooted
+  2026-10-26 21:40 and 2026-10-27 16:07), and the run must NOT start, stop or restart it — and 3211 free before and after every Playwright run.
   (5) The hygiene contract's Objective Acceptance block is NOT edited: its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`, no
   criterion is waived or narrowed, and acceptance item 13 becomes satisfiable only when this unit AND 011.5 have both landed.
 
@@ -59,7 +60,7 @@ budget_policy: the VH.3 unit only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 6b496b0
+base: a029fbe
 merge_target: main
 frozen_scope: per the CONTRACTED unit VH.3 in `specs/verification-hygiene/spec.md` (2026-10-26, the human's order on
   questionnaire `ask_d09db36491b8bc2bc118a3e6`): the e2e test "004.UAT month: the drag overlay matches the month chip's
@@ -94,10 +95,13 @@ next: **VH.3's Builder.** The unit's contract, its five objective acceptance ite
   `today + 7`, keeping the pin's TITLE; prove the pin's discriminating power with a recorded, reverted mutation to the
   overlay's size, so the pin goes red AT ITS ASSERTION and not at a locator timeout; and run the full gate set green on the
   final tree — the FULL Playwright suite green on EVERY day of the month, which is the point of the unit. **The RED is
-  already observable**: the suite is red right now at this pin's locator timeout, with the target 2026-11-02 missing from
-  October's grid. **Discipline**: no product source changes; no truth-layer file and no archived change proposal; the
-  ledger row written with exactly four pipe characters and no fingerprint; every mutation reverted byte-identically; 3210 =
-  PID 53795 untouched and 3211 free before and after every Playwright run. **After VH.3 closes**, the pointer returns to
+  already observable**: the suite is red right now at this pin's LOCATOR TIMEOUT — re-measured 2026-10-27 (a Tuesday)
+  as 306 collected / 305 passed / 1 failed, with the missing target `today + 7` = **2026-11-03** outside October's grid
+  (which ends 2026-11-01) — and it is a timeout, NOT an assertion failure. **Discipline**: no product source changes; no
+  truth-layer file and no archived change proposal; the ledger row written with exactly four pipe characters and no
+  fingerprint; every mutation reverted byte-identically; **3210 untouched** — the human's UAT dev server's observed state
+  is recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone, the host rebooted twice) and the
+  run must NOT start, stop or restart it — and 3211 free before and after every Playwright run. **After VH.3 closes**, the pointer returns to
   011.5 — the truth-and-pin correction — and only after 011.5 closes can the hygiene unit's item 13 be re-decided. No push,
   no deploy.
 

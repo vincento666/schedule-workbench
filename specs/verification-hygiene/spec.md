@@ -167,8 +167,16 @@ correct; it shows one month.
    other e2e pin is touched.
 4. **The gates are green on the final tree**, and the full Playwright suite is green **on every day
    of the month** — the pin no longer depends on the date. `openspec validate --specs` passes; the
-   002 baseline PNGs stay byte-identical; 3210 is PID 53795 and untouched; 3211 is free before and
-   after every Playwright run.
+   002 baseline PNGs stay byte-identical; **3210 is untouched** — the human's UAT dev server's OBSERVED state is
+   recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone — the host rebooted
+   2026-10-26 21:40 and again 2026-10-27 16:07), and
+   the run must NOT start, stop or restart it; 3211 is free before and after every Playwright run.
+   *(**PENDING THE HUMAN'S CONFIRMATION** — this is the same 3210 question the verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the Orchestrator submits for the human's backing, and no file claims the human has already given it. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
+   UNSATISFIABLE when the host rebooted and the user's UAT server did not come back — no implementation could
+   satisfy it, and satisfying it would have required touching the human's server, which this unit forbids. Its
+   INTENT — the human's UAT server is never touched by this line — is preserved and is in fact STRONGER under the
+   observed-state reading, which forbids starting or stopping it as well as altering it. The hygiene contract's own
+   Objective Acceptance block is untouched: its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`.)*
 5. **Nothing is waived.** This unit's Objective Acceptance block is not edited (its md5 stays
    `a52af65cd42023ae2dd4e50a1e0c20d5`), no criterion is narrowed, and **no archived truth proposal
    is added** — this unit changes a **test**, not a behavior, so acceptance item 12's "exactly one
@@ -184,6 +192,33 @@ its size assertion rather than at a timeout.
 *Non-goals.* No product source change; no change to the month grid's geometry or to the drag
 overlay; no change to any other e2e pin; no truth-layer change; no `schemaVersion` bump; no
 re-capture of the 002 baseline PNGs; nothing from `docs/prd/`.
+
+## Post-acceptance ruling — the "3210 is PID 53795" phrase in acceptance item 13 (2026-10-27)
+
+**PENDING THE HUMAN'S CONFIRMATION** — the Orchestrator's ruling, recorded outside the Objective Acceptance
+block so that block stays byte-identical (its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`). The human's
+questionnaire on this point is outstanding; this passage is the reading the Orchestrator submits for the human's
+backing, and it is NOT yet in force.
+
+**The literal reading is unsatisfiable, and no implementation could satisfy it.** Acceptance item 13's gate clause
+reads "**3210 is PID 53795 and untouched**". Measured 2026-10-27 and re-measured 2026-10-29: `lsof -nP -iTCP:3210 -sTCP:LISTEN` is empty and
+`ps -p 53795` returns no such process — the host **rebooted twice** after the 2026-10-26 measurement on which the phrase was written
+(`last reboot`: 2026-10-26 21:40 and 2026-10-27 16:07; `sysctl kern.boottime` shows the CURRENT boot,
+2026-10-27 16:07:40), and the user's UAT dev server did not come back. The only way to satisfy the clause literally would be to **start the human's server with that
+exact PID** — which this unit forbids and must never do.
+
+**No criterion was relaxed: an unsatisfiable phrase was clarified** — the same form this file already used for
+VH.1.2's "both moved by exactly one day" on 2026-10-24. The clause's INTENT is "the human's UAT dev server on
+3210 is never touched by this line". That intent is **preserved and is in fact STRONGER** under the observed-state
+reading: "3210 is untouched — the human's UAT dev server's observed state is recorded as measured, and the run must
+not start, stop or restart it", which forbids three actions where the literal PID check forbade only one (altering
+it). The e2e suite self-isolates on 3211 and does not need 3210, so the gate stays runnable.
+
+**What this ruling does NOT do.** It does not edit the Objective Acceptance block, does not waive any criterion,
+and does not claim item 13 is met. Item 13 remains **UNMET** until VH.3 and 011.5 have both landed and the full
+suite is green on this unit's final tree. If the human declines this reading, the clause stands as written and
+item 13 cannot be met while the user's server is down — which would be recorded as **WAIVED, not met**, the 008
+pattern.
 
 ## Deferred — explicitly NOT in this unit
 
@@ -340,7 +375,7 @@ test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests pac
 grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts
 git diff --exit-code -- specs/002-interaction-prototype/screenshots/
 
-lsof -nP -iTCP:3210 -sTCP:LISTEN   # must be PID 53795 — the UAT dev server, never touched
+lsof -nP -iTCP:3210 -sTCP:LISTEN   # the UAT dev server: record its OBSERVED state; never start/stop/restart it
 lsof -nP -iTCP:3211 -sTCP:LISTEN   # must be free before and after every Playwright run
 ```
 

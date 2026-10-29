@@ -646,14 +646,30 @@ recorded in `loop/TODO.md`. **It does not extend to any row this unit wrote.**
 > open Contract Gate decisions settled at the recommended values: **the first manual reorder
 > materializes the affected WEEK only** (011.4's item 8) and **the vertical threshold is 8 CSS
 > pixels** (011.4's item 3). One more decision was already carried by the draft's own text and is now
-> stated as such: **no other surface's order changes** (011.4's item 10). **The other two are the
-> Orchestrator's derivations, recorded here as part of the accepted text and PENDING THE HUMAN'S
-> CONFIRMATION**: the rank is scoped **per visible week** (011.4's items 6 and 8) and the cross-week
-> case **does not arise** in this unit (011.4's item 8's second paragraph). Both are derived from the
-> truth layer's own scenario — "the seven day segments together are the whole axis" — and from the
-> fact that the timeline's rows ARE one week's items, so the axis is the visible week and a block
-> cannot be dragged out of it; the draft left both as open questions, and this contract says plainly
-> whose reasoning they are. **Neither unit has been executed yet**: no product write, no truth-layer
+> stated as such: **no other surface's order changes** (011.4's item 10). **The other two were the
+> Orchestrator's derivations; the human CONFIRMED them on 2026-10-27**: the rank is scoped **per
+> visible week** (011.4's items 6 and 8) and the cross-week case **does not arise** in this unit
+> (011.4's item 8's second paragraph). Both were derived from the truth layer's own scenario — "the
+> seven day segments together are the whole axis" — and from the fact that the timeline's rows ARE one
+> week's items, so the axis is the visible week and a block cannot be dragged out of it; the draft left
+> both as open questions, and this contract says plainly whose reasoning they are.
+>
+> **The human's own reason for the per-week scope (2026-10-27), recorded because it is the ground the
+> ruling rests on.** A timed block may **span several weeks**, so the rows cannot be ordered "by the
+> block" as a whole; the timeline can only show **the visible week**, and the user moves between weeks
+> with the **week navigation**. (The human said "方向键" — arrow keys; the shipped navigation is the
+> 上周 / 下周 button pair in the timeline's `.week-nav` (`strings.timelineView.prevWeek` / `nextWeek`, `shiftIsoDay(anchor, ±7)`), and no arrow-key
+> binding exists there today, so the record states the mechanism the product actually has while keeping the
+> human's point: the week is the unit the user moves through, one step at a time. This is a wording
+> reconciliation, NOT a change of the ruling.)
+> That is exactly the scope the rank now has: it orders the rows of the week on
+> screen, and a block that spans into another week is ordered there by that week's own ranks — it is
+> never one global position carried across weeks. The global single order was therefore **considered
+> and declined**: it would not have made a spanning block orderable as a whole either, while it would
+> have forced gap-tolerant keys or a whole-workspace renumbering and would have overturned the
+> already-settled "the first manual reorder materializes the affected WEEK only".
+>
+> **Neither unit has been executed yet**: no product write, no truth-layer
 > change and no acceptance evidence exist for them.
 
 **What the human asked for (2026-10-24, in their words).** (1) "对时间线中的非天时间活动块拖拽时加入预期落点幽灵位置显示效果，能知道当前拖拽松手后块落点位置" — while a timed block is dragged in the timeline, show a GHOST at the position it would land on if released now. (2) "调整开始时间后，开始时间更前的不应该自动排在更前面，应该只有人为拖动可以改变活动的前后顺序" — changing a start time must NOT re-sort the rows; only a manual drag may change their order.
@@ -920,8 +936,17 @@ stops failing every Sunday.
    (md5 `2e9716f74f2d2810beab49f757b0aa4c`) are untouched.
 8. **The gates are green on the final tree**, including on the last day of the visible week — the point
    of the unit. `openspec validate --specs` passes; the truth file's diff against its pre-change state
-   is exactly the intended lines; the 002 baseline PNGs stay byte-identical; 3210 is PID 53795 and
-   untouched; 3211 is free before and after every Playwright run.
+   is exactly the intended lines; the 002 baseline PNGs stay byte-identical; **3210 is untouched** — the human's UAT dev
+   server's OBSERVED state is recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone —
+   the host rebooted 2026-10-26 21:40 and again 2026-10-27 16:07), and the run must NOT start, stop or restart it; 3211 is
+   free before and after every Playwright run.
+   *(**PENDING THE HUMAN'S CONFIRMATION** — this is the same 3210 question the verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the Orchestrator submits for the human's backing, and no file claims the human has already given it. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
+   UNSATISFIABLE when the host rebooted and the user's UAT server did not come back — no implementation could satisfy it, and
+   satisfying it would have required touching the human's server, which this unit forbids. Its INTENT — the human's UAT server
+   is never touched by this line — is preserved and is in fact STRONGER under the observed-state reading, which forbids
+   starting or stopping it as well as altering it. This is the same clarification the verification-hygiene contract applies to
+   its own item 13, recorded there outside that contract's Objective Acceptance block; **this contract's Objective Acceptance
+   block is likewise untouched — its md5 stays `2e9716f74f2d2810beab49f757b0aa4c`.)*
 
 *RED/TDD plan.* This unit changes no behavior, so there is no behavior RED to observe. The RED it does
 have is **the suite itself**: before the unit, the full suite is RED on the last day of the visible week
@@ -930,8 +955,14 @@ have is **the suite itself**: before the unit, the full suite is RED on the last
 proven by the **two** mutations in item 5 — A on a day whose desired scroll is reachable, B on the clamped
 day.
 
-> **Orchestrator note (2026-10-26, added after this unit's second incremental Reviewer).** Item 8 is **NOT
-> narrowed** — it stands exactly as accepted. What follows is a fact about the CALENDAR, not about the
+> **Orchestrator note (2026-10-26, added after this unit's second incremental Reviewer; amended 2026-10-27 and
+> re-measured 2026-10-29).** Item 8 is **NOT narrowed** — it stands as accepted, with ONE post-acceptance
+> CLARIFICATION of an unsatisfiable phrase inside it (the "3210 is PID 53795" clause, which the host's reboots
+> made literally unsatisfiable; the clause's intent — the human's UAT server is never touched — is preserved and is
+> STRONGER under the observed-state reading). **PENDING THE HUMAN'S CONFIRMATION** — the same 3210 question the
+> verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the
+> Orchestrator submits for the human's backing, and no file claims the human has already given it. No criterion was
+> relaxed and the Objective Acceptance block is untouched (md5 `2e9716f74f2d2810beab49f757b0aa4c`). What follows is a fact about the CALENDAR, not about the
 > criterion. **The suite's red is DATE-DEPENDENT, and on 2026-10-26 … 2026-10-31 there is a SECOND,
 > INDEPENDENT red** on the tree: the e2e test "004.UAT month: the drag overlay matches the month chip's
 > size", a date-boundary defect in a CLOSED slice's pin (it drops onto `today + 7` = 2026-11-02 while
