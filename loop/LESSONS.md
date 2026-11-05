@@ -693,3 +693,84 @@ adds prose.
 Promotion candidate: Active Lessons (merge into the fingerprint family) — pending the prune.
 Status: inbox
 ```
+
+
+```text
+Date: 2026-10-29
+Context: the verification-hygiene unit's and slice 011's gate clauses that read "3210 = PID 53795 and untouched"
+Observation: expressing "do not touch somebody's service" with an EPHEMERAL IDENTIFIER (one concrete PID) makes
+  the clause literally unsatisfiable once the machine reboots — and the only way to satisfy it is to do the very
+  thing the clause forbids (start that service with that exact PID). Write such a clause as INTENT plus a
+  RECORDED OBSERVATION: the service is left as found, its observed state is recorded as measured, and the run
+  must not start, stop or restart it. That is STRONGER than the original, which forbade only "altering" it.
+  The same reading applies to any "must never be touched" clause: prefer the intent wording, and never let an
+  identifier stand in for a prohibition.
+Evidence: the host rebooted twice after the 2026-10-26 measurement (last reboot: 2026-10-26 21:40 and
+  2026-10-27 16:07) and the user's UAT dev server on 3210 did not come back; lsof -nP -iTCP:3210 -sTCP:LISTEN
+  was empty and ps -p 53795 had no such process. On the tree at `a029fbe` the same clause class stood LIVE in
+  SEVEN places — LIVE meaning a clause a run on that tree still had to satisfy, not a dated record of a closed
+  unit's gates: the pointer's `success_predicate` (4) and its `next:` line, the verification-hygiene contract's
+  VH.3 item 4, its acceptance item 13, its own `## Verification` command block (whose comment read "must be PID
+  53795"), slice 011's contract 011.5 item 8, and slice 011's ledger 011.5 row. Commit 7c817d7 reworded SIX of
+  them — the pointer's two, VH.3 item 4, the verification command block, 011.5 item 8 and the 011 ledger row;
+  the acceptance item 13 STILL literally reads "3210 is PID 53795 and untouched" because it sits inside the
+  md5-protected Objective Acceptance block and was therefore clarified by a post-acceptance ruling OUTSIDE that
+  block. The dated occurrences elsewhere — `loop/VERIFIERS.md`'s closure records, the closed units' ledger rows,
+  the checkpoint's 2026-10-26 block — keep their literal wording: a record's number is a claim about the tree
+  it was measured on, and rewriting a closed unit's evidence row would reopen a verdict reached under its own
+  freeze. The occurrence count is not visible from any single place, so the fix has to be a SWEEP over the whole
+  write surface, not a patch at the reported spot.
+Source roles: Reviewer, Orchestrator.
+Next use: any gate clause that names a PID, a port's owning process, or another ephemeral identifier; and any
+  correction found in one place that must be swept across a contract, a pointer, a verifier file and two ledgers.
+Promotion candidate: AGENTS.md
+Status: inbox
+```
+
+```text
+Date: 2026-10-29
+Context: records written while the environment changed under them
+Observation: a CAUSAL ADVERB about an environment ("it stopped on its own") is an assertion about an UNKNOWN
+  cause; a reboot is an equally sufficient explanation the record does not consider. Write "the cause is NOT
+  established here" plus the measured facts. And a command that reports the CURRENT state cannot prove a
+  PAST event: sysctl kern.boottime shows the boot in effect now, so it stops reproducing the cited date after
+  the next reboot — cite last reboot for a historical reboot and name sysctl kern.boottime only for the current
+  boot.
+Evidence: the incremental Reviewer found that the cited command no longer reproduced the cited date after a
+  second reboot, and flagged the causal phrase as stronger than the measurement; sysctl kern.boottime now
+  reports 2026-10-27 16:07:40 while last reboot lists both 2026-10-26 21:40 and 2026-10-27 16:07.
+Source roles: Reviewer, Orchestrator.
+Next use: any record that describes an environment event the writer did not cause, and any record that cites a
+  command as evidence for a historical fact — the latter clause is destined for the Active Lessons' "claims
+  written into records" family at the next prune, NOT for AGENTS.md.
+Promotion candidate: AGENTS.md
+Status: inbox
+```
+
+```text
+Date: 2026-10-29
+Context: an eight-round incremental Reviewer chain over one records write surface
+Observation: in a multi-round incremental review, EVERY round's disposition is itself a new write surface, so
+  a PASS only ever covers the tree that round audited. Assume "this is the last round" is wrong: re-derive the
+  fingerprint, re-dispatch, and enumerate the previous round's findings EXPLICITLY alongside the new ones.
+  Two failure shapes recur here and are worth naming: (a) a correction applied at the reported spot while the
+  SAME defect class survives in a sibling location the round did not enumerate — the fix must be a sweep; and
+  (b) a Reviewer that ends a turn without delivering its structured block has produced no verdict, so its task
+  must be continued (task_append) rather than treated as a pass.
+Evidence: an eight-round incremental Reviewer chain over one records write surface — rounds 1–8, one of them interrupted
+  by a network error and therefore carrying no verdict, the last PASS (risk low). That chain's per-round verdicts are
+  recorded in commit `7c817d7`'s message. The numbered findings F-1…F-12 and V-1…V-12 belong to a DIFFERENT chain — the
+  four-reviewer chain over base `338e2d7` (risk medium, medium, low, low), whose rounds 1 and 2 raised them, recorded in
+  commit `6b496b0`'s message and in `specs/011-gantt-time-axis/tasks.md`'s "011.5 prelude" row. The eight-round chain's own
+  findings are not numbered F-1…F-12 or V-1…V-12.
+Source roles: Reviewer, Orchestrator.
+Next use: any incremental review chain that spans more than one round. The "continue it instead of passing it"
+  clause is the STANDING rule until the guard exists: loop/TODO.md holds the capability to be BUILT, not the
+  rule to follow. The Observation's FIRST clauses (a PASS covers only the tree that round audited; re-derive the
+  fingerprint, re-dispatch and enumerate the previous round's findings explicitly) reached no always-loaded file
+  — the first is carried by `loop/README.md` and `loop/agents/reviewer.md` — and stay here. This entry and its two
+  sisters keep `Status: inbox`: each entry's promotion-target rule was delivered to the root `AGENTS.md`, while `Status: promoted` marks
+  a merge into the Active Lessons, which the human's deferred drain has not done.
+Promotion candidate: AGENTS.md
+Status: inbox
+```

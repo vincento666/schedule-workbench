@@ -7,6 +7,10 @@
 - Use test-first RED → GREEN for behavior changes; a pin's RED must be an assertion failure from a recorded, reverted mutation — a compile error is not evidence.
 - A pin must survive the calendar moving: derive its dates from the surface under test, or freeze the clock in the test — never from `today + n`.
 - 记录里的数字是关于它被测量的那棵树的断言：标上那棵树，树动过就复验；引用的命令原样抄，连同 pathspec。
+- 门禁子句不写易失标识符（PID 之类）：写成「服务保持原状 + 实测状态被记录 + 不得启停」，比「PID 相等」更强；改了要 sweep 同一子句在合同、指针、验证文件与台账里的**所有**落点。
+- 记录不写未确立的因果：写「原因未确立」+ 可测事实。
+- 增量复核：子任务没交出裁决块不算通过——续跑取回它的裁决块，别替它下结论。
+- 记录用索引/指针，减少重复：同一事实只写一处，其余指过去——逐轮裁决留在提交正文，台账只留指针；能改成指针的计数断言就改。
 - Keep canonical records, pending proposals, and audit events separate.
 - Never let an AI operation elevate its own write policy.
 - Preserve user data with validated, atomic file writes.

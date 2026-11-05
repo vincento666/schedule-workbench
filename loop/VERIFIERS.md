@@ -164,8 +164,8 @@ carries **two** independent date-dependent reds (the 011.1 pin, red on the last 
 week, and the month-calendar pin, red at every month end; see the 011.5 gate note below). No waiver is
 claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
 The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
-section now measures **23649 B** (the section as it occupies the file) with 28 blocks, and the Candidate Inbox holds 15 entries (7 promoted, 8 still
-in the inbox) that the pack does not emit, so it cannot be truncated.
+section's measured size and the Candidate Inbox's entry count — the two numbers the pack does not emit, so they
+cannot be truncated — are recorded in `loop/STATE.md`, each bound to the tree it was measured on.
 
 The unit clears the verification debt the closed slices recorded. **VH.1** PINS what the truth layer
 already promises — the rollover dialog's outside click, 改期明天 on a spanning item, 标记完成's

@@ -43,14 +43,17 @@
   harness's comparison is **352 B / 495 characters**. The section is under the cap under every convention; the
   convention is stated here because the cap is NAMED in bytes but COMPARES characters — see the `loop/TODO.md` row
   "The Active Lessons cap compares CHARACTERS while it is named BYTES".) Seven of VH.1's eight candidates
-  are promoted, one is deferred to the next cycle with its full text kept, and the Candidate Inbox holds **15** entries
-  (7 `promoted`, 8 `inbox`) that the pack does not emit. **The size question, answered:** the inbox is never the bottleneck
+  are promoted, one is deferred to the next cycle with its full text kept, and the Candidate Inbox holds **18** entries
+  (7 `promoted`, 11 `inbox`) that the pack does not emit — the three added on 2026-10-29 are the Compound Gate's learning
+  write for the volatile-identifier gate clause, the unestablished-cause rule and the multi-round review discipline; the
+  root `AGENTS.md` carries the three distilled rules, and the `## Active Lessons` section is byte-identical to base `7c817d7`
+  because the human deferred the drain to the next prune cycle. **The size question, answered:** the inbox is never the bottleneck
   (the pack does not emit it); the 24000 B cap applies to the `## Active Lessons` section alone. The human's delivery
   pipeline (lessons → `AGENTS.md` → `agents-md-slim`) relieves it at the next prune cycle, when the delivered rules leave the
   Active section — **that drain is DEFERRED to the next prune cycle by the human's "顺延" (2026-10-27)**, because doing it
   now would edit evidence-bearing text that four reviews audited. The section is at 23649 B with 494 characters of headroom,
   so the deferral is safe: the next lesson written before that cycle must fit in that margin.
-- **The gates on the current tree — RE-MEASURED AGAIN 2026-10-29, a THURSDAY, on this same tree.** The full Playwright suite is
+- **The gates on the tree at `a029fbe` — RE-MEASURED AGAIN 2026-10-29, a THURSDAY, on that same tree.** The full Playwright suite is
   **306 collected / 305 passed / 1 failed**, and the single red is AGAIN **VH.3's own RED** — the month-calendar pin — failing
   at the **locator timeout** on `data-date="2026-11-05"` (= `today + 7` on 2026-10-29), NOT at an assertion. The 011.1
   timeline pin is still **GREEN**: today is the visible week's FOURTH day, so the desired scroll is 3 x 384 = 1152, below the
@@ -58,7 +61,7 @@
   `openspec validate --specs` **4 passed / 0 failed** — all re-run the same day on this same tree. 3211 free before and after;
   3210 had no listener and PID 53795 was gone, and this line touched no process. The measurement below was taken on
   2026-10-27, a TUESDAY, on the tree at `a029fbe`.
-- **The gates on the current tree — measured 2026-10-27, a TUESDAY.** The full Playwright suite is
+- **The gates on the tree at `a029fbe` — measured 2026-10-27, a TUESDAY.** The full Playwright suite is
   **306 collected / 305 passed / 1 failed**, and the single red is again **VH.3's own RED** — the month-calendar pin —
   failing at the **locator timeout** on `data-date="2026-11-03"` (= `today + 7` on 2026-10-27), NOT at an assertion. The
   011.1 timeline pin is still **GREEN**: today is the visible week's SECOND day, so the desired scroll is 1 x 384 = 384,

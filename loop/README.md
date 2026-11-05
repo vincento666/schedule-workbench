@@ -192,8 +192,14 @@ most tasks, not discoverable from code/spec/docs, and passes local slim/refactor
 rules.
 
 Only Orchestrator writes learning artifacts; read-only reviewers/subagents submit candidates.
-Active Lessons are read every Loop; Candidate Inbox is read only at this gate. Any learning write
-changes the reviewed surface and requires incremental Reviewer review before commit/delivery.
+Active Lessons are read every Loop; Candidate Inbox is read only at this gate. A learning write
+requires ONE incremental Reviewer review before commit/delivery, and that review CLOSES the gate: a
+PASS ends the chain and its findings are recorded, not re-audited; only a BLOCK reopens the review,
+and then over the changed lines alone. An incremental review re-verifies what changed since the last
+verdict rather than the whole surface, and an attempt lost to a transport error carries no verdict and
+is not a round. This replaces the former "any learning write changes the reviewed surface" clause,
+which could not terminate (the human's ruling, 2026-11-05). The Reviewer's code review of a product
+change is untouched by this.
 
 ## Product Re-entry
 
