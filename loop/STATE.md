@@ -36,23 +36,21 @@
   011's promise, plus the rewritten 011.1 pin with the two mutations A/B. It runs **after** VH.3, because 011.5's own gate
   is "the FULL suite green on the final tree" and the month-calendar red would keep it red. 011.3 and 011.4 are CONTRACTED
   and nothing is executed.
-- **The Active Lessons: the first prune is DONE (2026-10-26, scope two).** The section measures **23649 B** with **28
-  blocks** against the 24000 B cap — **351 B / 494 characters** of headroom, up from 127 B. (The byte figure is the
-  section **as it occupies the file** — the cap function's own output, heading included. The harness's comparison
-  variable `${#body}` measures **23648 characters in the C locale / 23505 in UTF-8**, so the headroom under the
-  harness's comparison is **352 B / 495 characters**. The section is under the cap under every convention; the
-  convention is stated here because the cap is NAMED in bytes but COMPARES characters — see the `loop/TODO.md` row
-  "The Active Lessons cap compares CHARACTERS while it is named BYTES".) Seven of VH.1's eight candidates
-  are promoted, one is deferred to the next cycle with its full text kept, and the Candidate Inbox holds **18** entries
-  (7 `promoted`, 11 `inbox`) that the pack does not emit — the three added on 2026-10-29 are the Compound Gate's learning
-  write for the volatile-identifier gate clause, the unestablished-cause rule and the multi-round review discipline; the
-  root `AGENTS.md` carries the three distilled rules, and the `## Active Lessons` section is byte-identical to base `7c817d7`
-  because the human deferred the drain to the next prune cycle. **The size question, answered:** the inbox is never the bottleneck
-  (the pack does not emit it); the 24000 B cap applies to the `## Active Lessons` section alone. The human's delivery
-  pipeline (lessons → `AGENTS.md` → `agents-md-slim`) relieves it at the next prune cycle, when the delivered rules leave the
-  Active section — **that drain is DEFERRED to the next prune cycle by the human's "顺延" (2026-10-27)**, because doing it
-  now would edit evidence-bearing text that four reviews audited. The section is at 23649 B with 494 characters of headroom,
-  so the deferral is safe: the next lesson written before that cycle must fit in that margin.
+- **The Active Lessons: the SECOND prune is DONE (2026-11-05, on the human's order) — and the Candidate Inbox is
+  EMPTY.** The first prune of 2026-10-26 (scope two) took the section from 23873 B to 23649 B / 28 blocks, and the
+  human's 2026-10-27 "顺延" deferred the drain of the rules already delivered into `AGENTS.md`. The human's 2026-11-05
+  ruling ("消化了的直接删除，保留的指针归档，不再当 inbox 被读到") ordered that drain. The section now measures
+  **22944 B / 22 blocks** against the 24000 B cap — **1056 B / 1188 characters** of headroom. (The cap function compares
+  `${#body}`, so the pack's own `section()` output is 22944 characters in the C locale and 22812 under LC_ALL=C.UTF-8;
+  the cap is NAMED in bytes but COMPARES characters — see the `loop/TODO.md` row "The Active Lessons cap compares CHARACTERS
+  while it is named BYTES". The pack renders the section untruncated.) The `## Candidate Inbox` is **empty**: its 18
+  entries (7 `promoted`, 11 `inbox`) were digested and DELETED, and their one-line pointers live in
+  `loop/LESSONS-ARCHIVE.md`, which no Loop reads and which is not a gate. Seven blocks left the Active section — carried
+  by the repo, superseded, or one unit's history — and five pending candidates were merged into the families they belong
+  to; the prune rule itself moved to `loop/README.md`, the document that governs it. The root `AGENTS.md` carries the
+  distilled rules (15 bullets). **The size question, answered:** the inbox was never the bottleneck (the pack does not emit
+  it); the 24000 B cap applies to the `## Active Lessons` section alone, and the drain is what keeps the inbox from
+  accumulating.
 - **The gates on the tree at `a029fbe` — RE-MEASURED AGAIN 2026-10-29, a THURSDAY, on that same tree.** The full Playwright suite is
   **306 collected / 305 passed / 1 failed**, and the single red is AGAIN **VH.3's own RED** — the month-calendar pin — failing
   at the **locator timeout** on `data-date="2026-11-05"` (= `today + 7` on 2026-10-29), NOT at an assertion. The 011.1

@@ -191,6 +191,25 @@ guidance to LESSONS.md Active Lessons. Promote to AGENTS.md only when a rule is 
 most tasks, not discoverable from code/spec/docs, and passes local slim/refactor and authority
 rules.
 
+**The Active Lessons' prune rule (2026-10-24, the human's ruling; first applied 2026-11-05).** The
+section is capped at 24000 B by `loop/context-pack.sh` (`LOOP_CONTEXT_LESSONS_MAX_BYTES`), and the cap is
+a BUDGET, not a moving target: when the section would exceed it, PRUNE per this rule instead of raising
+the cap. Raising the cap is a separate, human-visible decision recorded in `loop/TODO.md`. What LEAVES: a
+lesson whose evidence no longer holds (the cited code is gone, the forbidden behavior changed, or a later
+lesson supersedes it); a lesson now DISCOVERABLE FROM THE REPO (a path, a command or a document already
+carries it); a lesson that narrates ONE unit's history, which that unit's ledger and contract already
+record. What STAYS, even where a document seems to cover it: a rule that prevents a RECURRING failure,
+until the document is proven to carry it. A lesson whose evidence cannot be located is not current. WHO:
+the Orchestrator, at the Compound Gate, on the human's order. A prune is a learning write — it changes the
+reviewed surface and needs an incremental Reviewer before the commit. Until a prune is ordered, the harness
+truncates the NEWEST lessons, so the Orchestrator must surface the overflow to the human in the same turn
+and may never let it happen silently.
+
+**Digest, then DELETE (2026-11-05, the human's ruling).** A candidate that has been distilled into the
+root `AGENTS.md` or into the Active Lessons is DELETED from the Candidate Inbox rather than parked there:
+the one-line pointer recording where it went lives in `loop/LESSONS-ARCHIVE.md`, which no Loop reads and
+which is not a gate. The inbox holds only what is genuinely undigested.
+
 Only Orchestrator writes learning artifacts; read-only reviewers/subagents submit candidates.
 Active Lessons are read every Loop; Candidate Inbox is read only at this gate. A learning write
 requires ONE incremental Reviewer review before commit/delivery, and that review CLOSES the gate: a
