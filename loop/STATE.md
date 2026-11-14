@@ -3,10 +3,11 @@
 ## Current Checkpoint
 
 - **Objective/contract:** the **verification-hygiene** change unit at `specs/verification-hygiene/spec.md` —
-  **unit VH.3 is CONTRACTED (2026-10-26) and OPEN**: "The month grid's date-boundary pin: derive the target from the grid".
-  `current_unit` is **VH.3** and `state` is `UNIT_VH_3_BUILDER`. The unit's own section in the contract carries its scope,
-  its **five** objective acceptance items, its RED/TDD plan and its non-goals; its evidence ledger is
-  `specs/verification-hygiene/tasks.md`.
+  **unit VH.3 is CLOSED (2026-11-10)**: "The month grid's date-boundary pin: derive the target from the grid" — its five
+  objective acceptance items are met and its own Goal Gate is **SATISFIED**, while the HYGIENE unit's acceptance item 13 stays
+  **UNMET** until 011.5 lands. The unit's section in the contract carries its scope, its **five** objective acceptance items, its
+  RED/TDD plan and its non-goals; its evidence ledger is `specs/verification-hygiene/tasks.md`. Machine status, verdicts,
+  fingerprint and the next action live in `loop/CURRENT.md`, which wins over this checkpoint.
 - **The human's two 2026-10-26 rulings.** (1) Questionnaire `ask_cb260b61986b376207d2a678` and the human's own "统一" and
   "同意": 011's promise that the current day is at the left edge of the viewport is read as "as far as the axis can reach";
   the correction goes to a separate bounded unit of slice 011 (011.5); the Active Lessons' first prune is ordered, scope
@@ -48,9 +49,21 @@
   `loop/LESSONS-ARCHIVE.md`, which no Loop reads and which is not a gate. Seven blocks left the Active section — carried
   by the repo, superseded, or one unit's history — and five pending candidates were merged into the families they belong
   to; the prune rule itself moved to `loop/README.md`, the document that governs it. The root `AGENTS.md` carries the
-  distilled rules (15 bullets). **The size question, answered:** the inbox was never the bottleneck (the pack does not emit
+  distilled rules (16 bullets). **The size question, answered:** the inbox was never the bottleneck (the pack does not emit
   it); the 24000 B cap applies to the `## Active Lessons` section alone, and the drain is what keeps the inbox from
   accumulating.
+- **The drain's own review, and the pointer transition into VH.3 (2026-11-05).** The drain's incremental review ran
+  three rounds: the first audited a surface the Orchestrator's own check then changed, so it was cancelled without a
+  verdict and is **not a round with one**; the second returned PASS (risk low) with two low findings on the archive's
+  pointer wording; the third audited the corrected pointers and returned PASS (risk low) with no further findings. The
+  chain is recorded in commit `23e8f5d`'s message. On the unit transition the Orchestrator **cleared the pointer's three
+  verdict fields** — proven **FINGERPRINT-NEUTRAL**, because the fingerprint at the old base was unchanged by the
+  clearing — and moved `base` to `23e8f5d`, so **VH.3's review surface is the diff from that commit**. The pointer's
+  `checker` / `reviewer` / `review_fingerprint` stayed explicitly **absent** through the unit — the write guard's product
+  freeze was lifted for it, which VH.3 needed, since its mutation proof writes `web/app/globals.css` (a product source)
+  and reverts it. **VH.3 is now CLOSED (2026-11-10)**: the independent Checker returned **SATISFIED_CANDIDATE** (risk low)
+  and the independent Reviewer **PASS WITH FINDINGS** (risk low); the Reviewer's three low findings were dispositioned in
+  the closing commit, and the per-round verdicts live in that commit's message, not here.
 - **The gates on the tree at `a029fbe` — RE-MEASURED AGAIN 2026-10-29, a THURSDAY, on that same tree.** The full Playwright suite is
   **306 collected / 305 passed / 1 failed**, and the single red is AGAIN **VH.3's own RED** — the month-calendar pin — failing
   at the **locator timeout** on `data-date="2026-11-05"` (= `today + 7` on 2026-10-29), NOT at an assertion. The 011.1
@@ -90,6 +103,7 @@
   in fact STRONGER under the observed-state reading, which forbids starting or stopping that server as well as
   altering it. No criterion is waived and item 13 stays **UNMET**; the block's md5 is unchanged
   (`a52af65cd42023ae2dd4e50a1e0c20d5`).
+- **VH.3's gates, measured 2026-11-10 on the tree at `23e8f5d` plus VH.3's change to `web/e2e/month-calendar.spec.ts` and its ledger row.** The full Playwright suite is **306 collected / 306 passed / 0 failed / 0 skipped** — the month-calendar red is GONE; the Builder, the independent Checker and the independent Reviewer each ran the suite themselves and reported the same numbers (the Checker's and the Reviewer's runs were on the tree as it stands, after the ledger row was appended). Root vitest **32 files / 217 tests**, the three typechecks exit 0, `build:gate` exit 0, `openspec validate --specs` **4 passed / 0 failed**, the 002 baseline byte-identical, no stray artifacts, nothing staged. `git diff --exit-code` exits **1** there, because the unit's own change and the Orchestrator's pointer writes are uncommitted: the clause is worded for the POST-COMMIT tree, so it is measured on the committed tree at the hygiene unit's Goal Gate — and if it proves unsatisfiable there it is recorded as **WAIVED by the human, not met**. 3210 had no listener and PID 53795 was gone, observed as measured and never touched; 3211 was free before and after every run.
 - **Acceptance integrity.** The hygiene contract's Objective Acceptance block is byte-identical
   (`a52af65cd42023ae2dd4e50a1e0c20d5`) and **VH.3 did not edit it**: no criterion is narrowed, reordered or waived. VH.3 is
   a recorded **scope extension** (the human's order), not a narrowing. 011's block is byte-identical too
@@ -111,13 +125,6 @@
   compressed with the `agents-md-slim` skill.
 - **Evidence location:** `specs/verification-hygiene/tasks.md` for VH.3 and for the hygiene unit;
   `specs/011-gantt-time-axis/tasks.md` for 011.5 (and for 011.1 / 011.2).
-- **Next bounded action:** **VH.3's Builder** — rewrite the e2e test "004.UAT month: the drag overlay matches the month
-  chip's size" so its drop target is read out of the **rendered** month grid (a cell that is actually there) instead of
-  computed as `today + 7`, keeping the pin's TITLE; prove the pin's discriminating power with a recorded, reverted
-  mutation to the overlay's size, so the pin goes red **at its assertion** and not at a locator timeout; and run the full
-  gate set green — the FULL Playwright suite green **on every day of the month**, which is the point of the unit. **The RED
-  is already observable**: the suite is red right now at this pin's locator timeout. No product source changes, no
-  truth-layer file, no archived change proposal. **After VH.3 closes**, the pointer returns to 011.5; only after 011.5
-  closes can the hygiene unit's item 13 be re-decided. No push, no deploy.
+- **Next bounded action:** **011.5's Builder** — after the commit that closes VH.3, the pointer moves to 011.5: `base` to that commit, `current_unit` to 011.5, `state` to `UNIT_011_5_BUILDER`, and the three verdict fields are cleared again (that clearing is fingerprint-neutral, as proven for the VH.3 transition). 011.5 is the truth-and-pin correction of 011's promise: the truth layer's wording is corrected and the old 011.1 pin's expectation is derived from the surface under test (`scrollLeft === min(desired, maxScroll)`), with the two recorded, reverted mutations A/B. It runs BEFORE the hygiene unit's Goal Gate, because that unit's acceptance item 13 requires the FULL suite to be green on its final tree and the 011.1 pin is still date-dependent. Zero product source change. No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.

@@ -367,8 +367,7 @@ test("004.UAT month: hovering a day cell's empty area reveals the + create affor
 
 test("004.UAT month: the drag overlay matches the month chip's size", async ({ page }) => {
   await seedFixtures(page);
-  const source = offsetLocal(0);
-  const target = offsetLocal(7);
+  const source = todayLocal();
   await apiCreateNode(page, { title: "尺寸芯片", kind: "task", plainDate: source });
   await page.goto("/prototype");
 
@@ -378,6 +377,25 @@ test("004.UAT month: the drag overlay matches the month chip's size", async ({ p
     .getByTestId("schedule-node")
     .filter({ hasText: "尺寸芯片" });
   await expect(chip).toBeVisible();
+
+  // The drop target is READ OUT OF THE RENDERED GRID, never computed from the
+  // calendar (008.4's rule: a pin must survive the calendar moving). The
+  // grid's current-month cells are the ones WITHOUT .month-cell-out — the
+  // leading/trailing out-of-month cells carry it — and the grid always
+  // renders the whole current month, so the candidates below are never empty.
+  // Today's cell is excluded (the source chip lives there); the latest of
+  // what remains is the target.
+  const monthDates = await region
+    .locator('[role="gridcell"]:not(.month-cell-out)')
+    .evaluateAll((cells) => cells.map((cell) => (cell as HTMLElement).dataset.date ?? ""));
+  const candidates = monthDates.filter((date) => date !== "" && date !== source).sort();
+  const target = candidates[candidates.length - 1];
+  expect(target, "the month grid must render a drop target besides today's cell").toBeTruthy();
+
+  // Bring the grid's top to the viewport's top so the source chip and the
+  // target cell are both reachable with the mouse, whatever row they sit in.
+  await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+
   const beforeBox = (await chip.boundingBox())!;
   const targetBox = (await region
     .locator(`[role="gridcell"][data-date="${target}"]`)

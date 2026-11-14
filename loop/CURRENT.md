@@ -7,7 +7,7 @@ readiness_level: L1
 contract: specs/verification-hygiene/spec.md
 contract_anchor: VH.3 — The month grid's date-boundary pin: derive the target from the grid (CONTRACTED 2026-10-26)
 current_unit: VH.3
-state: UNIT_VH_3_BUILDER
+state: UNIT_VH_3_CLOSED
 # The machine-readable verdicts for the closed unit, so the push gate can read
 # them. `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
 # require_open_write_surface). The house had only ever written `state`, so the
@@ -34,9 +34,9 @@ status: contracted
 # house's write guard FREEZES product-source writes (`loop/hooks/pretool.sh`), which is the correct state
 # for a unit that waits at a human gate: any product write now means a new round, and the documented way
 # to open one is to clear `checker`, `reviewer` and this field first.
-checker: not-applicable — this write surface is RECORDS ONLY (no product source, no test, no truth-layer file); there is no Builder/Checker pair to run. The gate that applies here is the incremental Reviewer's, and it returned **PASS (risk low)** over this surface's diff fingerprint `9d26cc5578e75ae9200f4fa6eddf6e0eb06101af4a52dbbc0f46fdecdcf91529` at base `0f07d75` (the chain over this surface ran three rounds: the first audited a surface that the Orchestrator's own check then changed, so it was cancelled without a verdict; the second returned PASS (risk low) with two low findings on the archive's pointer wording; the third audited the corrected pointers and returned PASS (risk low) with no further findings, and both earlier findings were withdrawn). Each of the three verdict fields must stay on ONE line: a value spanning two lines changes the `current-basis` hash and invalidates the fingerprint.
-reviewer: PASS (risk low) — the incremental Reviewer over this write surface, base `0f07d75`, diff fingerprint `9d26cc5578e75ae9200f4fa6eddf6e0eb06101af4a52dbbc0f46fdecdcf91529` (reproduced independently from scratch and matched, with a negative control confirming that `base` participates in the hash, and the previous audited tree reconstructed exactly to prove that only the two corrected pointer lines moved). It audited the human's 2026-11-05 drain of the lessons file: the `## Active Lessons` section pruned from 28 blocks / 23649 B to 22 blocks / 22944 B against the same 24000 B cap (the pack renders it untruncated, and the cap compares characters, so the headroom is 1056 B / 1188 characters), the `## Candidate Inbox` emptied of its 18 entries, and the one-line pointers for everything that left moved to `loop/LESSONS-ARCHIVE.md` — a file no Loop reads and not a gate. It confirmed that NO RULE WAS LOST (every block that left the Active section has a carrier named in the archive, and every archive pointer resolves by content), that the five merges read as part of their hosts, that the prune rule moved to `loop/README.md` complete and contradicting no other clause, and the standing invariants: both acceptance-block md5s unchanged and byte-identical to base, `openspec validate --specs` 4 passed / 0 failed, the new ledger row's table invariants, 3210 untouched with 3211 free. The 3210 clause's re-wording remains **PENDING THE HUMAN'S CONFIRMATION** — item 13 stays UNMET and no criterion is waived.
-review_fingerprint: 9d26cc5578e75ae9200f4fa6eddf6e0eb06101af4a52dbbc0f46fdecdcf91529
+checker: SATISFIED_CANDIDATE 2026-11-10 (VH.3's independent Checker — risk low, 0 Blocker / 0 Major / 0 medium / 1 low; it proved the discriminating power with its OWN mutation on the height axis, ran its OWN 36-day frozen-clock sweep plus the short-month dates the Builder had not covered, re-ran the full gate set itself, and audited the ledger row's numbers; its single low finding — the `git diff --exit-code` clause is worded for the post-commit tree — was ruled by the Reviewer a legitimate deferral rather than a narrowing, and is to be measured on the committed tree at the hygiene unit's Goal Gate)
+reviewer: PASS WITH FINDINGS 2026-11-10 (VH.3's independent Reviewer trust audit — risk low, 0 Blocker / 0 Major / 0 medium / 3 low; and the closing write's incremental Reviewer — risk low, 0 Blocker / 0 Major / 2 medium / 2 low, over the closing surface, whose four findings were dispositioned in this commit; and the narrow delta Reviewer over those dispositions — risk low, 0 Blocker / 0 Major / 0 medium / 2 low). The per-round verdicts, their findings and the evidence each re-derived are in this commit's message; the fingerprint below is the CLOSING TREE, which the two closing rounds audited, not the pin's own surface.
+review_fingerprint: e1b4c699cf93ba2d45951d3875bed8859b02f631f4d252653d37ed50d645b9f6
 verifier: loop/VERIFIERS.md
 verifier_anchor: verification-hygiene
 web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
@@ -60,7 +60,7 @@ budget_policy: the VH.3 unit only
 on_exhaustion: WAITING_HUMAN with failing evidence
 review_context: standard
 branch: main
-base: 0f07d75
+base: 23e8f5d
 merge_target: main
 frozen_scope: per the CONTRACTED unit VH.3 in `specs/verification-hygiene/spec.md` (2026-10-26, the human's order on
   questionnaire `ask_d09db36491b8bc2bc118a3e6`): the e2e test "004.UAT month: the drag overlay matches the month chip's
@@ -71,39 +71,30 @@ frozen_scope: per the CONTRACTED unit VH.3 in `specs/verification-hygiene/spec.m
   011.5 and 011.3 and 011.4 (contracted, not started), anything from `docs/prd/`, and no push or deploy of any kind.
 
 evidence_location: specs/verification-hygiene/tasks.md
-goal_gate: **011.1 and 011.2 are SATISFIED (011.2's slice closure carried TWO human waivers, recorded 2026-10-23); 011.5 is
-  CONTRACTED and OPEN; the verification-hygiene unit's VH.1 is SATISFIED, VH.2 is reviewed with its Goal Gate WAITING, and
-  VH.3 is CONTRACTED and OPEN.** The human's 2026-10-26 ruling (questionnaire `ask_cb260b61986b376207d2a678`, and the
-  human's "统一" and "同意" on the same day) settled 011's promise that "the current day is at the left edge of the
-  viewport" by reading it as "as far as the axis can reach", and put the correction in a separate bounded unit of THAT slice.
-  A second ruling the same day (`ask_d09db36491b8bc2bc118a3e6`, "按你的") opened **VH.3** here: the month grid's
-  date-boundary pin is a known bug fix on a lightweight contract, recorded as a scope extension of THIS unit and not a
-  narrowing — the Objective Acceptance block is untouched and its md5 is `a52af65cd42023ae2dd4e50a1e0c20d5`.
-  **No waiver is claimed anywhere**: the hygiene unit's item 13 is recorded as UNMET, and it becomes met only when the full
-  suite is green on that unit's final tree. The suite's red is DATE-DEPENDENT and there are TWO of them: on 2026-10-26 the
-  011.1 pin was GREEN (the client derives both the visible week and "today" from the BROWSER clock, so on a Monday the
-  desired scroll is 0 and nothing is clamped) and the red was the month-calendar pin, red on 2026-10-26 … 2026-10-31 and
-  green from 2026-11-01. **VH.3 closes the second red; 011.5 closes the first.** Until both land, item 13 stays UNMET.
-  **VH.3's own Goal Gate** is decided after its Checker and its Reviewer, against the Contract Gate deliverables the house
-  names: the contract, the hygiene section in `loop/VERIFIERS.md`, this unit's evidence ledger, and NO archived truth
-  proposal (it changes a test, not a behavior).
-next: **VH.3's Builder.** The unit's contract, its five objective acceptance items, its RED/TDD plan and its non-goals are
-  in `specs/verification-hygiene/spec.md` ("VH.3 — The month grid's date-boundary pin: derive the target from the grid");
-  the evidence ledger is `specs/verification-hygiene/tasks.md`. **What the Builder must do**, in the house's order: preflight
-  and invoke the unique `tdd` method skill; rewrite the e2e test "004.UAT month: the drag overlay matches the month chip's
-  size" so its drop target is read out of the RENDERED month grid — a cell that is actually there — instead of computed as
-  `today + 7`, keeping the pin's TITLE; prove the pin's discriminating power with a recorded, reverted mutation to the
-  overlay's size, so the pin goes red AT ITS ASSERTION and not at a locator timeout; and run the full gate set green on the
-  final tree — the FULL Playwright suite green on EVERY day of the month, which is the point of the unit. **The RED is
-  already observable**: the suite is red right now at this pin's LOCATOR TIMEOUT — re-measured 2026-10-27 (a Tuesday)
-  as 306 collected / 305 passed / 1 failed, with the missing target `today + 7` = **2026-11-03** outside October's grid
-  (which ends 2026-11-01) — and it is a timeout, NOT an assertion failure. **Discipline**: no product source changes; no
-  truth-layer file and no archived change proposal; the ledger row written with exactly four pipe characters and no
-  fingerprint; every mutation reverted byte-identically; **3210 untouched** — the human's UAT dev server's observed state
-  is recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone, the host rebooted twice) and the
-  run must NOT start, stop or restart it — and 3211 free before and after every Playwright run. **After VH.3 closes**, the pointer returns to
-  011.5 — the truth-and-pin correction — and only after 011.5 closes can the hygiene unit's item 13 be re-decided. No push,
-  no deploy.
+goal_gate: **VH.3 is SATISFIED (2026-11-10); the verification-hygiene unit's acceptance item 13 stays UNMET.** The unit's own
+  Goal Gate was decided on 2026-11-10 over the candidate, the Checker's evidence, the Reviewer's trust audit and the limits:
+  the candidate is the pin's rewrite in `web/e2e/month-calendar.spec.ts` plus the ledger row; the independent Checker
+  returned **SATISFIED_CANDIDATE** (risk low: 0 Blocker / 0 Major / 0 medium / 1 low) after proving the discriminating power
+  with its OWN mutation on the other axis, running its OWN 36-day sweep plus the short-month dates the Builder had not
+  covered, and re-running the full gate set; the independent Reviewer returned **PASS WITH FINDINGS** (risk low: 0 Blocker /
+  0 Major / 0 medium / 3 low) after reproducing the fingerprint, the RED, the date-independence evidence and the gates
+  itself, and ruling the fix genuine rather than a cover-up. The three low findings were dispositioned in the closing commit
+  and are recorded, not re-audited — the human's 2026-11-05 ruling ends the chain on a PASS. **The HYGIENE unit is NOT
+  closed**: its acceptance item 13 requires the full suite green on ITS final tree AND the 011.1 pin date-independent, and
+  the 011.1 pin is still red on the last day of the visible week — so **011.5 must land first**, and item 13 stays **UNMET,
+  not waived**. The `git diff --exit-code` clause is worded for the POST-COMMIT tree (a unit's own uncommitted change makes
+  it exit 1 by construction): the Reviewer ruled that a legitimate deferral of the evaluation moment, NOT a narrowing,
+  and it is to be measured on the committed tree at the hygiene unit's Goal Gate — and if it proves unsatisfiable there, it
+  is recorded as **WAIVED by the human, not met**.
+next: **011.5's Builder**, after this commit closes VH.3 — the truth-and-pin correction of 011's promise (the human's
+  2026-10-26 ruling: "the current day is at the left edge of the viewport" is read as "as far as the axis can reach"). Its
+  contract and its two mutations A/B are in `specs/011-gantt-time-axis/spec.md`; its evidence ledger is
+  `specs/011-gantt-time-axis/tasks.md`. At that transition the pointer moves: `base` to this commit, `current_unit` to
+  011.5, `state` to `UNIT_011_5_BUILDER`, and the three verdict fields are cleared again (that clearing is
+  fingerprint-neutral, proven for the VH.3 transition). **011.5 runs BEFORE the hygiene unit's Goal Gate**, because that
+  unit's acceptance item 13 requires the FULL Playwright suite to be green on its final tree and the 011.1 pin is still
+  date-dependent. No product source change: the truth layer's wording is corrected and the old pin's expectation is
+  derived from the surface under test (`scrollLeft === min(desired, maxScroll)`). No push, no deploy.
 
 
 A pin is only a pin if it stays true after the calendar moves. 008.4's first draft passed today and went
