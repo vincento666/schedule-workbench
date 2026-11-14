@@ -5,7 +5,7 @@
 - 中断、上下文压缩、handoff 或跨终端恢复后，任何新写入前重新核对 repo/worktree、branch/HEAD、Git 状态与 active-scope staged/unstaged/untracked diff，对照合同和 Loop 状态，并先报告恢复状态与下一步。
 - 经验进 `loop/LESSONS.md`（收件箱）。代码、bug、重构或架构任务收口时，按 [Loop Compound Gate](loop/README.md) 汇总所有主/子 Agent 的候选经验；每次合并或测试门禁通过后，把其中稳定、极短、每项任务需要且无法从代码或文档发现的规则**总结进本文件**，再用 `agents-md-slim` skill 压缩本文件，然后**把已消化的条目从收件箱删除**，一行指针进 `loop/LESSONS-ARCHIVE.md`（不参与每轮读取）。
 - Use test-first RED → GREEN for behavior changes; a pin's RED must be an assertion failure from a recorded, reverted mutation — a compile error is not evidence.
-- A pin must survive the calendar moving: derive its dates from the surface under test, or freeze the clock in the test — never from `today + n`. A frozen-clock sweep must pin BOTH the browser clock and the date the test computes its own fixture from, and must cover a short month and a month-end, not only the days it used to fail.
+- A pin must survive the calendar moving: derive its dates from the surface under test, or freeze the clock in the test — never from `today + n`. A frozen-clock sweep must pin BOTH the browser clock and the date the test computes its own fixture from, and must cover a short month and a month-end, not only the days it used to fail. A frozen-clock proof also needs the harness's SERVER-side today to agree: an earlier frozen date makes the fixture overdue, and the pin then fails at a locator timeout instead of at an assertion.
 - 记录里的数字是关于它被测量的那棵树的断言：标上那棵树，树动过就复验；引用的命令原样抄，连同 pathspec。
 - 门禁子句不写易失标识符（PID 之类）：写成「服务保持原状 + 实测状态被记录 + 不得启停」，比「PID 相等」更强；改了要 sweep 同一子句在合同、指针、验证文件与台账里的**所有**落点。
 - 记录不写未确立的因果：写「原因未确立」+ 可测事实。

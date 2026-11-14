@@ -2,10 +2,14 @@
 
 ## Current Checkpoint
 
-- **Objective/contract:** the **verification-hygiene** change unit at `specs/verification-hygiene/spec.md` —
-  **unit VH.3 is CLOSED (2026-11-10)**: "The month grid's date-boundary pin: derive the target from the grid" — its five
-  objective acceptance items are met and its own Goal Gate is **SATISFIED**, while the HYGIENE unit's acceptance item 13 stays
-  **UNMET** until 011.5 lands. The unit's section in the contract carries its scope, its **five** objective acceptance items, its
+- **Objective/contract:** the **verification-hygiene** change unit at `specs/verification-hygiene/spec.md`, whose two bounded
+  units have both landed: **VH.3 is CLOSED (2026-11-10)** — "The month grid's date-boundary pin: derive the target from the
+  grid", its five objective acceptance items met — and **011.5 is CLOSED (2026-11-14)** — "The current day at the left edge, as
+  far as the axis reaches", its eight objective acceptance items met. Both units' own Goal Gates are **SATISFIED**. With both
+  date-dependent reds closed, the HYGIENE unit's acceptance item 13 is **RE-DECIDABLE**: it is **not** declared met here — it is
+  re-measured on the committed tree by the hygiene unit's own Goal Gate. The pointer's active contract is 011's spec
+  (`specs/011-gantt-time-axis/spec.md`), because the unit it last carried was 011.5; machine status, verdicts, fingerprint and the
+  next action live in `loop/CURRENT.md`, which wins over this checkpoint. The unit's section in the contract carries its scope, its **five** objective acceptance items, its
   RED/TDD plan and its non-goals; its evidence ledger is `specs/verification-hygiene/tasks.md`. Machine status, verdicts,
   fingerprint and the next action live in `loop/CURRENT.md`, which wins over this checkpoint.
 - **The human's two 2026-10-26 rulings.** (1) Questionnaire `ask_cb260b61986b376207d2a678` and the human's own "统一" and
@@ -103,7 +107,12 @@
   in fact STRONGER under the observed-state reading, which forbids starting or stopping that server as well as
   altering it. No criterion is waived and item 13 stays **UNMET**; the block's md5 is unchanged
   (`a52af65cd42023ae2dd4e50a1e0c20d5`).
-- **VH.3's gates, measured 2026-11-10 on the tree at `23e8f5d` plus VH.3's change to `web/e2e/month-calendar.spec.ts` and its ledger row.** The full Playwright suite is **306 collected / 306 passed / 0 failed / 0 skipped** — the month-calendar red is GONE; the Builder, the independent Checker and the independent Reviewer each ran the suite themselves and reported the same numbers (the Checker's and the Reviewer's runs were on the tree as it stands, after the ledger row was appended). Root vitest **32 files / 217 tests**, the three typechecks exit 0, `build:gate` exit 0, `openspec validate --specs` **4 passed / 0 failed**, the 002 baseline byte-identical, no stray artifacts, nothing staged. `git diff --exit-code` exits **1** there, because the unit's own change and the Orchestrator's pointer writes are uncommitted: the clause is worded for the POST-COMMIT tree, so it is measured on the committed tree at the hygiene unit's Goal Gate — and if it proves unsatisfiable there it is recorded as **WAIVED by the human, not met**. 3210 had no listener and PID 53795 was gone, observed as measured and never touched; 3211 was free before and after every run.
+- **VH.3's gates, measured 2026-11-10 on the tree at `23e8f5d` plus VH.3's change to `web/e2e/month-calendar.spec.ts` and its ledger row.** The full Playwright suite is **306 collected / 306 passed / 0 failed / 0 skipped** — the month-calendar red is GONE; the Builder, the independent Checker and the independent Reviewer each ran the suite themselves and reported the same numbers (the Checker's and the Reviewer's runs were on the tree as it stands, after the ledger row was appended). Root vitest **32 files / 217 tests**, the three typechecks exit 0, `build:gate` exit 0, `openspec validate --specs` **4 passed / 0 failed**, the 002 baseline byte-identical, no stray artifacts, nothing staged. `git diff --exit-code` exits **1** there, because the unit's own change and the Orchestrator's pointer writes are uncommitted: the clause is worded for the POST-COMMIT tree, so it is measured on the committed tree at the hygiene unit's Goal Gate — and if it proves unsatisfiable there it is recorded as **WAIVED by the human, not met**. 3210 had no listener and PID 53795 was gone, observed as measured and never touched; 3211 was free before and after every run. **The post-commit measurement (2026-11-14):** on the committed tree at
+  `f032ec1` the tree is CLEAN — `git diff --exit-code` and `git diff --cached --exit-code` both exit 0 — which is the measurement
+  the deferred `git diff --exit-code` clause was waiting for; at that commit the pointer's `review_fingerprint` equals that tree's
+  fingerprint — measured with base `23e8f5d` over the VH.3 closing tree, which included the other line's
+  UNTRACKED `docs/prd/*`; a reader who drops those untracked files computes a different value, so this
+  number is NOT reproducible from the commit alone.
 - **Acceptance integrity.** The hygiene contract's Objective Acceptance block is byte-identical
   (`a52af65cd42023ae2dd4e50a1e0c20d5`) and **VH.3 did not edit it**: no criterion is narrowed, reordered or waived. VH.3 is
   a recorded **scope extension** (the human's order), not a narrowing. 011's block is byte-identical too
@@ -125,6 +134,6 @@
   compressed with the `agents-md-slim` skill.
 - **Evidence location:** `specs/verification-hygiene/tasks.md` for VH.3 and for the hygiene unit;
   `specs/011-gantt-time-axis/tasks.md` for 011.5 (and for 011.1 / 011.2).
-- **Next bounded action:** **011.5's Builder** — after the commit that closes VH.3, the pointer moves to 011.5: `base` to that commit, `current_unit` to 011.5, `state` to `UNIT_011_5_BUILDER`, and the three verdict fields are cleared again (that clearing is fingerprint-neutral, as proven for the VH.3 transition). 011.5 is the truth-and-pin correction of 011's promise: the truth layer's wording is corrected and the old 011.1 pin's expectation is derived from the surface under test (`scrollLeft === min(desired, maxScroll)`), with the two recorded, reverted mutations A/B. It runs BEFORE the hygiene unit's Goal Gate, because that unit's acceptance item 13 requires the FULL suite to be green on its final tree and the 011.1 pin is still date-dependent. Zero product source change. No push, no deploy.
+- **Next bounded action:** **The verification-hygiene unit's Goal Gate** — with VH.3 (committed as `f032ec1`) and 011.5 both landed, item 13's clause is re-measured on the COMMITTED tree: the full Playwright suite green, `git diff --exit-code` and `git diff --cached --exit-code` exit 0, the truth layer's scenario consistent with the product, the 002 baseline byte-identical, and 3210 recorded as observed without being touched. That pass also fixes the one stale sentence the Reviewer named: `specs/verification-hygiene/spec.md`'s post-acceptance ruling (line 218) still reads "Item 13 remains UNMET until VH.3 and 011.5 have both landed and the full suite is green on this unit's final tree" — the VH.3 conjunct is satisfied and 011.5 lands in the closing commit, so the sentence is rewritten to the condition that is actually outstanding. It sits OUTSIDE the contract's Objective Acceptance block (which starts at line 285), so the fix does not touch the md5 `a52af65cd42023ae2dd4e50a1e0c20d5`. **Then**, if item 13 is met, the hygiene unit closes and the pointer moves to 011.3 / 011.4 (contracted, not started) and Direction 2. No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.

@@ -46,8 +46,10 @@ starts.
 - **THEN** it scrolls horizontally
 - **AND** the header's date labels scroll in lockstep with the rows
 - **AND** the view opens scrolled so the current day starts at the RIGHT EDGE of the fixed label
-  column — that column covers the axis's own left edge, so the current day is the first segment
-  the user can see
+  column AS FAR AS THE AXIS CAN REACH — that column covers the axis's own left edge, so the current
+  day is the first segment the user can see
+- **AND** on the last day of the visible week the axis is at its maximum scroll and the current day
+  is the LAST visible segment
 
 #### Scenario: The rows live in a rowgroup
 - **WHEN** the timeline renders its rows

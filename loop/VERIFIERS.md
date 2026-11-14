@@ -113,8 +113,8 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 ## verification-hygiene
 
 **ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
-at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on TWO units that
-must land — VH.3 and 011.5. The human's ruling about 011's contract ARRIVED on 2026-10-26
+at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on the ONE unit that must still land —
+011.5 (VH.3 landed on 2026-11-10). The human's ruling about 011's contract ARRIVED on 2026-10-26
 (`ask_cb260b61986b376207d2a678`), so this unit no longer waits on a human ruling.** The contract is
 `specs/verification-hygiene/spec.md`;
 its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
@@ -158,10 +158,10 @@ incremental Reviewer found dropped brought it back up), seven of VH.1's eight ca
 to the next cycle; **(4)** 011.3 and
 011.4 are **accepted as a whole**, with the two open decisions at the recommended values (the first manual
 reorder materializes the affected week only; the vertical threshold is 8 CSS pixels). **What this unit's
-Goal Gate still needs:** acceptance item 13 stays **unmet** until **BOTH** VH.3 and 011.5 land and the
-suite is green again — item 13 requires the FULL suite green on this unit's final tree, and the suite
-carries **two** independent date-dependent reds (the 011.1 pin, red on the last day of the visible
-week, and the month-calendar pin, red at every month end; see the 011.5 gate note below). No waiver is
+Goal Gate still needs:** acceptance item 13 stays **unmet** until **011.5** lands and the suite is green
+again — item 13 requires the FULL suite green on this unit's final tree. VH.3 closed the month-calendar red (landed
+2026-11-10), so the suite now carries **one** remaining date-dependent red: the 011.1 pin, red on the last day of the visible
+week (see the 011.5 gate note below). No waiver is
 claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
 The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
 section's measured size and the Candidate Inbox's entry count — the two numbers the pack does not emit, so they
@@ -192,7 +192,8 @@ the controlled-revert question by reproduction.
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
 | ACTIVE | each new pin's RED is a recorded, reverted MUTATION | the pin's own discriminating power — a pin that has never been red is not evidence |
-| ACTIVE | VH.3's gate — the month-calendar pin is DATE-INDEPENDENT | the browser E2E row above: the pin "004.UAT month: the drag overlay matches the month chip's size" must pass on EVERY day of the month, because its drop target is read out of the rendered grid instead of computed as `today + 7`. It is red today (2026-10-26) at its locator timeout — that RED is the unit's evidence, not a nuisance |
+| ACTIVE | VH.3's gate — the month-calendar pin is DATE-INDEPENDENT | the browser E2E row above: the pin "004.UAT month: the drag overlay matches the month chip's size" must pass on EVERY day of the month, because its drop target is read out of the rendered grid instead of computed as `today + 7`. It was red on 2026-10-26 at its locator timeout — that RED was the unit's evidence — and it is green and
+date-independent since the unit landed on 2026-11-10 |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **this unit carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
@@ -204,17 +205,18 @@ The unit's pins are **characterization pins**: each is green when it is written,
 mutation that proves it can fail (VH.1's four pins) or the defect it reproduces (VH.2's four fixes).
 Each mutation must be recorded and reverted, and a mutation proof names the tree it belongs to.
 
-**VH.3 is OPEN (contracted 2026-10-26, the human's "按你的" on questionnaire
-`ask_d09db36491b8bc2bc118a3e6`).** It is a **known bug fix on a lightweight contract**, recorded as a
+**VH.3 is CLOSED (contracted 2026-10-26, the human's "按你的" on questionnaire
+`ask_d09db36491b8bc2bc118a3e6`; built, checked and reviewed on 2026-11-10, committed as `f032ec1`).** It is a **known bug fix on a lightweight contract**, recorded as a
 scope extension of this unit and **not** a narrowing: the Objective Acceptance block is untouched and
 its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`. **It changes a TEST, not a behavior** — the e2e
 test "004.UAT month: the drag overlay matches the month chip's size" derives its drop target from the
 **rendered** month grid instead of computing it as `today + 7` — so **no archived truth proposal is
 added** and acceptance item 12's "exactly one archived change proposal per unit" does not apply to
 it. **No product source changes**: the month grid is correct; it renders one month. The pin's TITLE
-is unchanged, so slice 004's closed ledger rows that cite it by title keep resolving. Its RED is
-already observable — the suite is red today at this pin's locator timeout, because on 2026-10-26 the
-target 2026-11-02 is outside October's grid (which ends 2026-11-01, monday week start).
+is unchanged, so slice 004's closed ledger rows that cite it by title keep resolving. Its RED was
+already observable — on 2026-10-26 the suite was red at this pin's locator timeout, because the target
+2026-11-02 was outside October's grid (which ends 2026-11-01, monday week start) — and the unit closed it
+on 2026-11-10.
 
 **The lessons file is the INBOX (the human's ruling, 2026-10-26).** At every merge or gate pass the
 qualifying rules are distilled into the root `AGENTS.md` and that file is then compressed with the
@@ -249,10 +251,10 @@ pointer, the duration does not change; edge handles are grid-granular, including
 | ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
-| ACTIVE | 011.5's gate — the FULL suite green on EVERY day of the week | the browser E2E row above, run on the tree 011.5 lands on: the suite is red on the last day of the visible week until the truth-and-pin correction lands, so a run on a Sunday is the decisive one — and the run must be CONSTRUCTED, because the client derives both the visible week and "today" from the BROWSER clock (see the note below) |
+| ACTIVE | 011.5's gate — the FULL suite green on EVERY day of the week | the browser E2E row above, run on the tree 011.5 lands on: the suite WAS red on the last day of the visible week until the truth-and-pin correction landed (011.5, built and reviewed on 2026-11-14), so a run on a Sunday is the decisive one — and the run must be CONSTRUCTED, because the client derives both the visible week and "today" from the BROWSER clock (see the note below) |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **011 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
-**011.5 is OPEN (contracted 2026-10-26).** The human's ruling that the axis opens with the current day
+**011.5 is CLOSED (contracted 2026-10-26; built, checked and reviewed on 2026-11-14).** The human's ruling that the axis opens with the current day
 **as far as the axis can reach** — the promise is unsatisfiable on the last day of the visible week, where
 the axis clamps exactly 156 px short — is carried by unit 011.5, whose contract sits in the same spec file
 ("Unit 011.5 — the current day at the left edge, as far as the axis reaches"). **It is a TRUTH-AND-PIN
@@ -261,7 +263,7 @@ unit: no product source changes** — the product already scrolls as far as the 
 test "011.1 timeline: the view opens on the current day" is rewritten so its expectation is derived from
 the surface under test (`scrollLeft === min(desired, maxScroll)`), keeping the old exact geometry whenever
 the desired scroll is reachable. **Its gate is the FULL suite, green including on a Sunday** — the browser
-E2E row above is the gate and the focused timeline spec is a subset of it, not a substitute. **Both suite reds are
+E2E row above is the gate and the focused timeline spec is a subset of it, not a substitute. **The 011.1 red was
 DATE-DEPENDENT, and the run must be CONSTRUCTED.** The client derives BOTH the visible week (`anchor`, initialized
 from `localISODate(new Date())`) and "today" from the BROWSER clock, so a `page.clock.install` BEFORE the navigation
 shifts the whole week and the current day together (Playwright 1.61.1; the repo already uses it in
@@ -271,7 +273,7 @@ browser date or the pin asserts on a day the row is not in. Measured on 2026-10-
 is a DIFFERENT, pre-existing pin — "004.UAT month: the drag overlay matches the month chip's size", which drops onto
 `today + 7` = 2026-11-02 while October's grid ends at 2026-11-01, red on 2026-10-26 … 2026-10-31 and green from
 2026-11-01. **011.5 does not remove that one**; it is recorded in the pointer and in both ledgers and still needs a
-bounded unit of its own — **CONTRACTED as VH.3** in the verification-hygiene unit (the human's order,
+bounded unit of its own — **landed as VH.3** in the verification-hygiene unit (the human's order,
 2026-10-26, on a lightweight contract). The unit's
 discriminating power is proven by TWO recorded, reverted mutations, because the browser's clamp masks one of them —
 (A) the axis's requested scroll target moved by one pixel, red at the assertion on every day whose desired scroll is

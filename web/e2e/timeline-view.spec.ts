@@ -738,22 +738,89 @@ test("011.1 timeline: the header's date labels scroll in lockstep with the rows"
 test("011.1 timeline: the view opens on the current day", async ({ page }) => {
   // 011.1: a Gantt that opens on an empty Monday 00:00 is worse than
   // useless — the axis opens scrolled to the current day (acceptance 3).
+  //
+  // 011.5: the expectation is DERIVED FROM THE SURFACE under test — the
+  // current day's index in the visible week, the day segment's width read
+  // from the DOM, and the scrollport's own scrollWidth/clientWidth — so the
+  // pin holds on EVERY day of the week. On the last day of the visible week
+  // the axis is already at its maximum scroll and the current day can only
+  // be the LAST visible segment: there the pin asserts the clamp, and it
+  // still asserts the old exact geometry on every day the axis can reach.
   await seedFixtures(page);
-  const today = todayLocal();
+
+  // 011.5: the client derives BOTH the visible week and "today" from the
+  // BROWSER clock, so a proof day is CONSTRUCTED, not waited for:
+  // SWB_TIMELINE_CLOCK freezes the browser clock, and this pin's own
+  // fixture date is taken from the SAME instant, so the two agree by
+  // construction (the row would otherwise not even be on the visible week).
+  //
+  // PRECONDITION: the harness pins the SERVER's today to 2026-07-22
+  // (SCHEDULE_WORKBENCH_TODAY), so a frozen date BEFORE that makes this
+  // fixture item overdue — the rollover overlay opens and swallows the
+  // click, and the pin then fails at a locator TIMEOUT instead of at an
+  // assertion. Measured: 2026-07-21 FAIL, 2026-07-22 PASS. The OLD pin
+  // fails the same way at those dates, so this is the harness, not the
+  // rewrite — and with no env var set this pin takes the real clock.
+  const frozen = process.env.SWB_TIMELINE_CLOCK;
+  if (frozen) {
+    await page.clock.setFixedTime(new Date(frozen));
+  }
+  const today = frozen ? localISODate(new Date(frozen)) : todayLocal();
   await apiCreateNode(page, { title: "今天目标", kind: "task", plainDate: today });
   await page.goto("/prototype");
   await openTimeline(page);
 
-  const label = page.getByTestId("timeline-row").filter({ hasText: "今天目标" }).locator(".timeline-row-label");
+  const row = page.getByTestId("timeline-row").filter({ hasText: "今天目标" });
+  const label = row.locator(".timeline-row-label");
   const labelBox = (await label.boundingBox())!;
   // The label column is at least 120 CSS pixels wide (acceptance 4).
   expect(labelBox.width).toBeGreaterThanOrEqual(120);
-  // The current day's segment starts at the RIGHT EDGE of the fixed label
-  // column — that column covers the axis's own left edge, so the axis
-  // viewport's left edge is NOT where the day starts (the truth layer's
-  // "opens on the current day" wording was corrected for exactly this).
-  const todayCell = (await dayCell(page, "今天目标", today).boundingBox())!;
-  expect(todayCell.x).toBeCloseTo(labelBox.x + labelBox.width, 0);
+
+  // The current day, AS THE SURFACE MARKS IT: the day segment the app
+  // renders as today, and that segment's index in the visible week.
+  const todayCell = row.locator(".timeline-day-col.week-day-today");
+  await expect(todayCell).toHaveCount(1);
+  const segmentDates = await row
+    .locator(".timeline-day-col")
+    .evaluateAll((cells) => cells.map((cell) => cell.getAttribute("data-date")));
+  const todayDate = await todayCell.getAttribute("data-date");
+  const todayIndex = segmentDates.indexOf(todayDate!);
+  expect(todayIndex).toBeGreaterThanOrEqual(0);
+  const todayBox = (await todayCell.boundingBox())!;
+
+  // The scrollport's own scroll range, as the browser reports it.
+  const body = page.locator(".timeline-body");
+  const scroll = await body.evaluate((el) => ({
+    left: el.scrollLeft,
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+  // The scroll the view asks for: the current day's index times the day
+  // segment's width — the axis opens as far as it can reach, so the scroll
+  // it settles at is that request CLAMPED to the scrollport's own range.
+  const desired = todayIndex * todayBox.width;
+  expect(scroll.left).toBeCloseTo(Math.min(desired, maxScroll), 0);
+
+  // The current day stays INSIDE the scrollport's visible area, on every day
+  // of the week: the view opens ON the current day, and a scroll that
+  // overshot would break that.
+  const bodyBox = (await body.boundingBox())!;
+  expect(todayBox.x).toBeGreaterThanOrEqual(bodyBox.x - 1);
+  expect(todayBox.x + todayBox.width).toBeLessThanOrEqual(
+    bodyBox.x + scroll.clientWidth + 1,
+  );
+
+  // And whenever the desired scroll is REACHABLE, the old exact geometry
+  // still holds: the current day's left edge is exactly at the RIGHT EDGE
+  // of the fixed label column — that column covers the axis's own left edge,
+  // so the axis viewport's left edge is NOT where the day starts (the truth
+  // layer's "opens on the current day" wording was corrected for exactly
+  // this). On the clamped day the axis cannot reach that position, and the
+  // clamp is asserted above instead.
+  if (desired <= maxScroll) {
+    expect(todayBox.x).toBeCloseTo(labelBox.x + labelBox.width, 0);
+  }
 });
 
 test("011.1 timeline: the bar's accessible name and tooltip carry its time range", async ({

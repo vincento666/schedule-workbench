@@ -335,6 +335,14 @@ the enumeration non-vacuous by asserting the instance count. Evidence: VH.1's in
 which reproduced both false greens, and the repair round's sixth proof.
 ```
 
+```text
+A pin whose expectation is DERIVED FROM THE SURFACE can still be a tautology: deriving "the scroll the
+axis asked for" from the DOM proves only that the axis asked for what the pin expected. When a pin replaces
+an exact geometric promise, keep asserting that OLD promise on the days where it still holds — here, the
+reachable days of the visible week — so the rewrite cannot silently weaken what a closed slice pinned.
+Evidence: 011.5 (2026-11-14), the rewritten 011.1 timeline pin.
+```
+
 ## Candidate Inbox
 
 Candidates are digested into the root `AGENTS.md` and the `## Active Lessons` section above at every
