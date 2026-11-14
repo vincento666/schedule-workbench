@@ -215,10 +215,16 @@ not start, stop or restart it", which forbids three actions where the literal PI
 it). The e2e suite self-isolates on 3211 and does not need 3210, so the gate stays runnable.
 
 **What this ruling does NOT do.** It does not edit the Objective Acceptance block, does not waive any criterion,
-and does not claim item 13 is met. Item 13 remains **UNMET** until VH.3 and 011.5 have both landed and the full
-suite is green on this unit's final tree. If the human declines this reading, the clause stands as written and
-item 13 cannot be met while the user's server is down — which would be recorded as **WAIVED, not met**, the 008
-pattern.
+and does not claim item 13 is met. **As of 2026-11-14** the reading above is still **PENDING THE HUMAN'S
+CONFIRMATION** — it is the Orchestrator's submission, not the human's ruling, and no record in this repository
+claims the human has given it — so item 13 is recorded **UNMET**. What the tree does show: VH.3 (`f032ec1`) and
+011.5 (`353aee2`) have both landed, and the full suite is green on the COMMITTED tree at `353aee2` (measured 2026-11-14; the
+measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s row for this unit's Goal
+Gate) — so the 3210 phrase is item 13's only outstanding clause once this unit's
+own record write is committed (the `git diff --exit-code` clause is worded for the POST-COMMIT tree, and that
+write is markdown-only inside `specs/**` and `loop/**`). If the human declines this reading, the clause stands
+as written and item 13 cannot be met while the user's server is down — which would be recorded as **WAIVED, not
+met**, the 008 pattern.
 
 ## Deferred — explicitly NOT in this unit
 

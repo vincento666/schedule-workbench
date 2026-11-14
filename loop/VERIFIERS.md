@@ -47,8 +47,8 @@ commit is the slice's last content commit; the pointer commit that follows it is
 (the 008 / 010.1 precedent: a commit cannot contain its own hash). It advances `loop/CURRENT.md`'s
 `base` to the closure commit and rewrites `review_fingerprint` with the value recomputed over the
 NEW base, in the same commit. Advancing `base` invalidates the recorded fingerprint by
-construction: `loop/context-pack.sh:268` prints `base <sha>` into the fingerprint stream, and
-`current_basis_hash()` (`:192-195`) hashes `loop/CURRENT.md` with only `status`, `last_run`,
+construction: the fingerprint stream in `loop/context-pack.sh` prints `base <sha>`, and
+`current_basis_hash()` hashes `loop/CURRENT.md` with only `status`, `last_run`,
 `checker`, `reviewer`, `review_fingerprint` and `next` stripped — `base` is NOT stripped, so it
 enters the stream twice and the old value cannot survive a base change. The recomputation converges
 because `review_fingerprint` IS stripped: writing the new value into `loop/CURRENT.md` does not
@@ -113,9 +113,11 @@ Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 ## verification-hygiene
 
 **ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
-at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on the ONE unit that must still land —
-011.5 (VH.3 landed on 2026-11-10). The human's ruling about 011's contract ARRIVED on 2026-10-26
-(`ask_cb260b61986b376207d2a678`), so this unit no longer waits on a human ruling.** The contract is
+at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on this unit's acceptance item 13 —
+the SAME item this unit's own Goal Gate is now measuring. Unit VH.3 is CLOSED (SATISFIED; built, checked and reviewed on
+2026-11-10, committed as `f032ec1` on 2026-11-14), and the ONE unit that had to land before it, 011.5, landed on 2026-11-14
+(committed as `353aee2`), so the suite carries NO date-dependent red. The human's ruling about 011's contract ARRIVED on
+2026-10-26 (`ask_cb260b61986b376207d2a678`), so this unit no longer waits on that human ruling.** The contract is
 `specs/verification-hygiene/spec.md`;
 its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
 with four mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
@@ -158,11 +160,18 @@ incremental Reviewer found dropped brought it back up), seven of VH.1's eight ca
 to the next cycle; **(4)** 011.3 and
 011.4 are **accepted as a whole**, with the two open decisions at the recommended values (the first manual
 reorder materializes the affected week only; the vertical threshold is 8 CSS pixels). **What this unit's
-Goal Gate still needs:** acceptance item 13 stays **unmet** until **011.5** lands and the suite is green
-again — item 13 requires the FULL suite green on this unit's final tree. VH.3 closed the month-calendar red (landed
-2026-11-10), so the suite now carries **one** remaining date-dependent red: the 011.1 pin, red on the last day of the visible
-week (see the 011.5 gate note below). No waiver is
-claimed — the item is recorded as UNMET, and the ruling is a reading, not a waiver.
+Goal Gate still needs:** acceptance item 13 requires the FULL suite green on this unit's COMMITTED tree. **Both
+date-dependent reds are now closed** — VH.3 closed the month-calendar red (built, checked and reviewed on 2026-11-10,
+committed as `f032ec1` on 2026-11-14) and 011.5 closed the 011.1 pin's clamped-day red (committed as `353aee2` on
+2026-11-14) — and the full suite is green on the tree at
+`353aee2` (the measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s row for
+this unit's Goal Gate). **The ONE clause still outstanding is the "3210 is PID 53795" phrase**, which no implementation
+could satisfy: the human's UAT server has been down since the host rebooted, and the only way to make it hold literally
+would be to start that server with that exact PID — which this line must never do. Its clarified, STRONGER reading (the
+service's observed state is recorded as measured, and the run must not start, stop or restart it) is recorded in
+`specs/verification-hygiene/spec.md` as a post-acceptance ruling OUTSIDE the Objective Acceptance block and is
+**PENDING THE HUMAN'S CONFIRMATION**. No waiver is
+claimed — the item is recorded as **UNMET, not waived**, and the ruling is a reading, not a waiver.
 The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
 section's measured size and the Candidate Inbox's entry count — the two numbers the pack does not emit, so they
 cannot be truncated — are recorded in `loop/STATE.md`, each bound to the tree it was measured on.
@@ -193,7 +202,7 @@ the controlled-revert question by reproduction.
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
 | ACTIVE | each new pin's RED is a recorded, reverted MUTATION | the pin's own discriminating power — a pin that has never been red is not evidence |
 | ACTIVE | VH.3's gate — the month-calendar pin is DATE-INDEPENDENT | the browser E2E row above: the pin "004.UAT month: the drag overlay matches the month chip's size" must pass on EVERY day of the month, because its drop target is read out of the rendered grid instead of computed as `today + 7`. It was red on 2026-10-26 at its locator timeout — that RED was the unit's evidence — and it is green and
-date-independent since the unit landed on 2026-11-10 |
+date-independent since the unit landed — committed as `f032ec1` on 2026-11-14 |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **this unit carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
@@ -206,7 +215,7 @@ mutation that proves it can fail (VH.1's four pins) or the defect it reproduces 
 Each mutation must be recorded and reverted, and a mutation proof names the tree it belongs to.
 
 **VH.3 is CLOSED (contracted 2026-10-26, the human's "按你的" on questionnaire
-`ask_d09db36491b8bc2bc118a3e6`; built, checked and reviewed on 2026-11-10, committed as `f032ec1`).** It is a **known bug fix on a lightweight contract**, recorded as a
+`ask_d09db36491b8bc2bc118a3e6`; built, checked and reviewed on 2026-11-10, COMMITTED as `f032ec1` on 2026-11-14).** It is a **known bug fix on a lightweight contract**, recorded as a
 scope extension of this unit and **not** a narrowing: the Objective Acceptance block is untouched and
 its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`. **It changes a TEST, not a behavior** — the e2e
 test "004.UAT month: the drag overlay matches the month chip's size" derives its drop target from the
@@ -274,7 +283,8 @@ is a DIFFERENT, pre-existing pin — "004.UAT month: the drag overlay matches th
 `today + 7` = 2026-11-02 while October's grid ends at 2026-11-01, red on 2026-10-26 … 2026-10-31 and green from
 2026-11-01. **011.5 does not remove that one**; it is recorded in the pointer and in both ledgers and still needs a
 bounded unit of its own — **landed as VH.3** in the verification-hygiene unit (the human's order,
-2026-10-26, on a lightweight contract). The unit's
+2026-10-26, on a lightweight contract; committed as `f032ec1` on 2026-11-14), and 011.5 itself closed the 011.1 pin's
+red (committed as `353aee2` on 2026-11-14), so the suite now carries NO date-dependent red. The unit's
 discriminating power is proven by TWO recorded, reverted mutations, because the browser's clamp masks one of them —
 (A) the axis's requested scroll target moved by one pixel, red at the assertion on every day whose desired scroll is
 reachable and MASKED on the clamped day; (B) the axis not scrolling at all, red at the assertion on the clamped day
