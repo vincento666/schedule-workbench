@@ -171,7 +171,7 @@ correct; it shows one month.
    recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone — the host rebooted
    2026-10-26 21:40 and again 2026-10-27 16:07), and
    the run must NOT start, stop or restart it; 3211 is free before and after every Playwright run.
-   *(**PENDING THE HUMAN'S CONFIRMATION** — this is the same 3210 question the verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the Orchestrator submits for the human's backing, and no file claims the human has already given it. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
+   *(**The human ratified this reading on 2026-11-16** (questionnaire `ask_ee68bd70ef6f1f6956cb2d69`) — the re-worded clause is the human's ruling and the backing is on record; it is the same 3210 question the verification-hygiene contract's post-acceptance ruling carries, recorded there outside that contract's Objective Acceptance block. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
    UNSATISFIABLE when the host rebooted and the user's UAT server did not come back — no implementation could
    satisfy it, and satisfying it would have required touching the human's server, which this unit forbids. Its
    INTENT — the human's UAT server is never touched by this line — is preserved and is in fact STRONGER under the
@@ -193,12 +193,26 @@ its size assertion rather than at a timeout.
 overlay; no change to any other e2e pin; no truth-layer change; no `schemaVersion` bump; no
 re-capture of the 002 baseline PNGs; nothing from `docs/prd/`.
 
-## Post-acceptance ruling — the "3210 is PID 53795" phrase in acceptance item 13 (2026-10-27)
+## Post-acceptance ruling — VH.3's item 5's "becomes satisfiable only when this unit AND 011.5 have both landed" (2026-11-16)
 
-**PENDING THE HUMAN'S CONFIRMATION** — the Orchestrator's ruling, recorded outside the Objective Acceptance
-block so that block stays byte-identical (its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`). The human's
-questionnaire on this point is outstanding; this passage is the reading the Orchestrator submits for the human's
-backing, and it is NOT yet in force.
+**The condition in VH.3's item 5 is now SATISFIED — the criterion itself is NOT narrowed.** VH.3's item 5 said that
+acceptance item 13 "becomes satisfiable only when this unit AND 011.5 have both landed", because the 011.1 pin is red
+on the last day of the visible week until 011.5's truth-and-pin correction lands. **Both have landed**: this unit
+(VH.3) was committed as `f032ec1` and 011.5 as `353aee2` — and 011.5 IS the truth-and-pin correction the sentence
+waits for. The condition's own terms are unchanged and nothing in it is relaxed: the clause stands exactly as
+accepted, and what changed is only that its precondition is met. **The 011.1 pin is date-independent since that
+commit**, which is why the full suite is green on the committed tree at `353aee2` (the measured figures and the tree
+they were measured on are in `specs/verification-hygiene/tasks.md`'s rows for this unit's Goal Gate). **This ruling
+sits OUTSIDE the Objective Acceptance block**, so that block's md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`, and it
+edits no criterion. This is the same form this file uses for VH.1.2's "both moved by exactly one day" (2026-10-24)
+and for the 3210 clause below.
+
+## Post-acceptance ruling — the "3210 is PID 53795" phrase in acceptance item 13 (2026-10-27; RATIFIED 2026-11-16)
+
+**The human ratified this ruling on 2026-11-16** (questionnaire `ask_ee68bd70ef6f1f6956cb2d69`, option a —
+"采纳澄清读法"), so it is now **IN FORCE**. It is recorded outside the Objective Acceptance block so that block stays
+byte-identical (its md5 stays `a52af65cd42023ae2dd4e50a1e0c20d5`) — the same form this file already used for
+VH.1.2's "both moved by exactly one day" on 2026-10-24.
 
 **The literal reading is unsatisfiable, and no implementation could satisfy it.** Acceptance item 13's gate clause
 reads "**3210 is PID 53795 and untouched**". Measured 2026-10-27 and re-measured 2026-10-29: `lsof -nP -iTCP:3210 -sTCP:LISTEN` is empty and
@@ -214,17 +228,15 @@ reading: "3210 is untouched — the human's UAT dev server's observed state is r
 not start, stop or restart it", which forbids three actions where the literal PID check forbade only one (altering
 it). The e2e suite self-isolates on 3211 and does not need 3210, so the gate stays runnable.
 
-**What this ruling does NOT do.** It does not edit the Objective Acceptance block, does not waive any criterion,
-and does not claim item 13 is met. **As of 2026-11-14** the reading above is still **PENDING THE HUMAN'S
-CONFIRMATION** — it is the Orchestrator's submission, not the human's ruling, and no record in this repository
-claims the human has given it — so item 13 is recorded **UNMET**. What the tree does show: VH.3 (`f032ec1`) and
-011.5 (`353aee2`) have both landed, and the full suite is green on the COMMITTED tree at `353aee2` (measured 2026-11-14; the
-measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s row for this unit's Goal
-Gate) — so the 3210 phrase is item 13's only outstanding clause once this unit's
-own record write is committed (the `git diff --exit-code` clause is worded for the POST-COMMIT tree, and that
-write is markdown-only inside `specs/**` and `loop/**`). If the human declines this reading, the clause stands
-as written and item 13 cannot be met while the user's server is down — which would be recorded as **WAIVED, not
-met**, the 008 pattern.
+**What this ruling does, and what it does not do.** It does not edit the Objective Acceptance block and it does not
+waive any criterion — the criterion is **met under the ruling the human ratified**, not waived. **As of 2026-11-16**
+the reading above is the human's ruling: the 3210 clause is satisfied by the observed-state form, and the human's
+backing is on record (questionnaire `ask_ee68bd70ef6f1f6956cb2d69`). What the tree shows: VH.3 (`f032ec1`) and
+011.5 (`353aee2`) have both landed, the full suite is green on the COMMITTED tree at `353aee2` (measured 2026-11-14;
+the measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s rows for this
+unit's Goal Gate — its gate measurement and its Goal Gate verdict), and this unit's own record write is committed on top of that tree, where the tree measures clean.
+So acceptance item 13 is **MET** and this unit's Goal Gate is **SATISFIED** — on the ratified reading, with no
+criterion narrowed and no criterion waived.
 
 ## Deferred — explicitly NOT in this unit
 

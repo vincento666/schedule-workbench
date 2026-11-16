@@ -110,14 +110,16 @@ default suite and must not run during 010 — the captured view does not change,
 
 Missing CI or deployment targets are `SKIPPED-NO-TARGET`, never PASS.
 
-## verification-hygiene
+## verification-hygiene (closed)
 
-**ACTIVE — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED
-at its Goal Gate, 2026-10-24) and unit VH.2 is REVIEWED, with its Goal Gate WAITING on this unit's acceptance item 13 —
-the SAME item this unit's own Goal Gate is now measuring. Unit VH.3 is CLOSED (SATISFIED; built, checked and reviewed on
-2026-11-10, committed as `f032ec1` on 2026-11-14), and the ONE unit that had to land before it, 011.5, landed on 2026-11-14
-(committed as `353aee2`), so the suite carries NO date-dependent red. The human's ruling about 011's contract ARRIVED on
-2026-10-26 (`ask_cb260b61986b376207d2a678`), so this unit no longer waits on that human ruling.** The contract is
+**CLOSED — the human accepted the contract on 2026-10-24 (as drafted); unit VH.1 is CLOSED (SATISFIED at its Goal Gate,
+2026-10-24), unit VH.2 is REVIEWED (its Goal Gate WAITED on this unit's acceptance item 13 — the item this unit's own
+Goal Gate has now decided), and unit VH.3 is CLOSED (SATISFIED; built, checked and reviewed on 2026-11-10, committed as
+`f032ec1` on 2026-11-14). The ONE unit that had to land before item 13 could be re-measured, 011.5, landed on 2026-11-14
+(committed as `353aee2`), so the suite carries NO date-dependent red; **the human ratified the 3210 reading on 2026-11-16
+(questionnaire `ask_ee68bd70ef6f1f6956cb2d69`), so acceptance item 13 is MET and this unit's Goal Gate is SATISFIED —
+the unit is closed.** The human's ruling about 011's contract ARRIVED on 2026-10-26 (`ask_cb260b61986b376207d2a678`),
+so this unit never waited on that human ruling.** The contract is
 `specs/verification-hygiene/spec.md`;
 its evidence ledger is `specs/verification-hygiene/tasks.md`. **VH.1** was built at `e48218c` (four e2e pins
 with four mutation-proven reds, plus the truth layer's date-level SPAN wording correction through the
@@ -160,18 +162,19 @@ incremental Reviewer found dropped brought it back up), seven of VH.1's eight ca
 to the next cycle; **(4)** 011.3 and
 011.4 are **accepted as a whole**, with the two open decisions at the recommended values (the first manual
 reorder materializes the affected week only; the vertical threshold is 8 CSS pixels). **What this unit's
-Goal Gate still needs:** acceptance item 13 requires the FULL suite green on this unit's COMMITTED tree. **Both
+Goal Gate needed:** acceptance item 13 required the FULL suite green on this unit's COMMITTED tree. **Both
 date-dependent reds are now closed** — VH.3 closed the month-calendar red (built, checked and reviewed on 2026-11-10,
 committed as `f032ec1` on 2026-11-14) and 011.5 closed the 011.1 pin's clamped-day red (committed as `353aee2` on
 2026-11-14) — and the full suite is green on the tree at
-`353aee2` (the measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s row for
-this unit's Goal Gate). **The ONE clause still outstanding is the "3210 is PID 53795" phrase**, which no implementation
-could satisfy: the human's UAT server has been down since the host rebooted, and the only way to make it hold literally
-would be to start that server with that exact PID — which this line must never do. Its clarified, STRONGER reading (the
+`353aee2` (the measured figures and the tree they were measured on are in `specs/verification-hygiene/tasks.md`'s rows for
+this unit's Goal Gate). **The ONE clause that could not be MEASURED on this host was the "3210 is PID 53795" phrase**, which
+no implementation could satisfy: the human's UAT server has been down since the host rebooted, and the only way to make it hold
+literally would be to start that server with that exact PID — which this line must never do. Its clarified, STRONGER reading (the
 service's observed state is recorded as measured, and the run must not start, stop or restart it) is recorded in
-`specs/verification-hygiene/spec.md` as a post-acceptance ruling OUTSIDE the Objective Acceptance block and is
-**PENDING THE HUMAN'S CONFIRMATION**. No waiver is
-claimed — the item is recorded as **UNMET, not waived**, and the ruling is a reading, not a waiver.
+`specs/verification-hygiene/spec.md` as a post-acceptance ruling OUTSIDE the Objective Acceptance block, and **the human
+ratified it on 2026-11-16** (questionnaire `ask_ee68bd70ef6f1f6956cb2d69`) — so the clause is satisfied by the observed-state
+reading and **acceptance item 13 is MET; this unit's Goal Gate is SATISFIED and the unit is CLOSED**. No waiver is
+claimed — the item is met UNDER the human's ruling, not waived, and no criterion is narrowed.
 The prune is a learning write, so it went to an incremental Reviewer before its commit; the Active Lessons
 section's measured size and the Candidate Inbox's entry count — the two numbers the pack does not emit, so they
 cannot be truncated — are recorded in `loop/STATE.md`, each bound to the tree it was measured on.

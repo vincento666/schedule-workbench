@@ -940,7 +940,7 @@ stops failing every Sunday.
    server's OBSERVED state is recorded as measured (2026-10-27 and again 2026-10-29: 3210 not listening, PID 53795 gone —
    the host rebooted 2026-10-26 21:40 and again 2026-10-27 16:07), and the run must NOT start, stop or restart it; 3211 is
    free before and after every Playwright run.
-   *(**PENDING THE HUMAN'S CONFIRMATION** — this is the same 3210 question the verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the Orchestrator submits for the human's backing, and no file claims the human has already given it. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
+   *(**The human ratified this reading on 2026-11-16** (questionnaire `ask_ee68bd70ef6f1f6956cb2d69`) — the re-worded clause is the human's ruling and the backing is on record; it is the same 3210 question the verification-hygiene contract's post-acceptance ruling carries, recorded there outside that contract's Objective Acceptance block. Post-acceptance clarification, 2026-10-27 (re-measured 2026-10-29): the clause's literal "3210 is PID 53795" reading became
    UNSATISFIABLE when the host rebooted and the user's UAT server did not come back — no implementation could satisfy it, and
    satisfying it would have required touching the human's server, which this unit forbids. Its INTENT — the human's UAT server
    is never touched by this line — is preserved and is in fact STRONGER under the observed-state reading, which forbids
@@ -959,9 +959,9 @@ day.
 > re-measured 2026-10-29).** Item 8 is **NOT narrowed** — it stands as accepted, with ONE post-acceptance
 > CLARIFICATION of an unsatisfiable phrase inside it (the "3210 is PID 53795" clause, which the host's reboots
 > made literally unsatisfiable; the clause's intent — the human's UAT server is never touched — is preserved and is
-> STRONGER under the observed-state reading). **PENDING THE HUMAN'S CONFIRMATION** — the same 3210 question the
-> verification-hygiene contract's post-acceptance ruling records as pending; the re-worded clause is what the
-> Orchestrator submits for the human's backing, and no file claims the human has already given it. No criterion was
+> STRONGER under the observed-state reading). **The human ratified this reading on 2026-11-16** (questionnaire
+> `ask_ee68bd70ef6f1f6956cb2d69`) — the re-worded clause is the human's ruling and the backing is on record; it is
+> the same 3210 question the verification-hygiene contract's post-acceptance ruling carries. No criterion was
 > relaxed and the Objective Acceptance block is untouched (md5 `2e9716f74f2d2810beab49f757b0aa4c`). What follows is a fact about the CALENDAR, not about the
 > criterion. **The suite's red is DATE-DEPENDENT, and on 2026-10-26 … 2026-10-31 there is a SECOND,
 > INDEPENDENT red** on the tree: the e2e test "004.UAT month: the drag overlay matches the month chip's
