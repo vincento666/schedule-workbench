@@ -150,6 +150,27 @@ persisted and undoable.
   `endsDate`, and a same-day range requires `endsAt` after `startsAt`
 - **AND** a timed multi-day span's start stays on its first day and its end on its last day
 
+#### Scenario: A timed bar's whole-bar drag shows a landing ghost
+- **WHEN** a user drags a TIMED bar as a whole inside the timeline
+- **THEN** a ghost shows where the bar would land if the pointer were released now
+- **AND** the ghost carries a VISIBLE `HH:mm–HH:mm` label of the landing time range — a visible
+  text node, not a tooltip, not a `title` attribute and not an `aria-label`, because the axis
+  draws no tick marks and no tick labels
+- **AND** the ghost's placement comes from the SAME resolution the drop uses — the pointer
+  hit-tested against the axis with the currently selected tier — and never from a stale
+  drag-overlay state, so the label and the committed `startsAt`/`endsAt` agree by construction
+- **AND** the ghost is not a bar: it does not change the number of rendered bars, it carries
+  `aria-hidden="true"` and its own `data-testid`, and it is gone when the drag ends — on a drop
+  and on a cancel
+- **AND** nothing is written while the pointer moves; the only write happens at the drop
+
+#### Scenario: The landing ghost covers the timed bars only
+- **WHEN** a user drags a DATE-LEVEL bar as a whole
+- **THEN** no timed landing ghost is shown, and the bar keeps its day-granularity drag
+- **AND WHEN** they drag a multi-day TIMED span as a whole
+- **THEN** the span shifts as a whole, so the ghost shows the landing DAY while its label keeps
+  the span's own time range — the ghost never implies that a span's time of day moves
+
 ### Requirement: Excluded from the timeline
 
 The timeline SHALL NOT offer drag-to-create and SHALL NOT render undated items.

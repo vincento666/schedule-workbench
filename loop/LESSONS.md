@@ -127,6 +127,10 @@ Playwright toBeVisible cannot see occlusion. Pin perceptual visibility with
 document.elementFromPoint hit-testing at the block's center, and prefer disjoint lanes unless
 the product explicitly wants overlay stacking. Evidence: 006.UAT R1→R2 (clamp collapsed lanes
 to a 2px sliver), web/e2e/week-agenda.spec.ts disappearance pin.
+
+And the hit-test criterion has its OWN blind spot: Chromium's `elementFromPoint` AND `elementsFromPoint`
+do NOT return a `pointer-events: none` element, so such an occluder is invisible to it — pin the OCCLUDER
+itself too, and prove the pin by mutating the occluder to `pointer-events: none` (011.3's MU15).
 ```
 
 ```text

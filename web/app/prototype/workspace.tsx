@@ -30,7 +30,11 @@ import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
 import { TableView } from "../components/table-view";
-import { TimelineView, type TimelineResizePreview } from "../components/timeline-view";
+import {
+  TimelineView,
+  type TimelineDragPreview,
+  type TimelineResizePreview,
+} from "../components/timeline-view";
 import { InboxRail } from "../components/inbox";
 import { WeekAgenda } from "../components/week-agenda";
 import {
@@ -65,6 +69,7 @@ import {
   minuteInDay,
   shiftedSpanEnd,
   timelineDragResult,
+  timelineLanding,
   timelineResizeResult,
   TIMELINE_DEFAULT_TIER,
   type TimelineInstant,
@@ -305,6 +310,10 @@ export function PrototypeWorkspace() {
   const [weekPreview, setWeekPreview] = useState<WeekDropPreview | null>(null);
   // 007.2: 时间线边缘拖拽的实时跨度预览(松手才提交)。
   const [timelineResize, setTimelineResize] = useState<TimelineResizePreview | null>(null);
+  // 011.3: 时间线整条拖拽的落点幽灵(松手才提交)。幽灵的落位来自与落手
+  // 同一个解析(resolveTimelineTarget + timelineLanding),绝不来自 dnd-kit
+  // 的 `over`(004.UAT R4 第 3 条)。
+  const [timelineDrag, setTimelineDrag] = useState<TimelineDragPreview | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [grab, setGrab] = useState<KeyboardGrab | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -907,6 +916,24 @@ export function PrototypeWorkspace() {
       );
       return;
     }
+    // 011.3: 时间线整条拖拽的落点幽灵。幽灵的落位与落手同一个解析 ——
+    // 指针命中 `.timeline-day-col` 得到瞬时点(resolveTimelineTarget),再用
+    // 与 drop 相同的落位函数(timelineLanding → timelineDragResult +
+    // shiftedSpanEnd)算出新位置,绝不取 dnd-kit 可能滞后的 `over`
+    // (004.UAT R4 第 3 条)。幽灵只写视图状态,不写任何数据;真正落手时才
+    // 提交。
+    //
+    // 时间线是唯一渲染 `.timeline-day-col` 的视图(三种日历模式互斥),所以
+    // 只有在时间线视图里才会走到这里。
+    if (document.querySelector(".timeline-view")) {
+      const instant = resolveTimelineTarget(weekPointerFrom(event));
+      const node = nodesRef.current.find((n) => n.id === activeIdStr);
+      const landing =
+        instant && node ? timelineLanding(node, instant, readTimelineTier()) : null;
+      setTimelineDrag(landing && node ? { nodeId: node.id, ...landing } : null);
+      return;
+    }
+    setTimelineDrag(null);
     // Week-grid ghost: the target column resolves from the pointer position
     // (shared with the drop), never from dnd-kit's `over` — onDragMove fires
     // with a one-render-stale `over` (004.UAT R4 item 3).
@@ -973,6 +1000,8 @@ export function PrototypeWorkspace() {
     setActiveId(null);
     setWeekPreview(null);
     setTimelineResize(null);
+    // 011.3: 幽灵随拖拽结束而消失(松手)。
+    setTimelineDrag(null);
     const insert = dropTarget;
     setDropTarget(null);
     const activeIdStr = String(active.id);
@@ -1207,6 +1236,8 @@ export function PrototypeWorkspace() {
     setDropTarget(null);
     setWeekPreview(null);
     setTimelineResize(null);
+    // 011.3: 幽灵随拖拽取消而消失(Esc / 在外面松手)。
+    setTimelineDrag(null);
   }
 
   function handleNodeKeyDown(node: FixtureNode, event: KeyboardEvent<HTMLDivElement>) {
@@ -1856,6 +1887,7 @@ export function PrototypeWorkspace() {
                 weekStart={state.workspace.weekStart ?? "monday"}
                 selectedNodeId={selectedNodeId}
                 resizePreview={timelineResize}
+                dragPreview={timelineDrag}
                 onSelectNode={selectNode}
               />
             ) : (

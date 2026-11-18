@@ -1801,3 +1801,630 @@ test("011.2 a11y: the timeline's rows live in a rowgroup and the empty state sit
   expect(await page.locator(".timeline-body .timeline-empty").count()).toBe(0);
   await expect(page.locator(".timeline-grid > .timeline-empty")).toBeVisible();
 });
+
+// ── 011.3 the landing ghost ───────────────────────────────────────────────
+
+/**
+ * The finest tier — the 15-minute grid (011.1's tier control). It is the tier
+ * whose snap differs from the DEFAULT 30-minute grid for the minutes 011.3's
+ * pins use, so a ghost label proves WHICH tier the ghost resolved against.
+ */
+async function useFineTier(page: Page): Promise<void> {
+  await tierControl(page).getByRole("button", { name: "15分钟" }).click();
+}
+
+/**
+ * 011.3: a drag that PAUSES mid-gesture. The landing ghost exists only while
+ * the pointer is down, so a pin that reads it has to look between the press
+ * and the release — `dragTo` cannot do that.
+ */
+async function dragAndHold(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+}
+
+test("011.3 timeline: a timed bar's whole-bar drag shows a landing ghost whose visible label is the drop's own resolution", async ({
+  page,
+}) => {
+  // 011.3 acceptance 1, 2 and 6: while a TIMED bar is dragged as a whole, the
+  // timeline shows a GHOST of where it would land, carrying a VISIBLE
+  // `HH:mm–HH:mm` label — the axis draws no tick marks and no tick labels
+  // (011.1), so the label is the only place the exact landing minute can be
+  // read. The ghost's placement comes from the SAME resolution the drop uses
+  // (`resolveTimelineTarget` + `timelineDragResult` with the currently
+  // selected tier) and NEVER from dnd-kit's one-render-stale `over`
+  // (004.UAT R4 item 3), so the label and the committed times agree BY
+  // CONSTRUCTION.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "落点幽灵",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  // The finest tier: its 15-minute grid and the default 30-minute grid snap
+  // 13:20 differently (13:15 vs 13:30), so the label below proves the ghost
+  // resolved against the CURRENTLY SELECTED tier.
+  await useFineTier(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const barBox = (await bar(page, "落点幽灵").boundingBox())!;
+  // The drop target: 13:20 — OFF the 15-minute grid, so the label proves the
+  // tier's snap and not a raw pointer reading.
+  const dropX = await minuteX(page, "落点幽灵", today, 13 * 60 + 20);
+
+  await dragAndHold(
+    page,
+    // The bar's body — clear of both edge handles.
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+
+  const ghost = page.getByTestId("timeline-drag-ghost");
+  await expect(ghost).toHaveCount(1);
+  // The ghost is NOT a bar: it is hidden from the accessibility tree and it
+  // carries its own testid (011's acceptance item 13 counts the bars).
+  await expect(ghost).toHaveAttribute("aria-hidden", "true");
+  // The label is a VISIBLE TEXT NODE — not a tooltip, not a `title`
+  // attribute, not an `aria-label`.
+  const label = ghost.locator(".timeline-drag-ghost-label");
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText("13:15–15:15");
+  // The ghost's geometry is the landing's geometry: the 15-minute tier snaps
+  // 13:20 to 13:15, and the ghost sits exactly there on the axis.
+  const ghostBox = (await ghost.boundingBox())!;
+  const landingX = await minuteX(page, "落点幽灵", today, 13 * 60 + 15);
+  expect(Math.abs(ghostBox.x - landingX)).toBeLessThanOrEqual(2);
+
+  // The drop IS the ghost: the committed times equal the label the user read.
+  const labelText = (await label.textContent())!;
+  const [labelStart, labelEnd] = labelText.split("–");
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  const item = await stateItem(page, "落点幽灵");
+  expect(item?.plainDate).toBe(today);
+  expect(item?.startsAt).toBe(labelStart);
+  expect(item?.endsAt).toBe(labelEnd);
+});
+
+test("011.3 timeline: the landing ghost is not a bar, and it is gone when the drag ends", async ({
+  page,
+}) => {
+  // 011.3 acceptance 3: the ghost does not change the number of rendered bars
+  // (011's acceptance item 13 counts them), it carries `aria-hidden="true"`
+  // and its OWN `data-testid`, and it is gone when the drag ends — on a DROP
+  // and on a CANCEL (Esc).
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "幽灵身份",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const barsBefore = await page.getByTestId("timeline-bar").count();
+  const barBox = (await bar(page, "幽灵身份").boundingBox())!;
+  const dropX = await minuteX(page, "幽灵身份", today, 13 * 60 + 20);
+  const ghost = page.getByTestId("timeline-drag-ghost");
+
+  // 1. The CANCEL: Esc ends the drag, and the ghost goes with it.
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+  await settle(page);
+  // The ghost is NOT a bar: the rendered bar count is unchanged while the
+  // ghost is on the axis, and the ghost carries its OWN testid. (The count is
+  // read, not polled — a locator that waits for a missing element would hide
+  // which of the two claims broke.)
+  expect(await page.getByTestId("timeline-bar").count()).toBe(barsBefore);
+  expect(await ghost.count()).toBe(1);
+  await expect(ghost).toHaveAttribute("aria-hidden", "true");
+  await page.keyboard.press("Escape");
+  await settle(page);
+  expect(await ghost.count()).toBe(0);
+  await page.mouse.up();
+
+  // 2. The DROP: the ghost goes away there too.
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+  await settle(page);
+  expect(await ghost.count()).toBe(1);
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  expect(await ghost.count()).toBe(0);
+  // And the bar count is unchanged by the whole gesture.
+  expect(await page.getByTestId("timeline-bar").count()).toBe(barsBefore);
+});
+
+test("011.3 timeline: the landing ghost's day comes from the pointer, not from dnd-kit's stale over", async ({
+  page,
+}) => {
+  // 011.3 acceptance 2, second half: the ghost's placement comes from the
+  // SAME resolution the drop uses — the pointer hit-test against the axis
+  // (`resolveTimelineTarget`) — and NEVER from dnd-kit's `over`, which fires
+  // one render stale (004.UAT R4 item 3). The gesture here crosses a DAY
+  // boundary on its LAST move, so the stale `over` still names the PREVIOUS
+  // day while the pointer is already on the next one: a ghost resolved from
+  // `over` would land on the wrong day.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "指针落点",
+    kind: "time_block",
+    plainDate: week[0]!,
+    startsAt: "09:00",
+    endsAt: "17:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  // The overview tier: a whole week nearly fits, so the gesture can cross
+  // from Monday into Tuesday on the visible axis.
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[0]!);
+
+  const barBox = (await bar(page, "指针落点").boundingBox())!;
+  // The drop target: Tuesday 00:10 — the 1h tier snaps it to 00:00, so the
+  // landing is Tuesday's own midnight and the ghost must sit at Tuesday's
+  // left edge.
+  const dropX = await minuteX(page, "指针落点", week[1]!, 10);
+
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+
+  const ghost = page.getByTestId("timeline-drag-ghost");
+  await expect(ghost).toHaveCount(1);
+  const ghostBox = (await ghost.boundingBox())!;
+  const landingX = await minuteX(page, "指针落点", week[1]!, 0);
+  expect(Math.abs(ghostBox.x - landingX)).toBeLessThanOrEqual(2);
+  // The drop lands on the SAME day the ghost showed.
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  const item = await stateItem(page, "指针落点");
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.startsAt).toBe("00:00");
+  expect(item?.endsAt).toBe("08:00");
+});
+
+test("011.3 timeline: a date-level bar's drag shows no timed landing ghost", async ({ page }) => {
+  // 011.3 acceptance 5, first half: the human's phrase limits this unit to
+  // "非天时间活动块" — a DATE-LEVEL bar (no `startsAt`) gets NO timed landing
+  // ghost, and its day-granularity drag stays exactly what it was.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, { title: "日级幽灵", kind: "task", plainDate: week[0]! });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[0]!);
+
+  await dragAndHold(
+    page,
+    await barDragPoint(page, "日级幽灵"),
+    await dayDropPoint(page, "日级幽灵", week[1]!),
+  );
+
+  // No timed landing ghost for a date-level bar.
+  expect(await page.getByTestId("timeline-drag-ghost").count()).toBe(0);
+
+  // …and the drag itself is unchanged: the bar still moves by whole days.
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  const item = await stateItem(page, "日级幽灵");
+  expect(item?.plainDate).toBe(week[1]);
+  expect(item?.startsAt).toBeUndefined();
+  expect(item?.endsAt).toBeUndefined();
+});
+
+test("011.3 timeline: a multi-day timed span's ghost shows the landing day while its label keeps the span's own time range", async ({
+  page,
+}) => {
+  // 011.3 acceptance 5, second half: a multi-day timed span shifts as a
+  // WHOLE — its time of day and its length in days are preserved — so its
+  // ghost shows the landing DAY while the label keeps the span's OWN time
+  // range. The ghost must never imply that a span's time of day moves.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const week = weekDates();
+  await apiCreateNode(page, {
+    title: "跨度幽灵",
+    kind: "task",
+    plainDate: week[2]!,
+    endsDate: week[4]!,
+    startsAt: "12:00",
+    endsAt: "18:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await useOverviewTier(page);
+  await scrollTimelineDayIntoView(page, week[2]!);
+
+  const barBox = (await bar(page, "跨度幽灵").boundingBox())!;
+  // The drop target: 06:00 on Thursday — a time the span does NOT carry, so
+  // a ghost that followed the pointer would show it.
+  const dropX = await minuteX(page, "跨度幽灵", week[3]!, 6 * 60);
+
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+
+  const ghost = page.getByTestId("timeline-drag-ghost");
+  await expect(ghost).toHaveCount(1);
+  // The label keeps the SPAN'S OWN time range — the span's time of day does
+  // not move.
+  await expect(ghost.locator(".timeline-drag-ghost-label")).toHaveText("12:00–18:00");
+  // …while the ghost itself sits on the LANDING DAY, at the span's own start
+  // time.
+  const ghostBox = (await ghost.boundingBox())!;
+  const landingX = await minuteX(page, "跨度幽灵", week[3]!, 12 * 60);
+  expect(Math.abs(ghostBox.x - landingX)).toBeLessThanOrEqual(2);
+
+  // The drop agrees: the whole span shifted by one day, its times intact.
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  const item = await stateItem(page, "跨度幽灵");
+  expect(item?.plainDate).toBe(week[3]);
+  expect(item?.endsDate).toBe(week[5]);
+  expect(item?.startsAt).toBe("12:00");
+  expect(item?.endsAt).toBe("18:00");
+});
+
+test("011.3 timeline: the landing ghost writes nothing while the pointer moves", async ({ page }) => {
+  // 011.3 acceptance 4: while the pointer moves, NO request is sent and the
+  // workspace's items are unchanged — the only write happens at the drop.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "幽灵不写",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  // The finest tier — the same grid 011.3's first pin snaps against, so the
+  // committed times below are the 15-minute tier's own.
+  await useFineTier(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  // A mutating-request log armed BEFORE the interaction — the only signal
+  // that catches a REFUSED write, which would leave no state trace at all.
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      writes.push(`${request.method()} ${request.url()}`);
+    }
+  });
+
+  const barBox = (await bar(page, "幽灵不写").boundingBox())!;
+  const dropX = await minuteX(page, "幽灵不写", today, 13 * 60 + 20);
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+
+  // The ghost is on the axis…
+  await expect(page.getByTestId("timeline-drag-ghost")).toHaveCount(1);
+  // …and NOTHING was written: no request left the page, and the item on disk
+  // still carries its own times.
+  expect(writes).toEqual([]);
+  const during = await stateItem(page, "幽灵不写");
+  expect(during?.plainDate).toBe(today);
+  expect(during?.startsAt).toBe("09:00");
+  expect(during?.endsAt).toBe("11:00");
+
+  // The drop is the one and only write.
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+  expect(writes.length).toBe(1);
+  const after = await stateItem(page, "幽灵不写");
+  expect(after?.startsAt).toBe("13:15");
+  expect(after?.endsAt).toBe("15:15");
+});
+
+test("011.3 timeline: the landing ghost's label is not covered by the dragged bar", async ({
+  page,
+}) => {
+  // 011.3's repair round, F-1: the ghost's label must be READABLE while the
+  // drag is in flight. dnd-kit's DragOverlay renders the dragged chip as a
+  // DIRECT CHILD of `<body>` with `position: fixed; z-index: 999`, and the
+  // label used to lose BOTH halves of "covered": the chip painted over it
+  // (z-index 5 < 999), and the label inherited the ghost's
+  // `pointer-events: none`, so it was not hit-testable at all. This pin
+  // MEASURES both halves instead of assuming them: `document.elementFromPoint`
+  // at the label's own centre must return the label, and a 105-point grid
+  // over the label's own rect must hit the label at every point.
+  //
+  // The 15-minute tier is what makes the criterion DISCRIMINATING: with the
+  // same title and the same drop point the overlay chip measured 64px wide on
+  // the 15-minute grid and 32px on the default 30-minute one (measured
+  // 2026-11-16) — the chip's width follows the TIER, not the title, so only
+  // the wider chip reaches the label's CENTRE, which is where this pin looks.
+  // The title is long so the chip carries real text, not so that it widens.
+  //
+  // 011.3's repair round 2, F-3: the hit test alone cannot see an occluder
+  // that paints over the label but is `pointer-events:none` — such an element
+  // is skipped by `elementFromPoint`, so the label could stay covered while
+  // these assertions kept passing. Section 3 below pins the OCCLUDER itself
+  // (it overlaps the label AND it is hit-testable), which is what makes the
+  // hit test above imply PAINT order instead of merely hit order.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "落点幽灵——一个刻意很长的标题，用来让拖拽块带上真实文字",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await useFineTier(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const barBox = (await bar(page, "落点幽灵——").boundingBox())!;
+  const dropX = await minuteX(page, "落点幽灵——", today, 13 * 60 + 20);
+  await dragAndHold(
+    page,
+    { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+    { x: dropX, y: barBox.y + barBox.height / 2 },
+  );
+  await settle(page);
+
+  // The drag is in flight: the overlay chip IS on screen. Without this the
+  // pin could pass for the wrong reason — because nothing was there to cover
+  // the label.
+  expect(await page.locator(".node-dragging").count()).toBeGreaterThan(0);
+  const label = page.locator(".timeline-drag-ghost-label");
+  await expect(label).toBeVisible();
+
+  // 0. The label is ANCHORED at the ghost — it overlaps the landing
+  //    position. Without this, the two assertions below could pass for the
+  //    wrong reason: a label that is on top but parked nowhere near the
+  //    landing says nothing about the landing minute.
+  const ghost = page.getByTestId("timeline-drag-ghost");
+  await expect(ghost).toHaveCount(1);
+  const anchored = await page.evaluate(() => {
+    const el = document.querySelector(".timeline-drag-ghost-label");
+    const host = document.querySelector('[data-testid="timeline-drag-ghost"]');
+    if (!el || !host) return null;
+    const a = el.getBoundingClientRect();
+    const b = host.getBoundingClientRect();
+    return {
+      intersects: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+    };
+  });
+  expect(anchored?.intersects).toBe(true);
+
+  // 1. The label is the TOPMOST element at its own centre.
+  const centre = await page.evaluate(() => {
+    const el = document.querySelector(".timeline-drag-ghost-label");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { isLabel: hit === el, hit: hit ? `${hit.tagName}.${hit.className}` : null };
+  });
+  expect(centre?.isLabel).toBe(true);
+
+  // 2. …and at EVERY point of a 105-point grid over its own rect (inset past
+  //    the label's rounded corners, so a transparent corner cannot pass for
+  //    a covered pixel).
+  const grid = await page.evaluate(() => {
+    const el = document.querySelector(".timeline-drag-ghost-label");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const inset = 3;
+    let inside = 0;
+    let total = 0;
+    const misses: string[] = [];
+    for (let i = 0; i <= 14; i++) {
+      for (let j = 0; j <= 6; j++) {
+        const x = r.left + inset + ((r.width - 2 * inset) * i) / 14;
+        const y = r.top + inset + ((r.height - 2 * inset) * j) / 6;
+        const hit = document.elementFromPoint(x, y);
+        total++;
+        if (hit === el || (hit && el.contains(hit))) inside++;
+        else if (misses.length < 3) misses.push(hit ? `${hit.tagName}.${hit.className}` : "null");
+      }
+    }
+    return { inside, total, misses };
+  });
+  expect(grid?.total).toBe(105);
+  expect(grid?.inside).toBe(grid?.total);
+
+  // 3. The OCCLUDER is pinned as well — this is what lets the hit test above
+  //    speak about PAINT order. `elementFromPoint` SKIPS `pointer-events:none`
+  //    elements, so an occluder that covers the label but is transparent to
+  //    the hit test would be invisible to assertions 1 and 2: they would keep
+  //    passing while the label was covered. The inference "the label is the
+  //    topmost hit-testable element over its own rect ⇒ the chip is not
+  //    painted above the label" rests on TWO premises, and both are asserted
+  //    here instead of being left to chance:
+  //      (a) the dragged chip's rect really does overlap the label's rect —
+  //          it IS an occluder of the label's area;
+  //      (b) the chip is HIT-TESTABLE — a point inside the chip but outside
+  //          the label hits the chip. If the chip were transparent to the hit
+  //          test, "the label is topmost hit-testable" would say nothing about
+  //          which of the two is painted on top, and this pin would have to be
+  //          re-thought rather than silently keep passing.
+  const occluder = await page.evaluate(() => {
+    const el = document.querySelector(".timeline-drag-ghost-label");
+    const chip = document.querySelector(".node-dragging");
+    if (!el || !chip) return null;
+    const r = el.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    const inChip = (x: number, y: number) =>
+      x >= c.left && x <= c.right && y >= c.top && y <= c.bottom;
+    const outsideLabel = (x: number, y: number) =>
+      !(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+    // A point inside the chip but OUTSIDE the label: there the hit test can
+    // only reach the chip, so it answers "is the chip hit-testable at all?".
+    const candidates = [
+      { x: c.left + 2, y: c.top + c.height / 2 },
+      { x: c.right - 2, y: c.top + c.height / 2 },
+      { x: c.left + c.width / 2, y: c.top + 2 },
+      { x: c.left + c.width / 2, y: c.bottom - 2 },
+    ];
+    const point = candidates.find((p) => inChip(p.x, p.y) && outsideLabel(p.x, p.y)) ?? null;
+    const hit = point ? document.elementFromPoint(point.x, point.y) : null;
+    return {
+      overlaps: r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top,
+      point,
+      hitIsChip: Boolean(hit && (hit === chip || chip.contains(hit))),
+      hit: hit ? `${hit.tagName}.${hit.className?.toString().slice(0, 48)}` : null,
+    };
+  });
+  // (a) the chip really covers the label's area…
+  expect(occluder?.overlaps).toBe(true);
+  // …and (b) it is hit-testable, so assertions 1 and 2 are not blind to it.
+  expect(occluder?.hitIsChip).toBe(true);
+});
+
+test("011.3 timeline: the landing ghost's label clears the 4.5:1 text-contrast bar in both themes", async ({
+  page,
+}) => {
+  // 011.3's repair round 3 (Reviewer F-1): the label is the contract's ONLY
+  // place the exact landing minute can be read — that is acceptance item 1's
+  // own reason for the label — so its TEXT has to be readable in every theme
+  // the app offers. The dark theme is opt-in but reachable, and the old
+  // colours (`background: var(--accent)` + `color: var(--text)`) measured
+  // 6.98:1 in the light theme but only 2.21:1 in the dark one, where `--text`
+  // is near-white and `--accent` does not change: the minute was PRESENT but
+  // not readable for a dark-theme user — the very defect this unit exists to
+  // remove, re-introduced for one presentation.
+  //
+  // The bar is the repo's own: 4.5:1 for body text (the token comment in
+  // `web/app/globals.css` says so). The ratio is COMPUTED here from the
+  // label's OWN computed colours with the WCAG relative-luminance formula, so
+  // the pin measures the product instead of a number written down in this
+  // file — a theme whose colours changed moves the READING, not the bar.
+  //
+  // The dark theme is switched with the APP'S OWN toggle (the house's e2e
+  // pattern) and the pin asserts the two readings DIFFER: equal readings
+  // would mean the switch had not taken effect, and the light theme's number
+  // would be standing in for the dark theme's.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "对比度幽灵",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "11:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const readContrast = async () => {
+    const barBox = (await bar(page, "对比度幽灵").boundingBox())!;
+    const dropX = await minuteX(page, "对比度幽灵", today, 13 * 60 + 20);
+    await dragAndHold(
+      page,
+      { x: barBox.x + 16, y: barBox.y + barBox.height / 2 },
+      { x: dropX, y: barBox.y + barBox.height / 2 },
+    );
+    const reading = await page.evaluate(() => {
+      const el = document.querySelector(".timeline-drag-ghost-label");
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const parse = (value: string) => {
+        const m = value.match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        const parts = m[1]!.split(",").map((v) => Number(v.trim()));
+        return { r: parts[0]!, g: parts[1]!, b: parts[2]!, a: parts[3] ?? 1 };
+      };
+      const channel = (c: number) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      const luminance = (c: { r: number; g: number; b: number }) =>
+        0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+      const fg = parse(cs.color);
+      const bg = parse(cs.backgroundColor);
+      if (!fg || !bg) return null;
+      const lf = luminance(fg);
+      const lb = luminance(bg);
+      const hi = Math.max(lf, lb);
+      const lo = Math.min(lf, lb);
+      return {
+        fg: cs.color,
+        bg: cs.backgroundColor,
+        bgAlpha: bg.a,
+        ratio: (hi + 0.05) / (lo + 0.05),
+        theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+      };
+    });
+    // Cancel the gesture, so the pin writes nothing and the bar stays put.
+    await page.keyboard.press("Escape");
+    await settle(page);
+    await page.mouse.up();
+    return reading;
+  };
+
+  const light = await readContrast();
+  expect(light?.theme).toBe("light");
+  // The fill must be OPAQUE: a translucent fill cannot be compared against
+  // its own background colour — it would have to be composited with whatever
+  // lies underneath, and the ratio below would then be a fiction.
+  expect(light?.bgAlpha, "the label's fill must be opaque").toBe(1);
+  expect(light?.ratio, "light theme label contrast").toBeGreaterThanOrEqual(4.5);
+
+  // The app's own toggle — the house's e2e pattern.
+  await page.getByRole("button", { name: "切换主题" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  const dark = await readContrast();
+  expect(dark?.theme).toBe("dark");
+  expect(dark?.bgAlpha, "the label's fill must be opaque").toBe(1);
+  expect(dark?.ratio, "dark theme label contrast").toBeGreaterThanOrEqual(4.5);
+
+  // The two readings must DIFFER: identical readings would mean the theme did
+  // not actually switch and the light theme's ratio stood in for the dark
+  // theme's.
+  expect(dark?.ratio).not.toBe(light?.ratio);
+});

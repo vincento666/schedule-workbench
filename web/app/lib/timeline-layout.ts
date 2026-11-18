@@ -379,6 +379,62 @@ export function timelineDragResult(
 }
 
 /**
+ * 011.3: the LANDING — where a whole-bar drag would drop the item if the
+ * pointer were released now. ONE resolution for the ghost and the commit: a
+ * same-day timed item's start follows the pointer on the wall clock, snapped
+ * to the tier (`timelineDragResult` — the drop's own function), and a
+ * multi-day timed span shifts as a WHOLE, so only its DAY moves while its own
+ * time of day and its length in days stay. A DATE-LEVEL item has NO landing:
+ * it moves by whole days and gains no time of day, so it gets no timed
+ * landing ghost.
+ */
+export interface TimelineLanding {
+  /** The landing day. */
+  readonly date: string;
+  /** The landing span end — a span shifts as a whole (007.2). */
+  readonly endsDate?: string | undefined;
+  /** The landing start time — the span's OWN for a multi-day span. */
+  readonly startsAt: string;
+  /** The landing end time — the span's OWN for a multi-day span. */
+  readonly endsAt: string;
+}
+
+/**
+ * 011.3: the landing of a whole-bar drag. The ghost's placement comes from
+ * here, and the drop's placement comes from the SAME two functions
+ * (`timelineDragResult` for a same-day timed item, `shiftedSpanEnd` for a
+ * span) — so the preview and the commit cannot drift.
+ */
+export function timelineLanding(
+  node: FixtureNode,
+  instant: TimelineInstant,
+  tier: TimelineTier,
+): TimelineLanding | null {
+  if (!node.date || !isTimedItem(node)) return null;
+  // A same-day timed item: the wall-clock result the drop commits (011.2).
+  const placement = timelineDragResult(node, instant, tier);
+  if (placement?.startsAt && placement.endsAt) {
+    return {
+      date: placement.date,
+      startsAt: placement.startsAt,
+      endsAt: placement.endsAt,
+    };
+  }
+  // A multi-day timed span shifts as a WHOLE (007.2): the landing DAY moves,
+  // the span keeps its own time of day and its length in days — so its ghost
+  // must never imply that its time of day moves.
+  if (node.endsDate) {
+    return {
+      date: instant.date,
+      endsDate: shiftedSpanEnd(node, instant.date),
+      startsAt: node.startsAt!,
+      endsAt: node.endsAt!,
+    };
+  }
+  return null;
+}
+
+/**
  * 011.2: the resize — ONE result for the preview and the drop ("the preview
  * is the commit"). A timed item's edge moves along the wall clock, snapped to
  * the tier; a date-level item keeps the day-granularity resize (007.2).

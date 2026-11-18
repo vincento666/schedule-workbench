@@ -17,6 +17,7 @@ import {
   TIMELINE_DEFAULT_TIER,
   TIMELINE_TIERS,
   type AxisBar as AxisBarGeometry,
+  type TimelineAxis,
   type TimelineTier,
 } from "../lib/timeline-layout";
 import { weekDates, type WeekStart } from "../lib/week-start";
@@ -35,6 +36,69 @@ export interface TimelineResizePreview {
   /** 011.2: a timed item's preview carries its time range too. */
   startsAt?: string | undefined;
   endsAt?: string | undefined;
+}
+
+/**
+ * 011.3: the landing ghost — where a TIMED bar would land if the pointer were
+ * released now. It is NOT a bar: it carries its own `data-testid` and is
+ * hidden from the accessibility tree, so the rendered bar count (011's
+ * acceptance item 13) does not change. The placement is the DROP's own
+ * resolution (`timelineLanding`), never dnd-kit's one-render-stale `over`.
+ */
+export interface TimelineDragPreview {
+  /** The dragged item's id — the ghost belongs to its row. */
+  nodeId: string;
+  /** The landing day. */
+  date: string;
+  /** The landing span end — a span shifts as a whole. */
+  endsDate?: string | undefined;
+  /** The landing start time — the span's OWN for a multi-day span. */
+  startsAt: string;
+  /** The landing end time — the span's OWN for a multi-day span. */
+  endsAt: string;
+}
+
+/**
+ * 011.3: the ghost's geometry comes from the SAME axis function the bars use
+ * (`axisBar`), applied to the landing placement — so the ghost IS the bar the
+ * drop would produce. Its label is the item's own two times in the app's
+ * existing `HH:mm–HH:mm` form (`barTimeRange`): the axis draws no tick marks
+ * and no tick labels (011.1), so this label is the only place the exact
+ * landing minute can be read, and it introduces no new copy.
+ */
+function TimelineDragGhost({
+  node,
+  preview,
+  axis,
+}: {
+  node: FixtureNode;
+  preview: TimelineDragPreview;
+  axis: TimelineAxis;
+}) {
+  const landing: FixtureNode = {
+    ...node,
+    date: preview.date,
+    endsDate: preview.endsDate,
+    startsAt: preview.startsAt,
+    endsAt: preview.endsAt,
+  };
+  const geometry = axisBar(landing, axis);
+  if (!geometry) return null;
+  return (
+    <div
+      data-testid="timeline-drag-ghost"
+      aria-hidden="true"
+      className="timeline-drag-ghost"
+      style={{
+        // The same placement rule as a bar: against the AXIS, never against a
+        // day cell, and clamped so it cannot overflow the track's right edge.
+        left: `min(${geometry.leftPx}px, calc(100% - var(--timeline-bar-min)))`,
+        width: `${geometry.widthPx}px`,
+      }}
+    >
+      <span className="timeline-drag-ghost-label">{barTimeRange(landing)}</span>
+    </div>
+  );
 }
 
 function TimelineResizeHandle({ nodeId, side }: { nodeId: string; side: "left" | "right" }) {
@@ -220,6 +284,7 @@ export function TimelineView({
   weekStart,
   selectedNodeId,
   resizePreview,
+  dragPreview,
   onSelectNode,
 }: {
   nodes: FixtureNode[];
@@ -230,6 +295,9 @@ export function TimelineView({
   weekStart: WeekStart;
   selectedNodeId: string | null;
   resizePreview?: TimelineResizePreview | null;
+  /** 011.3: the landing ghost — where the dragged timed bar would land if the
+   *  pointer were released now. */
+  dragPreview?: TimelineDragPreview | null;
   onSelectNode: (nodeId: string) => void;
 }) {
   const [anchor, setAnchor] = useState(() => localISODate(new Date()));
@@ -460,6 +528,13 @@ export function TimelineView({
                       ) : null}
                     </TimelineDayCell>
                   ))}
+                  {/* 011.3: the landing ghost — the dragged timed bar's own
+                      row, at the place the drop would put it. It is NOT a bar
+                      (its own testid, `aria-hidden`), so the bar count does
+                      not change. */}
+                  {dragPreview && dragPreview.nodeId === node.id ? (
+                    <TimelineDragGhost node={node} preview={dragPreview} axis={axis} />
+                  ) : null}
                 </div>
               </div>
             );

@@ -1754,6 +1754,97 @@ button.month-day-number.month-day-over-capacity {
   outline-offset: -2px;
 }
 
+/* 011.3: the landing ghost — where a TIMED bar would land if the pointer were
+   released now. Same visual language as the week grid's drop preview, but on
+   the timeline's axis. It is NOT a bar: it carries its own testid and is
+   hidden from the accessibility tree. The axis draws no ticks (011.1), so the
+   ghost's own LABEL is the only place the exact landing minute can be read —
+   it rides above the dragged chip (z-index) so it stays readable. */
+.timeline-drag-ghost {
+  /* The bar's own 16px floor (011.1): the ghost previews the bar the drop
+     would produce, so it carries the same floor — and the same clamp. (The
+     variable is declared on `.timeline-bar` too; a custom property is not
+     inherited from a SIBLING, so the ghost declares its own.) */
+  --timeline-bar-min: 16px;
+  min-width: var(--timeline-bar-min);
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border: 2px dashed var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+}
+
+.timeline-drag-ghost-label {
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  /* 011.3's repair round (F-1): the label has to WIN against the dragged chip
+     in BOTH halves of "covered" — the paint order AND the hit test. Both were
+     measured on 2026-11-16, in the browser, on the real drag.
+
+     1. PAINT ORDER. dnd-kit's DragOverlay renders the dragged chip as a
+        DIRECT CHILD of <body> with `position: fixed; z-index: 999`. This
+        label has NO stacking context of its own and none of its ancestors
+        creates one (measured: no transform / filter / contain / will-change
+        anywhere up the chain, and `main.prototype` declares NO `position` at
+        all — it is `static`, and a static element creates no stacking context
+        either, exactly like `relative` with `z-index: auto`), so the two
+        compete at the ROOT stacking context —
+        and `z-index: 5` LOST to 999: the chip painted over the landing
+        minute, the one thing the axis cannot show. `z-index: 1000` wins it.
+
+     2. HIT TEST. The ghost sets `pointer-events: none` so it never eats the
+        drag, and the label INHERITED that: `pointer-events` is inherited, so
+        the label was not hit-testable AT ALL — `document.elementFromPoint`
+        could never return it, however correct the paint order was, and any
+        pointer hit test (the one the new pin measures, and the one a
+        pointing device or a touch screen makes) found nothing where the
+        minute should be. `pointer-events: auto` on this one element
+        re-enables hit-testing for the label alone; the ghost itself stays
+        transparent to the pointer, so the drag is untouched. Measured with
+        it: elementFromPoint returns the label at its own centre and at
+        105/105 points of a grid over its own rect.
+
+     The numbers are not the guarantee — the PIN is: "011.3 timeline: the
+     landing ghost's label is not covered by the dragged bar" measures the
+     paint order and the hit test together, so a change in dnd-kit's overlay
+     layer turns that pin red instead of silently hiding the label again. */
+  z-index: 1000;
+  pointer-events: auto;
+  /* The label is a drag-time decoration, not text to select. */
+  user-select: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  /* 011.3's repair round 3 (Reviewer F-1): the label's colours must clear the
+     4.5:1 body-text bar in BOTH themes. The old pair — `background:
+     var(--accent)` with `color: var(--text)` — measured 6.98:1 in the light
+     theme but only 2.21:1 in the dark one (near-white `--text` #f5f5f7 on the
+     accent #6ea8ff, which the dark theme does NOT change): the landing minute
+     was PRESENT but NOT readable for a dark-theme user — the very defect this
+     unit exists to remove, re-introduced for one presentation.
+     The house's own answer to this class of problem is the full `--text` on a
+     light surface (see `.week-block-live`): the accent is too light for body
+     text, so the TEXT carries the readability and the accent stays a ring.
+     Hence an OPAQUE `--surface` fill — it flips with the theme, so `--text` on
+     it is the app's own body-text pair in both themes — plus a 1px accent ring
+     to keep the badge's identity.
+     Measured 2026-11-18 with the WCAG relative-luminance formula on the label's
+     OWN computed colours: light `--surface` #ffffff / `--text` #1d1d1f =
+     16.83:1; dark `--surface` #1c1c1e / `--text` #f5f5f7 = 15.63:1 — both
+     clear 4.5:1, and the two DIFFER, so a pin can also prove the theme really
+     switched. The PIN is the guarantee, not the number: "011.3 timeline: the
+     landing ghost's label clears the 4.5:1 text-contrast bar in both themes"
+     reads the computed styles and computes the ratio itself. */
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .timeline-empty {
   /* 011.1: the body keeps its rows at their content width, so the empty
      state asks for the full width itself. */

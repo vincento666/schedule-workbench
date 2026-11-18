@@ -295,6 +295,14 @@ and masked only on the first day of the week — with the proof run on a day who
 pin's title is unchanged so 011.1's closed ledger rows that cite it by
 title keep resolving.
 
+**011.3 is CLOSED (contracted 2026-10-26; built, checked and reviewed on 2026-11-18).** Its eight pins live in
+`web/e2e/timeline-view.spec.ts`, so the focused timeline spec row above is its gate and the FULL browser E2E row is the
+decisive one. Two operational notes carry over to every later gate: the contrast pin switches the theme through the APP's
+own control and reads the label's own computed styles, so it must run against the real app and not a stubbed theme; and
+the e2e gates must run **serially** in this worktree — two concurrent e2e runs share the `.next-e2e` distDir and the fixed
+e2e port, so one run's rebuild replaces the chunks the other is serving and the victim fails in bulk with
+`ECONNREFUSED ::1:3211`, which reads like a mass product defect.
+
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
 server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST use
 `.next-gate` whenever that dev server may be live. The screenshot capture stays **out** of the
