@@ -41,6 +41,7 @@ export async function PUT(
     endsAt?: unknown;
     estimatedMinutes?: unknown;
     endsDate?: unknown;
+    timelineRank?: unknown;
   } | null;
 
   // Move (projectId/plainDate), title edit, and stage assignment share this
@@ -141,6 +142,20 @@ export async function PUT(
     }
   }
 
+  // 011.4: the timeline's row rank — a string sets it, an explicit null
+  // clears it (the undo restore path), absent keeps the existing value. The
+  // shape is the core schema's business.
+  let timelineRank = existing.timelineRank;
+  if (body?.timelineRank !== undefined) {
+    if (body.timelineRank === null) {
+      timelineRank = undefined;
+    } else if (typeof body.timelineRank === "string" && body.timelineRank.length > 0) {
+      timelineRank = body.timelineRank;
+    } else {
+      return NextResponse.json({ error: "invalid timelineRank" }, { status: 400 });
+    }
+  }
+
   const projectId =
     typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
   // plainDate: string sets, explicit null clears (unschedule to inbox),
@@ -178,6 +193,9 @@ export async function PUT(
         : {}),
       ...(estimatedMinutes !== undefined ? { estimatedMinutes } : {}),
       ...(endsDate ? { endsDate } : {}),
+      // 011.4: the rank rides along with every other write — a move, a
+      // resize or an inspector edit must never strip it.
+      ...(timelineRank ? { timelineRank } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).

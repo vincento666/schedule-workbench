@@ -12,6 +12,10 @@
       "types": "./dist/wall-clock.d.ts",
       "default": "./dist/wall-clock.js"
     },
+    "./timeline-rank": {
+      "types": "./dist/timeline-rank.d.ts",
+      "default": "./dist/timeline-rank.js"
+    },
     "./stage": {
       "types": "./dist/domain/stage.d.ts",
       "default": "./dist/domain/stage.js"

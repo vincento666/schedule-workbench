@@ -21,6 +21,11 @@ export interface FixtureNode {
   actualMinutes?: string | number; // whole minutes credited by focus sessions (005.2; UI wires in 005.3+)
   estimatedMinutes?: number; // human-set estimate (006.3)
   endsDate?: string; // optional span end YYYY-MM-DD (007.1; task/milestone only)
+  // 011.4: the timeline's user-controlled ROW RANK — the visible week's first
+  // day and the row's position inside it ("2026-11-16#3"). Absent on an item
+  // that was never ranked in its week: such an item joins its week by the
+  // derived order.
+  timelineRank?: string;
 }
 
 export const fixtureProjects: FixtureProject[] = [

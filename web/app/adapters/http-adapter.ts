@@ -30,6 +30,32 @@ async function readError(res: Response, fallback: string): Promise<string> {
   return body?.error ?? fallback;
 }
 
+/**
+ * 011.4: ONE item's writes are serialized.
+ *
+ * The item route is a read-modify-write: it reads the record, edits the
+ * fields the patch names and writes the WHOLE record back. Two overlapping
+ * writes for the SAME item can therefore lose a field — the timeline's row
+ * reorder writes the rank, and a gesture that starts right afterwards would
+ * read the record before that write landed and write the rank away. The
+ * client chains the writes of one item, so the second read always sees the
+ * first write. (Writes for DIFFERENT items stay parallel.)
+ */
+const itemWriteQueues = new Map<string, Promise<unknown>>();
+
+function enqueueItemWrite<T>(itemId: string, task: () => Promise<T>): Promise<T> {
+  const previous = itemWriteQueues.get(itemId) ?? Promise.resolve();
+  const next = previous.then(task, task);
+  itemWriteQueues.set(
+    itemId,
+    next.then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
+  return next;
+}
+
 export function createHttpScheduleAdapter(): ScheduleAdapter {
   return {
     async loadState(): Promise<WorkspaceState> {
@@ -61,24 +87,28 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
     },
 
     async moveItem(input: MoveItemInput): Promise<MoveItemResult> {
-      const res = await fetch(`/api/items/${input.itemId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: input.targetProjectId,
-          plainDate: input.targetDate,
-          // 007.2: 跨天条整体拖拽时随 date 一并平移 endsDate。
-          ...(input.targetEndsDate !== undefined
-            ? { endsDate: input.targetEndsDate }
-            : {}),
-        }),
+      return enqueueItemWrite(input.itemId, async () => {
+        const res = await fetch(`/api/items/${input.itemId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            projectId: input.targetProjectId,
+            plainDate: input.targetDate,
+            // 007.2: 跨天条整体拖拽时随 date 一并平移 endsDate。
+            ...(input.targetEndsDate !== undefined
+              ? { endsDate: input.targetEndsDate }
+              : {}),
+          }),
+        });
+        return res.ok ? { ok: true } : { ok: false, reason: "not_found" };
       });
-      return res.ok ? { ok: true } : { ok: false, reason: "not_found" };
     },
 
     async deleteNode(itemId: string): Promise<boolean> {
-      const res = await fetch(`/api/items/${itemId}`, { method: "DELETE" });
-      return res.ok;
+      return enqueueItemWrite(itemId, async () => {
+        const res = await fetch(`/api/items/${itemId}`, { method: "DELETE" });
+        return res.ok;
+      });
     },
 
     async updateNode(
@@ -94,14 +124,18 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
         startsAt?: string | null;
         endsAt?: string | null;
         estimatedMinutes?: number | null;
+        // 011.4: the timeline's row rank — a string sets it, null clears it.
+        timelineRank?: string | null;
       },
     ): Promise<boolean> {
-      const res = await fetch(`/api/items/${itemId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
+      return enqueueItemWrite(itemId, async () => {
+        const res = await fetch(`/api/items/${itemId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        return res.ok;
       });
-      return res.ok;
     },
 
     async createStage(input: CreateStageInput): Promise<CreateStageResult> {

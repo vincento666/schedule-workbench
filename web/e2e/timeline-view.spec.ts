@@ -48,13 +48,15 @@ async function apiCreateNode(
     endsAt?: string;
     endsDate?: string;
   },
-): Promise<void> {
+): Promise<{ id: string }> {
   const res = await page.request.post("/api/items", {
     data: { projectId: "alpha", ...input },
   });
   if (!res.ok()) {
     throw new Error(`create node failed: ${await res.text()}`);
   }
+  const body = (await res.json()) as { item: { id: string } };
+  return body.item;
 }
 
 async function openTimeline(page: Page) {
@@ -2427,4 +2429,775 @@ test("011.3 timeline: the landing ghost's label clears the 4.5:1 text-contrast b
   // not actually switch and the light theme's ratio stood in for the dark
   // theme's.
   expect(dark?.ratio).not.toBe(light?.ratio);
+});
+
+// ── 011.4 the user-controlled, persisted row order ─────────────────────────
+//
+// The human's 2026-10-24 request: "调整开始时间后,开始时间更前的不应该自动排到
+// 更前面,应该只有人为拖动可以改变活动的前后顺序" — changing a start time must
+// NOT re-sort the rows; only a MANUAL gesture may change their order.
+//
+// The unit's own reading of acceptance item 1, stated here because it decides
+// what the pins below assert: item 1's "an inspector edit, an edge resize or an
+// undo" are the routes by which a START TIME changes. They are asserted in a
+// week the user has already rearranged (the ranks exist) — because item 8(b)
+// says a week nobody rearranged "behaves exactly as an old workspace does",
+// and an old workspace's order IS derived from the time. The undo of a REORDER
+// restores the previous order (the truth layer's "Every timeline change is
+// undoable"), so the undo asserted below is the undo of a TIME change.
+
+/** 011.4: the visible row order — the row labels' text, top to bottom. */
+async function rowOrder(page: Page): Promise<string[]> {
+  return page.getByTestId("timeline-row").evaluateAll((rows) =>
+    rows.map((row) => (row.querySelector(".timeline-row-label")?.textContent ?? "").trim()),
+  );
+}
+
+/** 011.4: the row that renders `title`'s bar. */
+function rowOf(page: Page, title: string) {
+  return page.getByTestId("timeline-row").filter({ hasText: title });
+}
+
+/** 011.4: the row's TITLE — the explicit reorder surface. */
+function rowLabel(page: Page, title: string) {
+  return rowOf(page, title).locator(".timeline-row-label");
+}
+
+/**
+ * 011.4: the explicit reorder gesture — drag a row's TITLE onto another row's
+ * title. Vertical only; the item's time is untouched.
+ */
+async function dragRowTitleOnto(page: Page, title: string, target: string): Promise<void> {
+  const from = (await rowLabel(page, title).boundingBox())!;
+  const to = (await rowLabel(page, target).boundingBox())!;
+  await page.mouse.move(from.x + 8, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 8, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** 011.4: every canonical item record (the whole record, not a field subset). */
+async function canonicalItems(page: Page): Promise<Record<string, unknown>[]> {
+  const state = (await (await page.request.get("/api/state")).json()) as {
+    items: Record<string, unknown>[];
+  };
+  return state.items;
+}
+
+/** 011.4: the canonical record of the item titled `title`. */
+async function canonicalItem(
+  page: Page,
+  title: string,
+): Promise<Record<string, unknown> | undefined> {
+  return (await canonicalItems(page)).find((item) => item.title === title);
+}
+
+/** 011.4: the canonical rank of the item titled `title` (undefined = unranked). */
+async function canonicalRank(page: Page, title: string): Promise<string | undefined> {
+  const item = await canonicalItem(page, title);
+  return typeof item?.timelineRank === "string" ? item.timelineRank : undefined;
+}
+
+/**
+ * 011.4: the item PUTs the client has made, counted from the node side.
+ *
+ * The pins read the CANONICAL record (on disk), so a read that raced a write
+ * would measure the race and not the product. The client keeps no
+ * pending-write counter, so the pin counts the PUT responses itself and waits
+ * until their count STOPS growing — after that every write the gesture
+ * dispatched has landed, and a read cannot miss a late one.
+ */
+function trackItemPuts(page: Page): { count: () => number } {
+  let count = 0;
+  page.on("response", (response) => {
+    if (response.request().method() === "PUT" && /\/api\/items\//.test(response.url())) {
+      count += 1;
+    }
+  });
+  return { count: () => count };
+}
+
+/**
+ * 011.4: wait until the counted item PUTs stop arriving — three consecutive
+ * quiet beats. Bounded, so a write that never lands fails the pin instead of
+ * hanging it.
+ */
+async function waitForItemPuts(page: Page, tracker: { count: () => number }): Promise<void> {
+  let last = tracker.count();
+  let quiet = 0;
+  for (let beat = 0; beat < 40 && quiet < 3; beat += 1) {
+    await page.waitForTimeout(120);
+    const now = tracker.count();
+    quiet = now === last ? quiet + 1 : 0;
+    last = now;
+  }
+  // The gesture really did write: the wait is not a vacuous pass.
+  expect(tracker.count()).toBeGreaterThan(0);
+}
+
+/** 011.4: the visible week's first day — the key of every rank. */
+function visibleWeekKey(): string {
+  return weekDates()[0]!;
+}
+
+test("011.4 timeline: only a manual gesture reorders — a time change, an edge resize and an undo leave the row order byte-identical", async ({
+  page,
+}) => {
+  // 011.4 acceptance 1: ONLY a manual gesture reorders. An inspector edit,
+  // an edge resize and an undo change a START TIME — and none of them may
+  // move a row.
+  //
+  // The week is rearranged FIRST (a manual gesture): after that the order is
+  // the user's, and item 8(b)'s "a week nobody rearranged behaves exactly as
+  // an old workspace does" no longer applies to it.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "行序甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "行序乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, {
+    title: "行序丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  // The derived order to begin with: date → startsAt → id.
+  expect(await rowOrder(page)).toEqual(["行序甲", "行序乙", "行序丙"]);
+
+  // The MANUAL gesture: the row title of 丙 is dragged onto 甲's title.
+  await dragRowTitleOnto(page, "行序丙", "行序甲");
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(["行序丙", "行序甲", "行序乙"]);
+  // The reorder is CANONICAL before the next gesture: the writes of one item
+  // are serialized (the route is a read-modify-write), so the next gesture
+  // reads the rank the reorder wrote.
+  await expect.poll(() => canonicalRank(page, "行序甲")).toBe(`${visibleWeekKey()}#2`);
+
+  // 1a. The INSPECTOR edit: the start time of 甲 — the MIDDLE row — moves
+  // three hours earlier. (Before the ranks existed this is exactly the
+  // "自动排到前面" the human reported: 甲 would have jumped ahead of 丙.)
+  await bar(page, "行序甲").click();
+  const inspector = page.getByRole("complementary", { name: "检查器" });
+  const startSlider = inspector.getByRole("slider", { name: "开始时间" });
+  await expect(startSlider).toBeVisible();
+  await startSlider.focus();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await startSlider.blur();
+  await settle(page);
+  const afterInspector = await rowOrder(page);
+  expect(afterInspector).toEqual(["行序丙", "行序甲", "行序乙"]);
+  // The edit really happened — otherwise the assertion above is vacuous.
+  // (09:00 → 06:00, three hours earlier than 丙's 13:00: under the DERIVED
+  // order 甲 would have jumped to the front.)
+  expect((await canonicalItem(page, "行序甲"))?.startsAt).toBe("06:00");
+
+  // 1b. The EDGE RESIZE: 甲's right edge moves along the wall clock.
+  const handle = rowBar(page, "行序甲").getByTestId("timeline-resize-right");
+  const handleBox = (await handle.boundingBox())!;
+  const resizeX = await minuteX(page, "行序甲", today, 13 * 60);
+  const resized = page.waitForResponse(isMovePut);
+  await dragTo(
+    page,
+    handleBox,
+    { x: resizeX, y: handleBox.y + handleBox.height / 2, width: 0, height: 0 },
+  );
+  await resized;
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(afterInspector);
+  expect((await canonicalItem(page, "行序甲"))?.endsAt).toBe("13:00");
+
+  // 1c. The UNDO of that time change: the row order stays byte-identical.
+  const undone = page.waitForResponse(isMovePut);
+  await page.keyboard.press("Control+z");
+  await undone;
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(afterInspector);
+  expect((await canonicalItem(page, "行序甲"))?.endsAt).toBe("10:00");
+
+  // 1d. …and after a RELOAD the order is still the user's: none of those
+  // writes may strip the rank (a write that does not know about the rank
+  // would silently drop it, and the row would fall back to the derived
+  // order).
+  await page.reload();
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+  expect(await rowOrder(page)).toEqual(afterInspector);
+  expect(await canonicalRank(page, "行序甲")).toBe(`${visibleWeekKey()}#2`);
+});
+
+test("011.4 timeline: a block drag's vertical component moves the row while its horizontal component still moves the time", async ({
+  page,
+}) => {
+  // 011.4 acceptance 2: the drag is TWO-AXIS — the vertical component moves
+  // the block to another ROW (it takes that row's position and the rows
+  // between shift), while the horizontal component still moves the block in
+  // TIME, in the same gesture.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "两轴甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "两轴乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, {
+    title: "两轴丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+  expect(await rowOrder(page)).toEqual(["两轴甲", "两轴乙", "两轴丙"]);
+
+  // One gesture: 丙's bar goes UP to 甲's row (the vertical component) and
+  // RIGHT to 15:20 (the horizontal component).
+  const from = (await rowBar(page, "两轴丙").boundingBox())!;
+  const target = (await rowBar(page, "两轴甲").boundingBox())!;
+  const dropX = await minuteX(page, "两轴丙", today, 15 * 60 + 20);
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.move(from.x + 8, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dropX, target.y + target.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+
+  // The row moved: 丙 took 甲's position, and the rows between shifted.
+  expect(await rowOrder(page)).toEqual(["两轴丙", "两轴甲", "两轴乙"]);
+  // …and the horizontal component moved the TIME in the same gesture (the
+  // 30-minute tier snaps 15:20 to 15:30, and the duration rides along).
+  const item = await canonicalItem(page, "两轴丙");
+  expect(item?.startsAt).toBe("15:30");
+  expect(item?.endsAt).toBe("16:30");
+});
+
+test("011.4 timeline: a vertical displacement of at most 8 CSS pixels changes only the time", async ({
+  page,
+}) => {
+  // 011.4 acceptance 3: JITTER DOES NOT REORDER. 8 px is the Contract Gate's
+  // decision (2026-10-26) and the number dnd-kit already uses to activate a
+  // drag (a movement STRICTLY greater than 8 px). A displacement of exactly
+  // 8 px must NOT change the row — even when the pointer ends up over the
+  // NEXT row.
+  //
+  // The geometry that makes the pin discriminating (the timeline's own CSS):
+  // a row is 30px tall, the rows are 4px apart, and a bar is inset 2px from
+  // the row's top and bottom. So a press 3px above the row's bottom plus an
+  // 8px displacement ends 1px INSIDE the next row — the pointer really is
+  // over the other row, and the row still must not move.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "抖动甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "抖动乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  const jitterThird = await apiCreateNode(page, {
+    title: "抖动丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  // The week's order is USER-CONTROLLED here — the ranks are written through
+  // the API, so this pin measures ONE thing only: the 8 px threshold. (The
+  // gesture that materializes a week's ranks is pinned by the two pins above
+  // and by the persistence pin.)
+  const week = weekDates()[0]!;
+  await page.request.put(`/api/items/${jitterThird.id}`, {
+    data: { timelineRank: `${week}#1` },
+  });
+  await page.reload();
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+  expect(await rowOrder(page)).toEqual(["抖动丙", "抖动甲", "抖动乙"]);
+
+  // The jitter gesture: exactly 8px down, a long way right. It starts on the
+  // FIRST row, so the pointer really can end up over the next one.
+  const rowBox = (await rowOf(page, "抖动丙").boundingBox())!;
+  const pressPoint = await barDragPoint(page, "抖动丙");
+  const pressY = Math.round(rowBox.y + rowBox.height) - 3;
+  const dropX = await minuteX(page, "抖动丙", today, 15 * 60);
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.move(pressPoint.x, pressY);
+  await page.mouse.down();
+  await page.mouse.move(dropX, pressY + 8, { steps: 12 });
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+
+  // The row did NOT move — 8 px is not more than 8 px.
+  expect(await rowOrder(page)).toEqual(["抖动丙", "抖动甲", "抖动乙"]);
+  // The horizontal component did move the time.
+  expect((await canonicalItem(page, "抖动丙"))?.startsAt).toBe("15:00");
+});
+
+test("011.4 timeline: the row-title gesture reorders vertically and leaves the item's time untouched", async ({
+  page,
+}) => {
+  // 011.4 acceptance 4: the explicit reorder gesture — dragging a row's TITLE
+  // vertically reorders the row and leaves `plainDate` / `startsAt` /
+  // `endsAt` unchanged.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "标题甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "标题乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, {
+    title: "标题丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const before = await canonicalItem(page, "标题丙");
+  expect(before?.plainDate).toBe(today);
+  expect(before?.startsAt).toBe("13:00");
+  expect(before?.endsAt).toBe("14:00");
+
+  await dragRowTitleOnto(page, "标题丙", "标题甲");
+  await settle(page);
+
+  // The row moved — to the FIRST position: it took 甲's position and the
+  // rows between shifted.
+  expect(await rowOrder(page)).toEqual(["标题丙", "标题甲", "标题乙"]);
+  // The item's time is untouched.
+  const after = await canonicalItem(page, "标题丙");
+  expect(after?.plainDate).toBe(before?.plainDate);
+  expect(after?.startsAt).toBe(before?.startsAt);
+  expect(after?.endsAt).toBe(before?.endsAt);
+  // …and the order is persisted as the item's rank — the visible week's first
+  // day AND the position.
+  await expect.poll(() => canonicalRank(page, "标题丙")).toBe(`${visibleWeekKey()}#1`);
+});
+
+test("011.4 timeline: the row order persists across a reload", async ({ page }) => {
+  // 011.4 acceptance 5: the order PERSISTS — a RELOAD shows the same rows in
+  // the same order, so the order is written to disk. The reload is in THIS
+  // pin: an in-memory assertion would not prove persistence.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "持久甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "持久乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, {
+    title: "持久丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  await dragRowTitleOnto(page, "持久丙", "持久甲");
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(["持久丙", "持久甲", "持久乙"]);
+
+  // The RELOAD — the order survives it. (The reload comes BEFORE the
+  // canonical read on purpose: the reload is the claim, and the canonical
+  // record is the second, independent signal that the order is on disk.)
+  await page.reload();
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+  expect(await rowOrder(page)).toEqual(["持久丙", "持久甲", "持久乙"]);
+
+  // The order is on DISK: the canonical records carry the rank.
+  await expect.poll(() => canonicalRank(page, "持久丙")).toBe(`${visibleWeekKey()}#1`);
+});
+
+test("011.4 timeline: an old workspace keeps the derived order and writes no rank until the user reorders", async ({
+  page,
+}) => {
+  // 011.4 acceptance 6 and 7: an OLD WORKSPACE behaves exactly as today — with
+  // no order field the rows keep the derived order (`date → startsAt → id`)
+  // and NOTHING is written until the user reorders. The persistence uses ONE
+  // optional field on the item: no `schemaVersion` bump, no migration, and
+  // the field is absent until a reorder happens.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "旧序甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "旧序乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  // The derived order: date → startsAt → id.
+  expect(await rowOrder(page)).toEqual(["旧序甲", "旧序乙"]);
+
+  // No order field, no schema bump, and no migration: EVERY canonical record
+  // is exactly the record the seed wrote.
+  const before = await canonicalItems(page);
+  expect(before.length).toBeGreaterThan(0);
+  for (const item of before) {
+    expect(Object.keys(item)).not.toContain("timelineRank");
+    expect(item.schemaVersion).toBe(1);
+  }
+
+  // A gesture that is NOT a reorder writes no rank: the time moves, the order
+  // does not, and no rank appears.
+  const barBox = (await bar(page, "旧序甲").boundingBox())!;
+  const dropX = await minuteX(page, "旧序甲", today, 15 * 60);
+  const moved = page.waitForResponse(isMovePut);
+  await page.mouse.move(barBox.x + 8, barBox.y + barBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dropX, barBox.y + barBox.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await moved;
+  await settle(page);
+
+  // The time moved…
+  const after = await canonicalItems(page);
+  const dragged = after.find((item) => item.title === "旧序甲");
+  expect(dragged?.startsAt).toBe("15:00");
+  // …no rank was written, and no OTHER record was rewritten — a migration
+  // would have touched them all.
+  expect(Object.keys(dragged ?? {})).not.toContain("timelineRank");
+  for (const item of before) {
+    if (item.title === "旧序甲") continue;
+    expect(after.find((candidate) => candidate.title === item.title)).toEqual(item);
+  }
+});
+
+test("011.4 timeline: the rank is honoured only inside the week it was made in", async ({
+  page,
+}) => {
+  // 011.4 acceptance 8: the rank is scoped to the VISIBLE WEEK.
+  //   (a) the first manual reorder materializes THAT WEEK only — asserted
+  //       below by the item of ANOTHER week, which carries NO rank;
+  //   (b) a rank is honoured only inside the week it was made in — an item
+  //       that changes week by another route is un-ranked in its new week and
+  //       joins it by the derived order among that week's un-ranked items.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  const week = weekDates();
+  const nextMonday = shiftIso(week[0]!, 7);
+  await apiCreateNode(page, {
+    title: "跨周甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "跨周乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "10:00",
+    endsAt: "11:00",
+  });
+  await apiCreateNode(page, {
+    title: "跨周丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  // An item of ANOTHER week — the PREVIOUS one, so the week is derived from
+  // the surface under test and never from a fixed calendar date. It is not a
+  // row of the visible week (a row's span must INTERSECT it), so it changes
+  // no row order; it exists so the reorder's write scope can be measured.
+  await apiCreateNode(page, {
+    title: "上周甲",
+    kind: "time_block",
+    plainDate: shiftIso(week[0]!, -7),
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  // The manual reorder: 丙 takes the first row. The ranks name the visible
+  // WEEK and the position — a composite, not a bare scalar.
+  const itemPuts = trackItemPuts(page);
+  await dragRowTitleOnto(page, "跨周丙", "跨周甲");
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(["跨周丙", "跨周甲", "跨周乙"]);
+  await expect.poll(() => canonicalRank(page, "跨周丙")).toBe(`${week[0]}#1`);
+  await expect.poll(() => canonicalRank(page, "跨周甲")).toBe(`${week[0]}#2`);
+  await expect.poll(() => canonicalRank(page, "跨周乙")).toBe(`${week[0]}#3`);
+
+  // 011.4 item 8(a): the reorder writes the rank of the affected WEEK ONLY.
+  // An item of ANOTHER week therefore carries NO rank at all — the read waits
+  // for the gesture's own writes to land, so it measures the product's write
+  // scope and not a race with a late write.
+  await waitForItemPuts(page, itemPuts);
+  expect(await canonicalRank(page, "上周甲")).toBeUndefined();
+
+  // Two items ARRIVE in the same week later (created after the reorder, so
+  // they carry no rank). They join the week by the derived order among that
+  // week's un-ranked items — 07:00 before 08:00 — and they follow the ranked
+  // rows, whose user order the arrival does not disturb.
+  await apiCreateNode(page, {
+    title: "跨周丁",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "07:00",
+    endsAt: "08:00",
+  });
+  await apiCreateNode(page, {
+    title: "跨周戊",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "08:00",
+    endsAt: "09:00",
+  });
+  await page.reload();
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+  expect(await rowOrder(page)).toEqual(["跨周丙", "跨周甲", "跨周乙", "跨周丁", "跨周戊"]);
+
+  // Now 甲 changes week by ANOTHER route (an inspector-style write of its
+  // date). Its stored rank still names the OLD week — so in the NEW week it
+  // is UN-RANKED, and it joins that week by the derived order among that
+  // week's un-ranked items.
+  await apiCreateNode(page, {
+    title: "下周甲",
+    kind: "time_block",
+    plainDate: nextMonday,
+    startsAt: "08:00",
+    endsAt: "09:00",
+  });
+  await apiCreateNode(page, {
+    title: "下周乙",
+    kind: "time_block",
+    plainDate: nextMonday,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  const movedItem = await canonicalItem(page, "跨周甲");
+  await page.request.put(`/api/items/${String(movedItem?.id)}`, {
+    data: { plainDate: nextMonday, startsAt: "10:00", endsAt: "11:00" },
+  });
+  await page.reload();
+  await openTimeline(page);
+  await page.getByRole("button", { name: "下周" }).click();
+  await settle(page);
+
+  // The new week's rows: 甲 is LAST — its old rank (position 2 of the old
+  // week) was NOT carried into the week it does not describe.
+  expect(await rowOrder(page)).toEqual(["下周甲", "下周乙", "跨周甲"]);
+  // Its stored rank still names the week it was made in.
+  expect(await canonicalRank(page, "跨周甲")).toBe(`${week[0]}#2`);
+});
+
+test("011.4 timeline: the landing ghost shows the landing row and keeps the landing time", async ({
+  page,
+}) => {
+  // 011.4 acceptance 9: the 011.3 ghost shows the landing ROW when the drag's
+  // vertical component is active, and it KEEPS showing the landing time.
+  // 011.3's landing-TIME behavior is untouched: the label is still the drop's
+  // own resolution.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "幽灵甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "幽灵乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const from = (await rowBar(page, "幽灵乙").boundingBox())!;
+  const target = (await rowBar(page, "幽灵甲").boundingBox())!;
+  const dropX = await minuteX(page, "幽灵乙", today, 15 * 60 + 20);
+
+  await dragAndHold(
+    page,
+    { x: from.x + 8, y: from.y + from.height / 2 },
+    { x: dropX, y: target.y + target.height / 2 },
+  );
+  await settle(page);
+
+  const ghost = page.getByTestId("timeline-drag-ghost");
+  await expect(ghost).toHaveCount(1);
+  // The ghost sits in the LANDING ROW (甲's), not in the dragged row (乙's).
+  await expect(rowOf(page, "幽灵甲").getByTestId("timeline-drag-ghost")).toHaveCount(1);
+  await expect(rowOf(page, "幽灵乙").getByTestId("timeline-drag-ghost")).toHaveCount(0);
+  // …and it keeps showing the landing TIME (the 30-minute tier snaps 15:20 to
+  // 15:30, and the duration rides along).
+  await expect(ghost.locator(".timeline-drag-ghost-label")).toHaveText("15:30–16:30");
+
+  // The gesture is cancelled: the ghost writes nothing.
+  await page.keyboard.press("Escape");
+  await settle(page);
+  await page.mouse.up();
+  expect(await rowOrder(page)).toEqual(["幽灵甲", "幽灵乙"]);
+});
+
+test("011.4 timeline: no other surface's order changes — the table view, the week agenda and the month grid keep their own ordering", async ({
+  page,
+}) => {
+  // 011.4 acceptance 10: the human's request was about the TIMELINE's rows.
+  // The table view, the week agenda and the month grid keep their OWN
+  // ordering — the timeline's rank does not leak into them.
+  skipIfNearLocalMidnight();
+  await seedFixtures(page);
+  const today = todayLocal();
+  await apiCreateNode(page, {
+    title: "他序甲",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "09:00",
+    endsAt: "10:00",
+  });
+  await apiCreateNode(page, {
+    title: "他序乙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "11:00",
+    endsAt: "12:00",
+  });
+  await apiCreateNode(page, {
+    title: "他序丙",
+    kind: "time_block",
+    plainDate: today,
+    startsAt: "13:00",
+    endsAt: "14:00",
+  });
+  await page.goto("/prototype");
+  await openTimeline(page);
+  await scrollTimelineDayIntoView(page, today);
+
+  const tableOrder = async () =>
+    page.getByTestId("table-row").locator(".table-cell-title").allTextContents();
+  const weekBlockOrder = async () => page.getByTestId("week-block").allTextContents();
+  const monthChipOrder = async () => page.getByTestId("schedule-node").allTextContents();
+
+  // The table view's order before the reorder.
+  await page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "表格" }).click();
+  const tableBefore = await tableOrder();
+  expect(tableBefore.length).toBeGreaterThan(0);
+
+  // The week agenda's order before the reorder.
+  await page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "日历" }).click();
+  await page.getByRole("tablist", { name: "日历模式" }).getByRole("tab", { name: "周" }).click();
+  const weekBefore = await weekBlockOrder();
+  expect(weekBefore.length).toBeGreaterThan(0);
+
+  // The month grid's order before the reorder.
+  await page.getByRole("tablist", { name: "日历模式" }).getByRole("tab", { name: "月" }).click();
+  const monthBefore = await monthChipOrder();
+  expect(monthBefore.length).toBeGreaterThan(0);
+
+  // Back to the timeline: the manual reorder.
+  await page.getByRole("tablist", { name: "日历模式" }).getByRole("tab", { name: "时间线" }).click();
+  await scrollTimelineDayIntoView(page, today);
+  await dragRowTitleOnto(page, "他序丙", "他序甲");
+  await settle(page);
+  expect(await rowOrder(page)).toEqual(["他序丙", "他序甲", "他序乙"]);
+
+  // The table view keeps its own order.
+  await page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "表格" }).click();
+  expect(await tableOrder()).toEqual(tableBefore);
+
+  // The week agenda keeps its own order (its blocks are ordered by their
+  // time, not by the timeline's rank).
+  await page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "日历" }).click();
+  await page.getByRole("tablist", { name: "日历模式" }).getByRole("tab", { name: "周" }).click();
+  expect(await weekBlockOrder()).toEqual(weekBefore);
+
+  // The month grid keeps its own order.
+  await page.getByRole("tablist", { name: "日历模式" }).getByRole("tab", { name: "月" }).click();
+  expect(await monthChipOrder()).toEqual(monthBefore);
 });

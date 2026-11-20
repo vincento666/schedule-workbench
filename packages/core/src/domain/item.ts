@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isWallClockEnd, isWallClockStart } from "../wall-clock.js";
+import { isTimelineRank } from "../timeline-rank.js";
 
 const recordIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
 
@@ -120,6 +121,15 @@ const itemBaseSchema = z.object({
   // Optional span end (007.1); task/milestone only. Same optional-field
   // pattern as estimatedMinutes — schemaVersion stays 1.
   endsDate: z.iso.date().optional(),
+  // 011.4: the timeline's user-controlled ROW RANK — the visible week's first
+  // day and the row's position inside it ("2026-11-16#3"). One optional field,
+  // same optional-field pattern as actualMinutes / estimatedMinutes /
+  // endsDate: schemaVersion stays 1, there is no migration, and an old
+  // workspace opens with exactly today's behavior (no field, derived order).
+  // The value is a COMPOSITE — the week AND the position — because the item's
+  // own plainDate does not stand in for the rank's week: an item that changes
+  // week by another route comes back un-ranked in its new week.
+  timelineRank: z.string().refine(isTimelineRank, "must be a timeline rank").optional(),
 });
 
 export const itemInputSchema = itemBaseSchema

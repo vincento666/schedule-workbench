@@ -6,9 +6,10 @@
 - 经验进 `loop/LESSONS.md` 收件箱。代码、bug、重构或架构任务收口时，按 [Loop Compound Gate](loop/README.md) 汇总主/子 Agent 的候选经验；每次合并或测试门禁通过后，把稳定、极短、每项任务需要且无法从代码或文档发现的规则**总结进本文件**，用 `agents-md-slim` skill 压缩本文件，然后**删除已消化条目**，一行指针进 `loop/LESSONS-ARCHIVE.md`（不参与每轮读取）。
 - Use test-first RED → GREEN for behavior changes; a pin's RED must be an assertion failure from a recorded, reverted mutation — a compile error is not evidence.
 - 钉的名言否定源（not from X）必须自证 X 当时为真；别人建议的断言先实测再用——恒假的断言等于没钉。
+- 钉必须能证伪验收子句本身：证明了可观察结果 ≠ 证明了写入范围——「首次重排只写受影响的那一周」这类范围子句，要有一条断言别的周的条目没被写。
 - A pin must survive the calendar moving: derive its dates from the surface under test, or freeze the clock in the test — never from `today + n`. A frozen-clock sweep must pin BOTH the browser clock and the date the test computes its own fixture from, and must cover a short month and a month-end, not only the days it used to fail. A frozen-clock proof also needs the harness's SERVER-side today to agree: an earlier frozen date makes the fixture overdue, and the pin then fails at a locator timeout instead of at an assertion.
 - 记录里的数字是关于它被测量的那棵树的断言：标上那棵树，树动过就复验；引用的命令原样抄，连同 pathspec。
-- 门禁子句不写易失标识符（PID 之类）：写成「服务保持原状 + 实测状态被记录 + 不得启停」，比「PID 相等」更强；改了要 sweep 同一子句在合同、指针、验证文件与台账里的**所有**落点。
+- 门禁子句与记录指针都不写易失标识符（PID 之类）：门禁写成「服务保持原状 + 实测状态被记录 + 不得启停」，比「PID 相等」更强；指针按标题/符号引用，禁止行号——共享钉文件插一条断言就移动其后所有行号；改了要 sweep 同一子句在合同、指针、验证文件与台账里的**所有**落点。
 - 记录不写未确立的因果：写「原因未确立」+ 可测事实。
 - 记录里的假前提改前提、不改结论，并 grep 每一处副本。
 - 记录不把本方的提议写成他人的裁定：人类的背书到手前一律写 PENDING，且与树内其它 pending 声明一致。

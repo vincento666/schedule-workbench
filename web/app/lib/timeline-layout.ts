@@ -1,4 +1,5 @@
 import type { FixtureNode } from "../fixtures.js";
+import { decodeTimelineRank } from "@schedule-workbench/core/timeline-rank";
 
 /**
  * Pure day math and span rules shared by the calendar surfaces: the 006.2
@@ -86,20 +87,71 @@ export function isOverdueBefore(
  * id so the output never depends on input order. Undated (inbox) items are
  * excluded. (007.2: a span starting before Monday still renders its visible
  * portion, so intersection — not containment — decides inclusion.)
+ *
+ * 011.4: the order is USER-CONTROLLED once the user has rearranged the week.
+ * A rank (the item's optional `timelineRank`) orders the rows of the week it
+ * was made in; the items that carry no rank for THIS week keep the derived
+ * order among themselves and follow the ranked ones. A week nobody rearranged
+ * keeps exactly today's behavior — the derived order, byte for byte.
  */
 export function timelineRows(nodes: FixtureNode[], week: string[]): FixtureNode[] {
   const first = week[0]!;
   const last = week[6]!;
   return nodes
     .filter((node) => node.date && node.date <= last && (node.endsDate ?? node.date) >= first)
-    .sort((a, b) => {
-      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-      const aStart = a.startsAt ?? "";
-      const bStart = b.startsAt ?? "";
-      if (aStart !== bStart) return aStart < bStart ? -1 : 1;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    });
+    .sort((a, b) => compareTimelineRows(a, b, first));
 }
+
+/**
+ * 011.4: the derived order — `date → startsAt → id`. It is the order of a
+ * week nobody rearranged, and the order the UN-RANKED items of a rearranged
+ * week keep among themselves.
+ */
+function derivedTimelineOrder(a: FixtureNode, b: FixtureNode): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  const aStart = a.startsAt ?? "";
+  const bStart = b.startsAt ?? "";
+  if (aStart !== bStart) return aStart < bStart ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/**
+ * 011.4: the row's position inside `week`, or null when the item carries no
+ * rank FOR THAT WEEK. A rank names the week it was made in: an item that
+ * changed week by another route keeps its stored rank but is UN-RANKED in its
+ * new week — a rank is never silently carried into a week it does not
+ * describe.
+ */
+export function timelineRankOf(node: FixtureNode, week: string): number | null {
+  const rank = decodeTimelineRank(node.timelineRank);
+  if (!rank || rank.week !== week) return null;
+  return rank.position;
+}
+
+/**
+ * 011.4: the row comparison — the rank first (the ranked rows keep the
+ * user's order), the derived order for everything else.
+ */
+function compareTimelineRows(a: FixtureNode, b: FixtureNode, week: string): number {
+  const aRank = timelineRankOf(a, week);
+  const bRank = timelineRankOf(b, week);
+  if (aRank !== null && bRank !== null) return aRank - bRank;
+  if (aRank !== null) return -1;
+  if (bRank !== null) return 1;
+  return derivedTimelineOrder(a, b);
+}
+
+/**
+ * 011.4: the vertical displacement (CSS pixels) that makes a drag's VERTICAL
+ * component active — the row the block would land in.
+ *
+ * 8 px is the Contract Gate's decision (2026-10-26), and it is the one number
+ * the app already uses: dnd-kit activates a drag only on a movement strictly
+ * greater than 8 px, and the timeline's grid step `TIMELINE_GRID_STEP_PX` is 8
+ * at every tier. A displacement of EXACTLY 8 px therefore does NOT reorder;
+ * more than 8 px does.
+ */
+export const TIMELINE_REORDER_THRESHOLD_PX = 8;
 
 // ── 011.1 the wall-clock axis ─────────────────────────────────────────────
 //

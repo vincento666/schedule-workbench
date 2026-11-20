@@ -108,6 +108,8 @@ export interface ScheduleAdapter {
       endsAt?: string | null;
       /** 006.3: number sets the estimate; explicit null clears it. */
       estimatedMinutes?: number | null;
+      /** 011.4: the timeline's row rank — a string sets it; explicit null clears it. */
+      timelineRank?: string | null;
     },
   ): Promise<boolean>;
   deleteNode(itemId: string): Promise<boolean>;

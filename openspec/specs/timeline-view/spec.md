@@ -33,7 +33,9 @@ starts.
 
 #### Scenario: Row ordering
 - **WHEN** multiple items are dated
-- **THEN** rows are ordered by `plainDate`, then by `startsAt`
+- **THEN** rows are ordered by `plainDate`, then by `startsAt` — unless the user has rearranged the
+  visible week, in which case the rows keep the order the user arranged
+- **AND** a week the user has never rearranged is ordered by `plainDate`, then by `startsAt`
 
 #### Scenario: The seven days are equal, adjacent segments of one axis
 - **WHEN** the timeline renders the visible week
@@ -57,6 +59,43 @@ starts.
   keep their required row → rowgroup → grid ancestry
 - **AND** the empty state is rendered OUTSIDE that rowgroup — a rowgroup holding no rows trips
   `aria-required-children`
+
+#### Scenario: Only a manual gesture reorders the rows
+- **WHEN** an item's start time changes by any route other than a manual reorder gesture — an
+  inspector edit, an edge resize or an undo
+- **THEN** the row order does not change
+
+#### Scenario: A block drag's vertical component moves the row
+- **WHEN** a user drags a block vertically into another row
+- **THEN** the block takes that row's position and the rows between shift to make room
+- **AND** the horizontal component of the same gesture still moves the block in time
+- **AND** a vertical displacement of at most 8 CSS pixels changes the time alone — 8 pixels is the
+  threshold, and a displacement of exactly 8 pixels does not move the row
+
+#### Scenario: The row title reorders without touching the time
+- **WHEN** a user drags a row's title vertically onto another row
+- **THEN** the row is reordered
+- **AND** the item's `plainDate`, `startsAt` and `endsAt` are unchanged
+
+#### Scenario: The row order persists
+- **WHEN** the user has rearranged the rows of a week
+- **THEN** a reload shows the same rows in the same order
+- **AND** the order is persisted in ONE optional field on the item, beside the item's other optional
+  fields — no `schemaVersion` bump and no migration
+- **AND** a workspace whose items carry no such field keeps the derived order and has nothing
+  written until the user rearranges it
+
+#### Scenario: A rank belongs to the week it was made in
+- **WHEN** the user rearranges the rows of a week
+- **THEN** that week's items each carry a rank, and the rank records the week as well as the
+  position
+- **AND** every other week keeps the derived order until it is rearranged in turn
+- **AND** an item that changes week by another route is un-ranked in its new week and joins it by
+  the derived order among that week's un-ranked items
+
+#### Scenario: No other surface's order changes
+- **WHEN** the user rearranges the timeline's rows
+- **THEN** the table view, the week agenda and the month grid keep their own ordering
 
 ### Requirement: Single-day bars
 
@@ -170,6 +209,12 @@ persisted and undoable.
 - **AND WHEN** they drag a multi-day TIMED span as a whole
 - **THEN** the span shifts as a whole, so the ghost shows the landing DAY while its label keeps
   the span's own time range — the ghost never implies that a span's time of day moves
+
+#### Scenario: The landing ghost shows the landing row
+- **WHEN** a user drags a TIMED bar so that the drag's vertical component is active — the pointer
+  is over another row
+- **THEN** the ghost shows that ROW, the row the bar would take
+- **AND** it keeps showing the landing time, exactly as the ghost always does
 
 ### Requirement: Excluded from the timeline
 

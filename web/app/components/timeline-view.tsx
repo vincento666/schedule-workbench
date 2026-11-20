@@ -48,6 +48,14 @@ export interface TimelineResizePreview {
 export interface TimelineDragPreview {
   /** The dragged item's id — the ghost belongs to its row. */
   nodeId: string;
+  /**
+   * 011.4: the ROW the ghost sits in — the row the block would land in when
+   * the drag's VERTICAL component is active. It is the dragged item's own row
+   * while the vertical component is inactive (a horizontal drag, or a vertical
+   * displacement within the threshold), so the ghost's own behavior is
+   * unchanged.
+   */
+  rowId: string;
   /** The landing day. */
   date: string;
   /** The landing span end — a span shifts as a whole. */
@@ -97,6 +105,31 @@ function TimelineDragGhost({
       }}
     >
       <span className="timeline-drag-ghost-label">{barTimeRange(landing)}</span>
+    </div>
+  );
+}
+
+/**
+ * 011.4: the ROW-TITLE reorder gesture — dragging a row's title vertically
+ * reorders that row and leaves the item's time untouched.
+ *
+ * The draggable spreads dnd-kit's `listeners` but NOT its `attributes`: the
+ * attributes carry `role="button"` and a tab stop, and the timeline's rows
+ * live in an ARIA grid whose row children must keep their own roles — the
+ * axe scan of the populated timeline (006.4b) is a gate. The gesture is a
+ * pointer gesture, exactly like the block drag, and the keyboard route to
+ * reordering is not part of this unit.
+ */
+function TimelineRowLabel({ nodeId, title }: { nodeId: string; title: string }) {
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: `trow:${nodeId}` });
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid="timeline-row-label"
+      className={`timeline-row-label${isDragging ? " timeline-row-label-dragging" : ""}`}
+      {...listeners}
+    >
+      {title}
     </div>
   );
 }
@@ -309,6 +342,11 @@ export function TimelineView({
   const dates = useMemo(() => weekDates(anchor, weekStart), [anchor, weekStart]);
   const rows = timelineRows(nodes, dates);
   const today = localISODate(new Date());
+  // 011.4: the dragged item of the current landing preview — the ghost is
+  // drawn in the LANDING row but its geometry is the DRAGGED item's landing.
+  const draggedNode = dragPreview
+    ? (nodes.find((node) => node.id === dragPreview.nodeId) ?? null)
+    : null;
   // 011.1: the axis — one continuous wall-clock line over the visible week,
   // scaled by the tier.
   const axis = timelineAxis(dates, tier);
@@ -373,6 +411,11 @@ export function TimelineView({
       // the tier's interval. The view publishes it; the workspace reads it
       // the same way it resolves a drop against the timeline's DOM.
       data-timeline-tier={tier}
+      // 011.4: the visible week's FIRST day — the key of the rank the
+      // workspace writes. The workspace needs it because the anchor is
+      // view-local state (like the tier), and the rank must name the week it
+      // was made in.
+      data-timeline-week={dates[0]}
       style={
         {
           // 011.1: the tier's scale, handed to the CSS as two widths — the
@@ -502,12 +545,17 @@ export function TimelineView({
                 key={node.id}
                 role="row"
                 data-testid="timeline-row"
+                // 011.4: the row's own identity — the workspace resolves a
+                // drag's LANDING ROW by hit-testing the pointer against the
+                // rendered rows (never from dnd-kit's stale `over`).
+                data-row-id={node.id}
                 className="timeline-row"
               >
                 {/* 011.1: the vertical axis carries the item's TITLE — no
                     date and no time (the 006.UAT R4 row-label patch is
-                    retired with its reason). */}
-                <div className="timeline-row-label">{shown.title}</div>
+                    retired with its reason).
+                    011.4: the title is also the row's REORDER surface. */}
+                <TimelineRowLabel nodeId={node.id} title={shown.title} />
                 <div className="timeline-track">
                   {dates.map((date, index) => (
                     <TimelineDayCell
@@ -531,9 +579,12 @@ export function TimelineView({
                   {/* 011.3: the landing ghost — the dragged timed bar's own
                       row, at the place the drop would put it. It is NOT a bar
                       (its own testid, `aria-hidden`), so the bar count does
-                      not change. */}
-                  {dragPreview && dragPreview.nodeId === node.id ? (
-                    <TimelineDragGhost node={node} preview={dragPreview} axis={axis} />
+                      not change.
+                      011.4: when the drag's VERTICAL component is active the
+                      ghost sits in the LANDING ROW — the row the block would
+                      take — and it keeps showing the landing time. */}
+                  {dragPreview && dragPreview.rowId === node.id && draggedNode ? (
+                    <TimelineDragGhost node={draggedNode} preview={dragPreview} axis={axis} />
                   ) : null}
                 </div>
               </div>

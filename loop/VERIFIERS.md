@@ -303,6 +303,22 @@ the e2e gates must run **serially** in this worktree — two concurrent e2e runs
 e2e port, so one run's rebuild replaces the chunks the other is serving and the victim fails in bulk with
 `ECONNREFUSED ::1:3211`, which reads like a mass product defect.
 
+**011.4 is CLOSED (contracted 2026-10-26; built 2026-11-18, checked 2026-11-19, reviewed 2026-11-20; Goal Gate SATISFIED).** Its nine
+pins live in `web/e2e/timeline-view.spec.ts`, so the focused timeline spec row above is its gate and the FULL browser E2E
+row is the decisive one. The gates this unit rests on (the independent Checker's round-2 run, measured on the tree the
+unit's product source is in) were the FULL Playwright suite **323 passed** alone, the focused file **51 passed** (011.3's
+contrast and occlusion pins still green), the root suite **32 files / 217 tests**, the three typechecks, `build:gate`,
+`openspec validate --specs` **4/4**, the 002 baseline and BOTH Objective Acceptance blocks unchanged
+(`2e9716f74f2d2810beab49f757b0aa4c` and `a52af65cd42023ae2dd4e50a1e0c20d5`); the Reviewer's trust audit re-derived the
+diff fingerprint and one mutation red out of tree, and did NOT re-run the e2e gates in the real tree. Two operational notes
+carry forward: the pins' visible week is the BROWSER's current week (the seed writes `weekStart: "monday"`, and the seeded
+items are pinned to fixed dates (2026-07-22 … 2026-08-03)), so a pin's expected week must come from the app's published
+`data-timeline-week` rather than from the spec's own Monday arithmetic; and the e2e gates must still run **serially** in
+this worktree (two concurrent e2e runs share the `.next-e2e` distDir and the fixed e2e port, so one run's rebuild replaces
+the chunks the other is serving and the victim fails in bulk with `ECONNREFUSED ::1:3211`, which reads like a mass product
+defect). The unit's durable record is the ledger's row "011.4 — the timeline's user-controlled, persisted row order — the
+unit's Goal Gate"; the per-round verdicts and the evidence each role re-derived are in the closing commit's message.
+
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
 server on 3210 and `.local-data/default-workspace` must never be touched. The build gate MUST use
 `.next-gate` whenever that dev server may be live. The screenshot capture stays **out** of the

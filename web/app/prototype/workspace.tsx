@@ -72,9 +72,11 @@ import {
   timelineLanding,
   timelineResizeResult,
   TIMELINE_DEFAULT_TIER,
+  TIMELINE_REORDER_THRESHOLD_PX,
   type TimelineInstant,
   type TimelineTier,
 } from "../lib/timeline-layout";
+import { encodeTimelineRank } from "@schedule-workbench/core/timeline-rank";
 
 function generateDays(start: string, end: string): string[] {
   const days: string[] = [];
@@ -169,6 +171,63 @@ function readTimelineTier(): TimelineTier {
   return raw === "1h" || raw === "30min" || raw === "15min" ? raw : TIMELINE_DEFAULT_TIER;
 }
 
+/**
+ * 011.4: the visible week's FIRST day — the key of the rank a reorder writes.
+ * The anchor is view-local state (011.1), so the view publishes the week the
+ * same way it publishes the tier; the rank must name the week it was made in,
+ * because the item's own `plainDate` does not stand in for it.
+ */
+function readTimelineWeek(): string | null {
+  return document.querySelector(".timeline-view")?.getAttribute("data-timeline-week") ?? null;
+}
+
+/**
+ * 011.4: the LANDING ROW of a timeline drag — the row the pointer is over.
+ *
+ * The same rule the landing TIME follows: the pointer is hit-tested against
+ * the rendered rows, never against dnd-kit's one-render-stale `over` (004.UAT
+ * R4 item 3). A pointer in the gap between two rows resolves to the nearer
+ * one.
+ */
+function resolveTimelineRow(pointer: { x: number; y: number } | null): string | null {
+  if (!pointer) return null;
+  let best: { id: string; distance: number } | null = null;
+  for (const row of document.querySelectorAll<HTMLElement>(".timeline-row")) {
+    const id = row.dataset.rowId;
+    if (!id) continue;
+    const rect = row.getBoundingClientRect();
+    const inside = pointer.y >= rect.top && pointer.y <= rect.bottom;
+    const distance = inside
+      ? 0
+      : Math.min(Math.abs(pointer.y - rect.top), Math.abs(pointer.y - rect.bottom));
+    if (!best || distance < best.distance) best = { id, distance };
+  }
+  return best?.id ?? null;
+}
+
+/**
+ * 011.4: the row a timeline drag would land in. The drag's VERTICAL component
+ * is ACTIVE only past the threshold (the Contract Gate's 8 px decision: a
+ * displacement of exactly 8 px changes the time alone, and dnd-kit activates a
+ * drag only on a movement strictly greater than 8 px). Below the threshold the
+ * landing row stays the dragged item's own row.
+ */
+function timelineLandingRow(
+  pointer: { x: number; y: number } | null,
+  deltaY: number,
+  ownId: string,
+): string {
+  if (Math.abs(deltaY) <= TIMELINE_REORDER_THRESHOLD_PX) return ownId;
+  return resolveTimelineRow(pointer) ?? ownId;
+}
+
+/** 011.4: the rendered row order — the rows the user sees, top to bottom. */
+function visibleTimelineRowIds(): string[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(".timeline-row"))
+    .map((row) => row.dataset.rowId ?? "")
+    .filter((id) => id.length > 0);
+}
+
 function itemToNode(item: ScheduleItem): FixtureNode {
   return {
     id: item.id,
@@ -182,6 +241,9 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     ...(item.estimatedMinutes !== undefined ? { estimatedMinutes: item.estimatedMinutes } : {}),
     ...(item.stageId ? { stageId: item.stageId } : {}),
     ...(item.endsDate ? { endsDate: item.endsDate } : {}),
+    // 011.4: the timeline's row rank — carried like every other optional
+    // field, so the view can order the rows the user arranged.
+    ...(item.timelineRank !== undefined ? { timelineRank: item.timelineRank } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }
       : {}),
@@ -237,6 +299,24 @@ type UndoEntry =
         startsAt?: string;
         endsAt?: string;
       };
+    }
+  // 011.4: a timeline gesture that moved a ROW — and, in the same gesture,
+  // the item's TIME (the two-axis block drag). One entry per gesture, so one
+  // undo reverts the whole gesture.
+  | {
+      type: "timeline-order";
+      /** The item the gesture moved. */
+      itemId: string;
+      /** The item's placement BEFORE the gesture (null = the time did not move). */
+      before: {
+        date: string;
+        endsDate?: string | null;
+        startsAt?: string | null;
+        endsAt?: string | null;
+      } | null;
+      /** Every item whose rank the gesture changed: id → its rank BEFORE
+       *  (undefined = the item carried no rank). */
+      beforeRanks: Record<string, string | undefined>;
     };
 
 function swapStageLocal(
@@ -706,6 +786,43 @@ export function PrototypeWorkspace() {
         showNotice(strings.weekAgenda.undo);
         return;
       }
+      case "timeline-order": {
+        // 011.4: one undo reverts the whole gesture — the item's placement
+        // (when the gesture moved it in time) AND every rank it changed.
+        const before = entry.before;
+        setNodes((prev) =>
+          prev.map((n) => {
+            const ranked = Object.prototype.hasOwnProperty.call(entry.beforeRanks, n.id);
+            const moved = n.id === entry.itemId && before ? before : null;
+            if (!ranked && !moved) return n;
+            return {
+              ...n,
+              ...(ranked ? { timelineRank: entry.beforeRanks[n.id] } : {}),
+              ...(moved
+                ? {
+                    date: moved.date,
+                    endsDate: moved.endsDate ?? undefined,
+                    startsAt: moved.startsAt ?? undefined,
+                    endsAt: moved.endsAt ?? undefined,
+                  }
+                : {}),
+            };
+          }),
+        );
+        if (before) {
+          await adapter.updateNode(entry.itemId, {
+            plainDate: before.date === "" ? null : before.date,
+            endsDate: before.endsDate ?? null,
+            startsAt: before.startsAt ?? null,
+            endsAt: before.endsAt ?? null,
+          });
+        }
+        for (const [id, rank] of Object.entries(entry.beforeRanks)) {
+          await adapter.updateNode(id, { timelineRank: rank ?? null });
+        }
+        showNotice(strings.notices.undoMove);
+        return;
+      }
       case "delete": {
         // Restore the original record (same id). Full snapshot restore (same
         // shape as the project-delete branch): stage and time range ride along
@@ -813,10 +930,20 @@ export function PrototypeWorkspace() {
     return match ? [{ id: match.id, data: { droppableContainer: match, value: 1 } }] : [];
   };
 
-  const activeNode = activeId ? (nodes.find((n) => n.id === activeId) ?? null) : null;
+  const activeNode = activeId
+    ? (nodes.find((n) => n.id === activeNodeId(activeId)) ?? null)
+    : null;
   const selectedNode = selectedNodeId ? (nodes.find((n) => n.id === selectedNodeId) ?? null) : null;
 
-  function handleDragStart(event: DragStartEvent) {
+  /**
+ * 011.4: the dragged ITEM of a drag id — the row-title gesture's id carries
+ * the `trow:` prefix, but the overlay shows the item itself.
+ */
+function activeNodeId(activeId: string): string {
+  return activeId.startsWith("trow:") ? activeId.slice("trow:".length) : activeId;
+}
+
+function handleDragStart(event: DragStartEvent) {
     const id = String(event.active.id);
     setActiveId(id);
     // The accent selection ring follows the dragged block (004.UAT R3):
@@ -826,7 +953,9 @@ export function PrototypeWorkspace() {
       ? id.slice("block:".length)
       : id.startsWith("resize:") || id.startsWith("tresize:")
         ? null
-        : id;
+        : id.startsWith("trow:")
+          ? id.slice("trow:".length)
+          : id;
     if (itemId && nodesRef.current.some((n) => n.id === itemId)) {
       setSelectedNodeId(itemId);
     }
@@ -926,11 +1055,16 @@ export function PrototypeWorkspace() {
     // 时间线是唯一渲染 `.timeline-day-col` 的视图(三种日历模式互斥),所以
     // 只有在时间线视图里才会走到这里。
     if (document.querySelector(".timeline-view")) {
-      const instant = resolveTimelineTarget(weekPointerFrom(event));
+      const pointer = weekPointerFrom(event);
+      const instant = resolveTimelineTarget(pointer);
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
       const landing =
         instant && node ? timelineLanding(node, instant, readTimelineTier()) : null;
-      setTimelineDrag(landing && node ? { nodeId: node.id, ...landing } : null);
+      // 011.4: the landing ROW — the ghost sits in the row the block would
+      // take. Below the vertical threshold the vertical component is inactive
+      // and the landing row stays the dragged item's own row.
+      const rowId = node ? timelineLandingRow(pointer, event.delta.y, node.id) : null;
+      setTimelineDrag(landing && node && rowId ? { nodeId: node.id, rowId, ...landing } : null);
       return;
     }
     setTimelineDrag(null);
@@ -1078,41 +1212,87 @@ export function PrototypeWorkspace() {
       return;
     }
 
+    // 011.4: the ROW-TITLE reorder gesture — vertical only, the item's time
+    // is untouched. The gesture moves the row the pointer is over; below the
+    // vertical threshold it moves nothing.
+    if (activeIdStr.startsWith("trow:")) {
+      const itemId = activeIdStr.slice("trow:".length);
+      const node = nodesRef.current.find((n) => n.id === itemId);
+      if (!node) return;
+      const landingRowId = timelineLandingRow(weekPointerFrom(event), event.delta.y, itemId);
+      if (landingRowId === itemId) return;
+      const plan = planTimelineOrder(itemId, landingRowId);
+      if (!plan) return;
+      void commitTimelineOrder({ itemId, before: null, placement: null, ranks: plan.ranks });
+      return;
+    }
+
     // 006.2/011.2 timeline bar drag: the drop target resolves to an INSTANT
     // by pointer hit-testing against the axis (resolveTimelineTarget), never
     // dnd-kit's `over` — same shared-resolution rule as the week grid
     // (004.UAT R4 item 3). Only already-dated bars move; an inbox chip over
     // the timeline is a no-op (no create/schedule here).
-    const instant = resolveTimelineTarget(weekPointerFrom(event));
+    const pointer = weekPointerFrom(event);
+    const instant = resolveTimelineTarget(pointer);
     if (instant) {
       const node = nodesRef.current.find((n) => n.id === activeIdStr);
       if (!node || !node.date) return;
+      // 011.4: the VERTICAL component of the two-axis drag — the row the
+      // block would take. Below the threshold the gesture changes the time
+      // alone (the Contract Gate's 8 px decision).
+      const landingRowId = timelineLandingRow(pointer, event.delta.y, node.id);
+      const plan = landingRowId !== node.id ? planTimelineOrder(node.id, landingRowId) : null;
       // 011.2 挂钟拖拽:定时项的起点跟着指针走(按当前刻度吸附),时长不变,
       // 终点随之平移;undo 还原日期与时间。
       const placement = timelineDragResult(node, instant, readTimelineTier());
       if (placement) {
-        void scheduleNode(node.id, {
-          date: placement.date,
-          startsAt: placement.startsAt ?? null,
-          endsAt: placement.endsAt ?? null,
+        // 011.4: the time and the row move in the SAME gesture — one write
+        // pass, one undo entry.
+        void commitTimelineOrder({
+          itemId: node.id,
+          before: {
+            date: node.date,
+            endsDate: node.endsDate ?? null,
+            startsAt: node.startsAt ?? null,
+            endsAt: node.endsAt ?? null,
+          },
+          placement: {
+            date: placement.date,
+            startsAt: placement.startsAt ?? null,
+            endsAt: placement.endsAt ?? null,
+          },
+          ranks: plan?.ranks ?? {},
         });
         setSelectedNodeId(node.id);
         return;
       }
       // 日期级项(以及整段平移的跨天条)保持日粒度移动:它不获得时刻。
-      if (node.date === instant.date) return;
+      if (node.date === instant.date && !plan) return;
       // 007.2: 跨天条整体拖拽保长——endsDate 随 date 平移相同天数(共享
       // shiftedSpanEnd 规则)。
       const targetEndsDate = shiftedSpanEnd(node, instant.date);
+      const before = {
+        date: node.date,
+        endsDate: node.endsDate ?? null,
+        startsAt: node.startsAt ?? null,
+        endsAt: node.endsAt ?? null,
+      };
       const result = applyMove(
         activeIdStr,
         node.projectId,
         instant.date,
-        true,
+        !plan,
         undefined,
         targetEndsDate,
       );
-      if (result.ok) setSelectedNodeId(activeIdStr);
+      if (result.ok) {
+        // 011.4: the row moves in the same gesture; the undo entry covers
+        // both the date and the ranks.
+        if (plan) {
+          void commitTimelineOrder({ itemId: node.id, before, placement: null, ranks: plan.ranks });
+        }
+        setSelectedNodeId(activeIdStr);
+      }
       return;
     }
 
@@ -1558,6 +1738,137 @@ export function PrototypeWorkspace() {
       return false;
     }
     showNotice(strings.inspector.updated);
+    return true;
+  }
+
+  /**
+   * 011.4: the plan of a ROW reorder — the new order of the visible week and
+   * the rank every item of that week carries afterwards.
+   *
+   * The rows are read from the RENDERED order (the order the user sees), the
+   * dragged item is removed and re-inserted at the target row's index — so it
+   * takes the target's position and the rows between shift to make room — and
+   * EVERY item of that week gets a rank. The first manual reorder therefore
+   * materializes that week only; every other week keeps the derived order
+   * until the user rearranges it too.
+   */
+  function planTimelineOrder(
+    itemId: string,
+    targetRowId: string,
+  ): { week: string; itemId: string; order: string[]; ranks: Record<string, string> } | null {
+    const week = readTimelineWeek();
+    if (!week) return null;
+    const order = visibleTimelineRowIds();
+    const from = order.indexOf(itemId);
+    const to = order.indexOf(targetRowId);
+    if (from < 0 || to < 0) return null;
+    const next = [...order];
+    next.splice(from, 1);
+    next.splice(to, 0, itemId);
+    const ranks: Record<string, string> = {};
+    next.forEach((id, index) => {
+      ranks[id] = encodeTimelineRank({ week, position: index + 1 });
+    });
+    return { week, itemId, order: next, ranks };
+  }
+
+  /**
+   * 011.4: commit a timeline gesture that moved a ROW — and, in the same
+   * gesture, the item's TIME (the two-axis block drag).
+   *
+   * ONE optimistic pass (the whole gesture lands together, so no intermediate
+   * order is ever observable), ONE undo entry (one undo reverts the gesture)
+   * and ONE write per affected item.
+   */
+  async function commitTimelineOrder(params: {
+    itemId: string;
+    /** The item's placement BEFORE the gesture (null = the time did not move). */
+    before: {
+      date: string;
+      endsDate?: string | null;
+      startsAt?: string | null;
+      endsAt?: string | null;
+    } | null;
+    /** The item's NEW placement (the horizontal component), or null. */
+    placement: {
+      date: string;
+      endsDate?: string | null;
+      startsAt?: string | null;
+      endsAt?: string | null;
+    } | null;
+    /** The new ranks of the visible week (the vertical component). */
+    ranks: Record<string, string>;
+  }): Promise<boolean> {
+    const beforeRanks: Record<string, string | undefined> = {};
+    const changedRanks: Record<string, string> = {};
+    for (const [id, rank] of Object.entries(params.ranks)) {
+      const current = nodesRef.current.find((n) => n.id === id)?.timelineRank;
+      beforeRanks[id] = current;
+      // Only the items whose rank really changes are written — the write
+      // stays small, and an item that keeps its rank keeps its timestamp.
+      if (current !== rank) changedRanks[id] = rank;
+    }
+    const previous = nodesRef.current;
+    setNodes((prev) =>
+      prev.map((n) => {
+        const rank = changedRanks[n.id];
+        const moved = n.id === params.itemId && params.placement ? params.placement : null;
+        if (rank === undefined && !moved) return n;
+        return {
+          ...n,
+          ...(rank !== undefined ? { timelineRank: rank } : {}),
+          ...(moved
+            ? {
+                date: moved.date,
+                endsDate: moved.endsDate ?? undefined,
+                startsAt: moved.startsAt ?? undefined,
+                endsAt: moved.endsAt ?? undefined,
+                updatedAt: new Date().toISOString(),
+              }
+            : {}),
+        };
+      }),
+    );
+    pushUndo({
+      type: "timeline-order",
+      itemId: params.itemId,
+      before: params.before,
+      beforeRanks,
+    });
+    const writes: Promise<boolean>[] = [];
+    for (const [id, rank] of Object.entries(changedRanks)) {
+      const moved = id === params.itemId && params.placement ? params.placement : null;
+      writes.push(
+        adapter.updateNode(id, {
+          timelineRank: rank,
+          ...(moved
+            ? {
+                plainDate: moved.date,
+                startsAt: moved.startsAt ?? null,
+                endsAt: moved.endsAt ?? null,
+                ...(moved.endsDate !== undefined ? { endsDate: moved.endsDate } : {}),
+              }
+            : {}),
+        }),
+      );
+    }
+    // A gesture that moved the item in TIME only (no reorder) still writes
+    // the time — the rank map is empty then.
+    if (params.placement && !Object.prototype.hasOwnProperty.call(changedRanks, params.itemId)) {
+      writes.push(
+        adapter.updateNode(params.itemId, {
+          plainDate: params.placement.date,
+          startsAt: params.placement.startsAt ?? null,
+          endsAt: params.placement.endsAt ?? null,
+          ...(params.placement.endsDate !== undefined ? { endsDate: params.placement.endsDate } : {}),
+        }),
+      );
+    }
+    const results = await Promise.all(writes);
+    if (results.some((ok) => !ok)) {
+      revertOptimisticNodes(previous);
+      return false;
+    }
     return true;
   }
 
