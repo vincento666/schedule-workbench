@@ -364,3 +364,20 @@ Next use: <when it applies>
 Promotion candidate: AGENTS.md | Active Lessons | solution document | verifier/eval | RepoWiki | none
 Status: inbox
 ```
+
+```text
+Date: 2026-12-12
+Context: unit 012.1's post-commit verification — the Orchestrator re-derived the diff fingerprint while
+  the full Playwright suite was still running.
+Observation: never re-derive the diff fingerprint while a gate is in flight. A gate can transiently
+  rewrite tracked files (the e2e run rewrites `web/next-env.d.ts` for its own distDir), so a fingerprint
+  measured mid-run reads as a phantom drift that no tree state explains. Measure only on a quiet tree,
+  after the gate has exited.
+Evidence: measured on the tree over base 021e4a1 with unit 012.1's candidate committed — the mid-run
+  fingerprint differed from the post-run one, while `git status --porcelain=v1` showed only the other
+  line's untracked `docs/` in both cases and no tracked file was modified once the suite had exited.
+Source roles: Orchestrator.
+Next use: any fingerprint re-derivation that overlaps a gate, build or e2e run.
+Promotion candidate: AGENTS.md
+Status: inbox
+```

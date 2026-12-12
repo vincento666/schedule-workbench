@@ -42,6 +42,7 @@ export async function PUT(
     estimatedMinutes?: unknown;
     endsDate?: unknown;
     timelineRank?: unknown;
+    assigneeId?: unknown;
   } | null;
 
   // Move (projectId/plainDate), title edit, and stage assignment share this
@@ -156,6 +157,21 @@ export async function PUT(
     }
   }
 
+  // 012.1: the item's assignee — a string sets it, an explicit null clears
+  // it, absent keeps the existing value. Whether the id RESOLVES to a member
+  // that exists is the core service's rule (this route does not know the
+  // workspace), so a dangling reference fails there and lands as a 400 here.
+  let assigneeId = existing.assigneeId;
+  if (body?.assigneeId !== undefined) {
+    if (body.assigneeId === null) {
+      assigneeId = undefined;
+    } else if (typeof body.assigneeId === "string" && recordIdPattern.test(body.assigneeId)) {
+      assigneeId = body.assigneeId;
+    } else {
+      return NextResponse.json({ error: "invalid assigneeId" }, { status: 400 });
+    }
+  }
+
   const projectId =
     typeof body?.projectId === "string" && body.projectId ? body.projectId : existing.projectId;
   // plainDate: string sets, explicit null clears (unschedule to inbox),
@@ -196,6 +212,9 @@ export async function PUT(
       // 011.4: the rank rides along with every other write — a move, a
       // resize or an inspector edit must never strip it.
       ...(timelineRank ? { timelineRank } : {}),
+      // 012.1: the assignee rides along the same way — an unrelated edit must
+      // never strip the field the route does not know about.
+      ...(assigneeId ? { assigneeId } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).

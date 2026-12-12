@@ -260,5 +260,16 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
       });
       return res.ok;
     },
+
+    // 012.1: the turn-on reaches the server as ONE field on the EXISTING
+    // workspace route — no new write path, and no new route.
+    async enableTeamDimension(memberName: string): Promise<boolean> {
+      const res = await fetch("/api/workspace", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enableTeam: true, memberName }),
+      });
+      return res.ok;
+    },
   };
 }

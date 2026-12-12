@@ -660,6 +660,26 @@ body {
   cursor: pointer;
 }
 
+/*
+ * 012.1: the settings surface's team-dimension button. It deliberately does
+ * NOT reuse `.popover-primary`: that class paints white on `--accent`
+ * (#6ea8ff), which measures ≈2.4:1 and FAILS axe's 4.5:1 color-contrast rule.
+ * This button paints the light theme's own text color on the SAME accent,
+ * which measures ≈7.0:1 — and because `--accent` is the same token in the
+ * light and the dark theme, one fixed foreground serves both.
+ */
+.popover-team-enable {
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .inspector {
   width: 320px;
   background: var(--surface-translucent);

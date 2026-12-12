@@ -31,13 +31,21 @@ const WEEK_START_OPTIONS: ReadonlyArray<readonly [WeekStart, string]> = WEEK_STA
  * `<select>` that commits on change. It is CONTROLLED by the prop, so the value
  * on screen is always the server's — a commit the server refuses leaves the
  * last committed value in place.
+ *
+ * 012.1 adds the team dimension's ONE explicit action: a member-name input
+ * (pre-filled with 我) and a button that turns the dimension on. Both are
+ * disabled once the dimension is on — the dimension is turned on by ONE
+ * action, so the control cannot be used a second time. Like the other settings
+ * commits, this is workspace config and is NOT pushed onto the undo stack.
  */
 export function SettingsPopover({
   anchor,
   capacity,
   weekStart,
+  teamEnabled,
   onCommit,
   onWeekStartCommit,
+  onEnableTeam,
   onClose,
 }: {
   anchor: AnchorRect;
@@ -45,8 +53,12 @@ export function SettingsPopover({
   capacity: number;
   /** The workspace's stored week start. */
   weekStart: WeekStart;
+  /** 012.1: whether the team dimension is already on. */
+  teamEnabled: boolean;
   onCommit: (minutes: number) => Promise<boolean>;
   onWeekStartCommit: (weekStart: WeekStart) => Promise<boolean>;
+  /** 012.1: the ONE explicit action that turns the team dimension on. */
+  onEnableTeam: (memberName: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   // VH.2.1: each field has its OWN error state and its OWN error element. The
@@ -55,6 +67,10 @@ export function SettingsPopover({
   // visible error.
   const [capacityError, setCapacityError] = useState<string | null>(null);
   const [weekStartError, setWeekStartError] = useState<string | null>(null);
+  // 012.1: the team dimension's own name and error state.
+  const [teamName, setTeamName] = useState<string>(strings.settings.teamMemberDefaultName);
+  const [teamError, setTeamError] = useState<string | null>(null);
+  const [teamBusy, setTeamBusy] = useState(false);
 
   function commit(input: HTMLInputElement) {
     const raw = input.value.trim();
@@ -79,6 +95,23 @@ export function SettingsPopover({
   async function commitWeekStart(next: WeekStart) {
     const ok = await onWeekStartCommit(next);
     setWeekStartError(ok ? null : strings.settings.weekStartFailed);
+  }
+
+  /**
+   * 012.1: the ONE explicit action that turns the team dimension on. A
+   * refused commit shows the inline error and leaves the dimension off — the
+   * control's own state is untouched, so the field keeps what was typed.
+   */
+  async function commitTeamDimension() {
+    const name = teamName.trim();
+    if (!name) {
+      setTeamError(strings.settings.teamNameRequired);
+      return;
+    }
+    setTeamBusy(true);
+    const ok = await onEnableTeam(name);
+    setTeamBusy(false);
+    setTeamError(ok ? null : strings.settings.teamEnableFailed);
   }
 
   return (
@@ -132,6 +165,36 @@ export function SettingsPopover({
             {weekStartError}
           </p>
         ) : null}
+        {/* 012.1: the team dimension's ONE explicit action. The name the
+            human types becomes the first member's name; 我 is the pre-filled
+            default. Both controls are disabled once the dimension is on — the
+            button keeps its name so the control is the SAME control before
+            and after the turn-on, and the state is spelled out beside it. */}
+        <label className="popover-field">
+          {strings.settings.teamMemberNameLabel}
+          <input
+            value={teamName}
+            disabled={teamEnabled}
+            onChange={(e) => setTeamName(e.target.value)}
+          />
+        </label>
+        {/* 012.1: the team dimension's OWN error element. */}
+        {teamError ? (
+          <p role="alert" className="popover-error">
+            {teamError}
+          </p>
+        ) : null}
+        {teamEnabled ? <p className="popover-context">{strings.settings.teamEnabled}</p> : null}
+        <div className="popover-actions">
+          <button
+            type="button"
+            className="popover-team-enable"
+            disabled={teamEnabled || teamBusy}
+            onClick={() => void commitTeamDimension()}
+          >
+            {strings.settings.teamEnable}
+          </button>
+        </div>
       </div>
     </Popover>
   );

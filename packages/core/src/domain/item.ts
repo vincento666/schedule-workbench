@@ -130,6 +130,14 @@ const itemBaseSchema = z.object({
   // own plainDate does not stand in for the rank's week: an item that changes
   // week by another route comes back un-ranked in its new week.
   timelineRank: z.string().refine(isTimelineRank, "must be a timeline rank").optional(),
+  // 012.1: the item's ASSIGNEE — an optional reference to a member's id in
+  // the workspace's `members` array. ABSENT means unassigned. Same
+  // optional-field pattern as actualMinutes / estimatedMinutes / endsDate /
+  // timelineRank: schemaVersion stays 1, there is no migration, and an item
+  // without it renders exactly as it did before. Whether the reference
+  // RESOLVES to a member is the service layer's rule — this schema has no
+  // workspace to resolve it against.
+  assigneeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/).optional(),
 });
 
 export const itemInputSchema = itemBaseSchema

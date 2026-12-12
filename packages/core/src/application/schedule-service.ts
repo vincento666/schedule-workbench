@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 
+import { z } from "zod";
+
 import { auditEventSchema } from "../domain/audit.js";
 import {
   itemInputSchema,
@@ -17,9 +19,13 @@ import {
   activeTimerSchema,
   aiWritePolicySchema,
   DEFAULT_DAILY_CAPACITY_MINUTES,
+  memberSchema,
+  membersSchema,
   weekStartSchema,
   workspaceSchema,
   type ActiveTimer,
+  type Member,
+  type MemberRole,
   type TimerMode,
   type Workspace,
 } from "../domain/workspace.js";
@@ -29,7 +35,12 @@ import {
   type Project,
   type ProjectColorToken,
 } from "../domain/project.js";
-import { stageSchema, type Stage, type StageColorToken } from "../domain/stage.js";
+import {
+  seedDefaultStages,
+  stageSchema,
+  type Stage,
+  type StageColorToken,
+} from "../domain/stage.js";
 import {
   readJson,
   readJsonDirectory,
@@ -84,6 +95,27 @@ async function writePutItemAudit(
   );
 }
 
+/**
+ * 012.1: an item's `assigneeId` must reference a member that EXISTS in the
+ * workspace. This is a DATA rule — "this pointer points at nothing" — never
+ * a permission rule. The failure is a ZodError, so the HTTP route's existing
+ * ZodError → 400 mapping applies and the write never lands.
+ */
+function assertAssigneeExists(workspace: Workspace, assigneeId: string | undefined): void {
+  if (assigneeId === undefined) {
+    return;
+  }
+  const members = workspace.members ?? [];
+  z.object({
+    assigneeId: z
+      .string()
+      .refine(
+        (id) => members.some((member) => member.id === id),
+        { message: "assigneeId must reference a member that exists in this workspace" },
+      ),
+  }).parse({ assigneeId });
+}
+
 export async function putItem(
   root: string,
   actor: "human" | "ai",
@@ -96,6 +128,10 @@ export async function putItem(
     await readJson(join(root, "workspace.json")),
   );
   const parsedInput = itemInputSchema.parse(input);
+  // 012.1: the referential rule lives in the SINGLE item write funnel, so it
+  // binds every path that writes an item — the human route, the AI route and
+  // the proposal path alike.
+  assertAssigneeExists(workspace, parsedInput.assigneeId);
   const itemPath = join(root, "items", `${parsedInput.id}.json`);
   const existingDocument = await readJsonIfExists(itemPath);
   const previous = existingDocument
@@ -473,6 +509,100 @@ export async function setWeekStart(
     ...workspace,
     weekStart: weekStartSchema.parse(weekStart),
   });
+}
+
+/**
+ * 012.1: the ONE explicit action that turns the team dimension on. It writes
+ * the first member (the name the human typed, `role: admin`) and seeds the
+ * four default stages in ONE pass — the workspace version moves by exactly
+ * +1, and both facts land in the same write.
+ *
+ * It is IDEMPOTENT: a workspace where the dimension is already on is a NO-OP
+ * — no write, no version bump. Nothing else in the app turns the dimension
+ * on; opening a workspace never writes.
+ */
+export async function enableTeamDimension(
+  root: string,
+  memberName: string,
+): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  if ((workspace.members?.length ?? 0) > 0) {
+    return workspace;
+  }
+  const member = memberSchema.parse({
+    id: `m-${randomUUID().slice(0, 8)}`,
+    name: z.string().trim().min(1).parse(memberName),
+    role: "admin",
+    agent: false,
+  });
+  const stages = seedDefaultStages(workspace.stages ?? []);
+  return writeWorkspaceFile(root, { ...workspace, members: [member], stages });
+}
+
+/**
+ * 012.1: add a member. The id is generated (`m-<uuid8>`) unless one is
+ * given, and a member id must be UNIQUE within its workspace — the rule
+ * lives in the schema, so a duplicate id fails the parse and nothing is
+ * written.
+ *
+ * The parameter is named `memberInput` — it is the member-INPUT boundary: it
+ * carries the values the CALLER wants persisted, so reading a field from it
+ * is the STORE side. The negative scan
+ * (tests/harness/team-dimension-not-enforced.test.ts) allow-lists that ONE
+ * symbol and forbids every other named read of a member's `role` or `agent`,
+ * including a destructuring read.
+ */
+export async function addMember(
+  root: string,
+  memberInput: { id?: string; name: string; role: MemberRole; agent?: boolean },
+): Promise<Member> {
+  const workspace = await readWorkspaceFile(root);
+  const members = workspace.members ?? [];
+  const { id, name, role, agent } = memberInput;
+  const member = memberSchema.parse({
+    id: id ?? `m-${randomUUID().slice(0, 8)}`,
+    name,
+    role,
+    ...(agent !== undefined ? { agent } : {}),
+  });
+  await writeWorkspaceFile(root, { ...workspace, members: [...members, member] });
+  return member;
+}
+
+/**
+ * 012.1: remove a member. Removing the LAST member returns the workspace to
+ * "off": the `members` field is GONE, not an empty array — the same state a
+ * workspace that never turned the dimension on has. The seeded stages are
+ * left alone; a stage is removed with the existing `deleteStage`.
+ */
+export async function removeMember(root: string, id: string): Promise<void> {
+  const workspace = await readWorkspaceFile(root);
+  const members = workspace.members ?? [];
+  if (!members.some((member) => member.id === id)) {
+    throw new Error(`member not found: ${id}`);
+  }
+  const remaining = members.filter((member) => member.id !== id);
+  if (remaining.length === 0) {
+    const { members: _cleared, ...rest } = workspace;
+    await writeWorkspaceFile(root, rest);
+    return;
+  }
+  await writeWorkspaceFile(root, { ...workspace, members: remaining });
+}
+
+/**
+ * 012.1: replace the workspace's member list. An empty list removes the
+ * `members` field entirely (the dimension is off); a list with a duplicate id
+ * is rejected by the schema and nothing is written.
+ */
+export async function setMembers(root: string, members: unknown): Promise<Workspace> {
+  const workspace = await readWorkspaceFile(root);
+  const parsed = membersSchema.parse(members);
+  if (parsed.length === 0) {
+    const { members: _cleared, ...rest } = workspace;
+    return writeWorkspaceFile(root, rest);
+  }
+  return writeWorkspaceFile(root, { ...workspace, members: parsed });
 }
 
 export async function listStages(root: string): Promise<Stage[]> {

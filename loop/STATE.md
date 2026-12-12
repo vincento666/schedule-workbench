@@ -1,63 +1,58 @@
 # Loop Recovery Snapshot
 
 ## Current Checkpoint
-- **Objective/contract:** unit **011.4 — the user-controlled, persisted row order** (contracted 2026-10-26 in
-  `specs/011-gantt-time-axis/spec.md`'s section "The human's 2026-10-24 request — units 011.3 and 011.4", Unit 011.4's
-  paragraph). The unit is **CLOSED** — Goal Gate **SATISFIED 2026-11-20**, all eleven objective acceptance items proved
-  on the closing tree (`state: UNIT_011_4_CLOSED`, `base: 97ffa4b`). **Unit 011.3 is CLOSED** (SATISFIED 2026-11-18,
-  committed as `97ffa4b`); the verification-hygiene unit remains CLOSED (SATISFIED 2026-11-16). Machine status, verdicts,
-  fingerprint and the next action live in `loop/CURRENT.md`, which wins over this checkpoint.
-- **What 011.4 delivered.** The user can reorder the timeline's rows by hand and the order persists: ONE optional
-  `timelineRank` field on the item (no `schemaVersion` bump, no migration), a rank-first row derivation, two reorder
-  gestures (a block drag's vertical component and a row-title gesture), a per-item write serialization, and the item
-  route's carry-forward so that no other write can strip the rank. Nine e2e pins, eleven recorded and reverted mutations
-  (M1–M10 plus M4a/M4b), EXACTLY ONE archived change proposal.
-- **The unit's eleven acceptance items.** (1) Only a manual gesture reorders. (2) A block drag's vertical component moves
-  the row while its horizontal component still moves the time. (3) A vertical displacement of at most 8 CSS px changes only
-  the time. (4) The row-title gesture reorders and leaves the item's time untouched. (5) The order persists across a
-  reload. (6) An old workspace keeps the derived order and writes nothing until the user reorders. (7) ONE optional item
-  field carrying the week AND the position. (8) The rank is scoped to the visible week — the first manual reorder
-  materializes that week only. (9) 011.3's ghost shows the landing row and keeps the landing time. (10) No other surface's
-  order changes. (11) Every claim is pinned and proven red by a recorded, reverted mutation.
-- **The rounds.** Builder round 1 → the Checker's round 1 (ALL GREEN / SATISFIED_CANDIDATE, but its **F-2 was a real
-  evidence gap** — no pin could falsify item 8(b)'s write scope, and the alternative remedy would have narrowed the
-  claim to make the unit pass) → Goal Gate **CONTINUE** for ONE bounded repair round (the added discriminating assertion,
-  the M10 mutation, the 19 line-number pointers converted to pin titles, the week-start coupling disclosed) → the
-  Checker's round 2 (ALL GREEN / SATISFIED_CANDIDATE; it closed the open judgement out of tree — only the product source
-  reverted on the FINAL pin file gives 8 failed / 1 passed) → the Reviewer's trust audit (**PASS WITH FINDINGS**, risk
-  medium, GOAL_TRUST PASS, 0 Blocker / 0 Major / 0 medium / 3 low, all three record/evidence hygiene) → Goal Gate
-  **SATISFIED**. The per-round verdicts and the evidence each role re-derived are in the closing commit's message; the
-  durable record is the ledger row "011.4 — the timeline's user-controlled, persisted row order — the unit's Goal Gate".
-- **The gates this unit rests on** (the Checker's round-2 run, measured on the tree the unit's product source is in): the
-  FULL Playwright suite **323 passed** alone, the timeline spec **51 passed** (011.3's contrast and occlusion pins still
-  green), the root suite **32 files / 217 tests**, the three typechecks, `build:gate`, `openspec validate --specs` **4/4**,
-  the 002 baseline, and BOTH Objective Acceptance blocks unchanged (`2e9716f74f2d2810beab49f757b0aa4c` and
-  `a52af65cd42023ae2dd4e50a1e0c20d5`). **The Reviewer did not re-run these in the real tree** — its own execution was out
-  of tree, on the focused 011.4 pins only — and it did not re-run M2…M10 itself.
-- **The disclosed gaps** (they live in the ledger row and are not restated here): the reorder's own undo is implemented but
-  unpinned; the cross-week drag does not arise (the axis IS the visible week); the 8 px threshold is pinned against the
-  current CSS geometry; the write serialization covers a single browser session; the pins' expected rank week is coupled to
-  the seed's week start; the pins' visible week is the browser's current week while the seeds are pinned to fixed
-  dates (2026-07-22 … 2026-08-03); the write serialization's own behaviour is unpinned and its `Map` is never pruned.
-- **Governing decisions.** `max_attempts: 3 per failing behavior` was never reached (one repair round was used); nothing is
-  waived and no criterion is narrowed; on exhaustion the contracted outcome is WAITING_HUMAN with failing evidence.
-- **Environment discipline.** **3210 is the human's UAT dev server: OBSERVE ONLY** — never start, stop or restart it;
-  record whether a listener exists and whether PID 53795 exists. **3211 must be free before and after every Playwright
-  run**, and the e2e gates run **SERIALLY**: two concurrent e2e runs in this worktree share the `.next-e2e` distDir and the
-  fixed e2e port, so one run's rebuild replaces the chunks the other is serving and the victim fails in bulk with
-  `ECONNREFUSED ::1:3211` — which reads like a mass product defect. Run e2e gates ALONE, and never judge a verdict on a
-  run that overlapped another.
-- **Evidence location:** `specs/011-gantt-time-axis/tasks.md` — 011.4's two rows are there (the evidence row and the Goal
-  Gate row); the rows for 011.3 and for 011.1 / 011.2 / 011.5 are already there and are NOT rewritten.
-- **The Active Lessons** measure **23755** against the cap of **24000** (the harness's own `${#body}` measure), in **23**
-  blocks, and the section is untruncated. The `## Candidate Inbox` is **empty**; 011.4's two candidates were digested on
-  2026-11-20 into the root `AGENTS.md`, with one-line pointers in `loop/LESSONS-ARCHIVE.md`. Only **245** bytes of headroom
-  remain, so the NEXT lesson would sit close to the truncation edge — a prune is the human's to order, not this line's.
-- **Next bounded action:** Direction 2's T1 as `specs/012-*` — open Direction 2 and take its **CONTRACT GATE**. Read the
-  team-project-workbench PRD's T1 section and its two open items in the PRD's §13 (the PRD file is another line's untracked
-  `docs/prd/` directory: READ-ONLY, never modified, staged or committed, and this line corrects nothing in it), draft
-  `specs/012-*/spec.md` plus its `openspec/changes/012-*/` increment, and put those two decisions to the human as ONE
-  questionnaire. When the contract is accepted, open the pointer's transition into that unit and dispatch its Builder.
-  No push, no deploy.
+- **Objective/contract:** unit **012.1 — the team dimension, modelled but not enforced** (contracted 2026-11-20 in
+  `specs/012-team-dimension-model/spec.md`, `status: accepted`, `accepted_on: 2026-11-20`). The unit is
+  **CLOSED at the Goal Gate (SATISFIED 2026-12-12)** and its candidate is on the working tree over base
+  `021e4a1`, **not yet committed** (`state: UNIT_012_1_CLOSED`). **Unit 011.4 is CLOSED** (SATISFIED
+  2026-11-20, committed as `021e4a1`) and 011.3 is CLOSED (SATISFIED 2026-11-18, committed as `97ffa4b`);
+  the verification-hygiene unit remains CLOSED. Machine status, verdicts, fingerprint and the next action
+  live in `loop/CURRENT.md`, which wins over this checkpoint.
+- **Direction 2's shape is the human's ruling of 2026-10-24** (recorded in `loop/TODO.md`): the
+  team-project-workbench PRD is Direction 2's product intent, T1 to T4 materialize as `specs/012-*` to
+  `specs/015-*`, and the PRD FILE stays exactly where it is — another line's untracked `docs/prd/`
+  directory, READ-ONLY, never modified, staged or committed, with this line correcting nothing in it.
+  012 is T1; **T2 (the board view), T3 (the CLI / Agent identity) and T4 (metrics) are NOT opened by this
+  unit**.
+- **012.1's contract — nine objective acceptance items, all PROVED on the closing tree.** (1) the optional
+  `members[]` with `schemaVersion` still 1 and no migration; (2) the optional `assigneeId`, an item without
+  one rendering byte-identically in every existing view; (3) the four default stages seeded once and
+  idempotently; (4) the one explicit turn-on action writing the first member and the four stages in one
+  pass, and opening a workspace that never turned it on writing NOTHING; (5) member-id uniqueness and the
+  dangling-`assigneeId` rejection that does not land the write; (6) removing the last member leaves no
+  `members` field and leaves the seeded stages alone; (7) NOTHING enforced — `role` and `agent` stored and
+  never consulted; (8) ONE spec source through EXACTLY ONE archived change proposal; (9) every claim
+  pinned and proven red by a recorded, reverted mutation.
+- **The human's rulings that bind this unit.** The three Contract Gate decisions of 2026-11-20
+  (`ask_5d273e486152c3adcc71ae49`: DECIDED-1 the turn-on writes the first member, name typed by the human
+  with default 我, and the four stages in one pass; DECIDED-2 `admin` / `member` / `guest` stored and never
+  consulted, project-level visibility out of scope; DECIDED-3 no stage-list versioning now — concurrent-Agent
+  idempotency belongs to T3). **And the post-acceptance waiver of 2026-12-10**: the path where the human
+  deletes ALL FOUR default stages, turns the dimension off and turns it on again is **WAIVED, NOT MET** —
+  it is not "item 3 is met", the contract's acceptance text is byte-unchanged, and no pin claims it.
+- **The chain that closed it.** Builder round 2 built the candidate → **Checker round 1 FAILED /
+  REPAIRABLE_FAILURE** (every gate green; 3 Major + 4 Minor, all in the truthfulness of the evidence record
+  and the pins' falsifiable range) → Goal Gate CONTINUE → Builder repair round 1 closed F1–F7 → **Checker
+  round 2 ALL GREEN / SATISFIED_CANDIDATE** (risk Minor) → Goal Gate CONTINUE again → Builder repair round 2
+  closed N1–N4 → **Checker round 3 (narrow) ALL GREEN / SATISFIED_CANDIDATE** (risk Minor; 0/0/2/1) →
+  **Reviewer trust audit PASS** (risk medium; GOAL_TRUST PASS; seven low findings, no blocker) → **Goal Gate
+  SATISFIED**. Two repair rounds were used; `max_attempts: 3 per failing behavior` was never reached.
+- **What the closing write changed.** The ledger row (the Reviewer's two non-blocker record corrections plus
+  five disclosed follow-ups, gaps 12 to 16), the Goal Gate row, `loop/CURRENT.md`, this checkpoint,
+  `loop/VERIFIERS.md` and the learning artifacts. **No product source and no pin changed**, so no new RED
+  proof was required.
+- **Environment discipline.** **3210 is the human's UAT dev server: OBSERVE ONLY** — never start, stop or
+  restart it; record whether a listener exists and whether PID 53795 exists. **3211 must be free before
+  and after every Playwright run**, and the e2e gates run **SERIALLY**: two concurrent e2e runs in this
+  worktree share the `.next-e2e` distDir and the fixed e2e port, so one run's rebuild replaces the
+  chunks the other is serving and the victim fails in bulk with `ECONNREFUSED ::1:3211` — which reads
+  like a mass product defect. Run e2e gates ALONE, and never judge a verdict on a run that overlapped
+  another.
+- **Evidence location:** `specs/012-team-dimension-model/tasks.md` — the Contract Gate row, the waiver row,
+  the candidate row and the Goal Gate row. The rows for 011 are in 011's own ledger and are NOT rewritten.
+- **Next bounded action:** run the house's **incremental Reviewer** over this closing write, then **commit**
+  on `main` and run the post-commit verification (the full Playwright suite alone, the root suite, the three
+  typechecks, `build:gate`, `openspec validate --specs`, the two Objective Acceptance md5s, and
+  `git diff --exit-code` on the committed tree). No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.

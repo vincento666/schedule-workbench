@@ -236,6 +236,16 @@ export const strings = {
     // 010.2: a refused commit shows the inline error and keeps the last
     // committed value — the popover's existing role=alert pattern.
     weekStartFailed: "周起始保存失败",
+    // 012.1: the team dimension's ONE explicit action on this surface. The
+    // name the human types becomes the first member's name; 我 is the
+    // pre-filled default and the server's own fallback, so the copy lives in
+    // exactly one place.
+    teamMemberNameLabel: "成员名称",
+    teamMemberDefaultName: "我",
+    teamEnable: "开启团队维度",
+    teamEnabled: "团队维度已开启",
+    teamEnableFailed: "开启团队维度失败",
+    teamNameRequired: "成员名称不能为空",
   },
   capacityWarning: {
     tooltip: (scheduled: number, capacity: number) =>

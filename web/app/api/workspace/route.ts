@@ -1,27 +1,35 @@
 import { NextResponse } from "next/server";
 import {
+  enableTeamDimension,
   setDailyCapacityMinutes,
   setWeekStart,
   weekStartSchema,
   type Workspace,
 } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { strings } from "@/app/lib/strings";
 
 export async function PATCH(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     dailyCapacityMinutes?: unknown;
     weekStart?: unknown;
+    enableTeam?: unknown;
+    memberName?: unknown;
   } | null;
 
   const minutes = body?.dailyCapacityMinutes;
   const weekStart = body?.weekStart;
+  const enableTeam = body?.enableTeam;
+  const memberName = body?.memberName;
 
   // 010.1: the week start joins the daily capacity as a writable workspace
   // field. Both are optional, at least one is required, and every value is
   // validated BEFORE any write — a rejected PATCH leaves the workspace alone.
-  if (minutes === undefined && weekStart === undefined) {
+  // 012.1: the team dimension's ONE explicit action joins them as a third
+  // writable field on the SAME route — no new write path.
+  if (minutes === undefined && weekStart === undefined && enableTeam === undefined) {
     return NextResponse.json(
-      { error: "dailyCapacityMinutes or weekStart is required" },
+      { error: "dailyCapacityMinutes, weekStart or enableTeam is required" },
       { status: 400 },
     );
   }
@@ -52,6 +60,21 @@ export async function PATCH(request: Request) {
     start = parsed.data;
   }
 
+  // 012.1: the turn-on writes the first member (the name the human typed) and
+  // the four default stages in ONE pass. The name defaults to the surface's
+  // own pre-filled value, so the copy lives in ONE place — the string table.
+  let teamMemberName: string | undefined;
+  if (enableTeam !== undefined) {
+    if (enableTeam !== true) {
+      return NextResponse.json({ error: "enableTeam must be true" }, { status: 400 });
+    }
+    const rawName = memberName === undefined ? strings.settings.teamMemberDefaultName : memberName;
+    if (typeof rawName !== "string" || !rawName.trim()) {
+      return NextResponse.json({ error: "memberName must be a non-empty string" }, { status: 400 });
+    }
+    teamMemberName = rawName.trim();
+  }
+
   try {
     const root = getWorkspaceRoot();
     // At least one field is required, so at least one write runs. The week
@@ -62,6 +85,9 @@ export async function PATCH(request: Request) {
     }
     if (capacity !== undefined) {
       workspace = await setDailyCapacityMinutes(root, capacity);
+    }
+    if (teamMemberName !== undefined) {
+      workspace = await enableTeamDimension(root, teamMemberName);
     }
     return NextResponse.json({ workspace });
   } catch (error) {

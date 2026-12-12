@@ -2,7 +2,7 @@
 // implementation behind Next.js API routes is replaceable without changing the
 // UI. Browser components must not import storage (node:fs) code directly.
 
-import type { ActiveTimer, Project, ProjectColorToken, ScheduleItem, Stage, StageColorToken, TimerMode } from "@schedule-workbench/core";
+import type { ActiveTimer, Member, Project, ProjectColorToken, ScheduleItem, Stage, StageColorToken, TimerMode } from "@schedule-workbench/core";
 
 import type { WeekStart } from "./lib/week-start";
 
@@ -12,6 +12,12 @@ export interface WorkspaceState {
     weekStart?: WeekStart;
     /** Raw optional: unset means the client applies the 480 fallback. */
     dailyCapacityMinutes?: number;
+    /**
+     * 012.1: the workspace's members. ABSENT means the team dimension is off.
+     * The field is STORED and never CONSULTED — the client never branches on
+     * a member's role or agent flag.
+     */
+    members?: Member[];
   };
   today: string;
   rangeStart: string;
@@ -128,4 +134,9 @@ export interface ScheduleAdapter {
   stopTimer(): Promise<TimerResult>;
   updateDailyCapacity(minutes: number): Promise<boolean>;
   updateWeekStart(weekStart: WeekStart): Promise<boolean>;
+  /**
+   * 012.1: the ONE explicit action that turns the team dimension on. It is
+   * the EXISTING workspace route with one extra field — no new write path.
+   */
+  enableTeamDimension(memberName: string): Promise<boolean>;
 }

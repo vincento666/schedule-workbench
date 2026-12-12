@@ -490,6 +490,18 @@ export function PrototypeWorkspace() {
     return true;
   }
 
+  // 012.1: the team dimension's ONE explicit action. Like the other settings
+  // commits it is workspace config, not item data, so it is intentionally NOT
+  // pushed onto the undo stack. The state is RE-READ after the commit — the
+  // server's answer (the member and the four default stages) is what lands
+  // on screen, not the click.
+  async function commitEnableTeamDimension(memberName: string): Promise<boolean> {
+    const ok = await adapter.enableTeamDimension(memberName);
+    if (!ok) return false;
+    await loadState();
+    return true;
+  }
+
   useEffect(() => {
     let cancelled = false;
     loadState()
@@ -2318,8 +2330,13 @@ function handleDragStart(event: DragStartEvent) {
             anchor={settingsAnchor}
             capacity={dailyCapacity}
             weekStart={state.workspace.weekStart ?? "monday"}
+            // 012.1: the dimension is ON when the workspace carries members.
+            // Its ABSENCE means off — the state of every workspace that never
+            // turned it on.
+            teamEnabled={(state.workspace.members?.length ?? 0) > 0}
             onCommit={commitDailyCapacity}
             onWeekStartCommit={commitWeekStart}
+            onEnableTeam={commitEnableTeamDimension}
             onClose={() => setSettingsAnchor(null)}
           />
         ) : null}

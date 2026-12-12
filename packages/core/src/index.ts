@@ -30,6 +30,10 @@ export {
   getDailyCapacityMinutes,
   setDailyCapacityMinutes,
   setWeekStart,
+  enableTeamDimension,
+  addMember,
+  removeMember,
+  setMembers,
 } from "./application/schedule-service.js";
 export {
   exportWorkspace,
