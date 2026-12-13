@@ -9,10 +9,10 @@ Every violation-message template the checker can print has an individual red pro
 | worktree | `/Users/vincento/work/develop/schedule-workbench-loop-refactor` |
 | branch | `hygiene/loop-compound-refactor` |
 | base commit | `4ea11d1` |
-| checker | `loop/check-loop.py`, md5 `28e500b61d1fdfb0af3bbbe9b3973267` |
+| checker | `loop/check-loop.py`, md5 `e3081392d4dec2f985473eee165334ba` (was `28e500b61d1fdfb0af3bbbe9b3973267`; see the addendum at the end) |
 | python | `Python 3.9.6` (the checker is 3.9-compatible and dependency-free) |
 | frozen clock | `--today 2026-12-12` on every run |
-| harness | `/tmp/loop-sweep/run.sh` (outside the repository; rebuilds the copies, reruns every case, prints the table below) |
+| harness | `specs/loop-harness-refactor/harness/run.sh` (archived in this repository; rebuilds the copies under `$LOOP_SWEEP_SCRATCH`, default `/tmp/loop-sweep`, reruns every case, prints the table below) |
 
 The copy is made with
 
@@ -38,7 +38,7 @@ python3 "$tmp/tree/loop/check-loop.py" --root "$tmp/tree" --today 2026-12-12
 exit code **0**, stdout:
 
 ```
-loop check passed: active 12/12 blocks (21953 B / 22000, oldest last-seen 51 days), inbox 3/15, rules 16/20 (10 enforced), retired lessons 5, retired rules 0, todo 25/25, unresolved verifier tokens: pnpm
+loop check passed: active 12/12 blocks (21954 B / 22000, oldest last-seen 51 days), inbox 2/15, rules 16/20 (10 enforced), retired lessons 5, retired rules 0, todo 25/25, unresolved verifier tokens: pnpm, the
 ```
 
 stderr: empty.
@@ -47,14 +47,20 @@ stderr: empty.
 
 | | |
 |---|---|
-| `self.add(...)` call sites in the checker | 93 |
-| distinct violation-message templates (AST census) | **93** |
-| templates with an individual red proof | **93** |
+| `self.add(...)` call sites in the checker | 100 |
+| distinct violation-message templates (AST census) | **94** |
+| templates with an individual red proof | **94** |
 | templates without a red proof | **0** |
 
 The census follows the agreed method exactly: `loop/check-loop.py` is parsed with `ast`; for every `self.add(rel_path, message, ...)` call site the string literals that form the message expression are taken (when the message is `"..." % (...)`, only the left side is kept); the literals are joined into one template per call site; the templates are de-duplicated. Each template is then turned into a regex by replacing `%s`, `%d` and `%r` with `.+?` and escaping the rest, and it is tested against every violation line the sweep recorded.
 
-**Census count note.** The briefing said 90 templates; the method above, applied verbatim to this file, yields **93** distinct templates from 99 `self.add` call sites (`missing or unreadable` is shared by 6 of those sites and `the %s field is %d B, over the budget of %d B` by 2). The 93 templates proved here are a superset of any 90-template subset of the same census, so the acceptance item holds under either count. Two further templates exist outside the `self.add` census because they are emitted by `checker.add` in `main()`; they are covered in section 5.
+**Census count note.** The briefing said 90 templates; the method above, applied verbatim to this file, yields **94** distinct templates from 100 `self.add` call sites (`missing or unreadable` is shared by 6 of those sites and `the %s field is %d B, over the budget of %d B` by 2). The 94 templates proved here are a superset of any 90-template subset of the same census, so the acceptance item holds under either count. Two further templates exist outside the `self.add` census because they are emitted by `checker.add` in `main()`; they are covered in section 5.
+
+**The count moved on 2026-12-13** (the addendum at the end of this file): the checker's six changes took
+the census from 93 templates / 99 call sites to **94 / 100** — one new template (`an ACTIVE row's command
+%r cannot be resolved on this shell`) and one new call site (the malformed-rules-row branch registers
+the rule name). No template changed index, so every case below still proves the template it was written
+for.
 
 Where one recorded line matches more than one template (a generic `%s has ...` template also matches a prefixed message), the line is attributed to the **most specific** template — the one with the most literal text — so no template is credited with another one's proof.
 
@@ -259,7 +265,7 @@ def setup_git_fixture(tree):
     return sha
 ```
 
-The harness that runs all of this is `/tmp/loop-sweep/sweep.py`; `bash /tmp/loop-sweep/run.sh` rebuilds the copies and reruns every case.
+The harness that runs all of this is `specs/loop-harness-refactor/harness/sweep.py`; `bash specs/loop-harness-refactor/harness/run.sh` rebuilds the copies and reruns every case.
 
 ### C01 — loop/TODO.md gets invalid UTF-8 bytes
 
@@ -1973,9 +1979,83 @@ These came out of the sweep. `loop/check-loop.py` was **not** modified; each ite
 ## 8. Reproducing this
 
 ```sh
-bash /tmp/loop-sweep/run.sh              # rebuild the copies, rerun every case, print the table
-bash /tmp/loop-sweep/run.sh --only C42   # one case
-bash /tmp/loop-sweep/run.sh --json out.json
+bash specs/loop-harness-refactor/harness/run.sh              # rebuild the copies, rerun every case, print the table
+bash specs/loop-harness-refactor/harness/run.sh --only C42   # one case
+bash specs/loop-harness-refactor/harness/run.sh --json out.json
 ```
 
-The harness lives outside the repository and writes only under `/tmp/loop-sweep/work`.
+The harness is archived in this repository at `specs/loop-harness-refactor/harness/` and writes only under
+`$LOOP_SWEEP_SCRATCH/work` (default `/tmp/loop-sweep/work`) — never inside the repository. The recorded
+outputs in this file were measured with the default scratch root; a re-run with a different
+`LOOP_SWEEP_SCRATCH` changes only the scratch path printed inside case C83's message.
+
+**This document is a record of a run, not a generated artifact.** The script that laid it out was
+written against the pre-2026-12-13 sweep and is deliberately NOT archived: running it would rewrite
+this file with the old checker md5, the old 012.1 case anchors and volatile `/tmp` pointers. What the
+archived harness reproduces is the evidence itself — every one of the 94 cases, the coverage line and
+the green control — plus `shapes.py` for the seventeen catch-all shapes of `red-proofs-fixes.md` §5.
+
+## 9. Addendum — the checker changed on 2026-12-13 (the seven disclosed limitations are fixed)
+
+The checker is now md5 `e3081392d4dec2f985473eee165334ba`. Its changes, their red proofs and the
+limitations they close are in `specs/loop-harness-refactor/red-proofs-fixes.md`; this section records
+what moved in THIS file — the case table, the collateral table and the coverage line.
+
+### The measured coverage line
+
+```
+$ bash specs/loop-harness-refactor/harness/run.sh
+GREEN CONTROL  exit=0  stdout=loop check passed: active 12/12 blocks (21954 B / 22000, oldest last-seen 51 days), inbox 2/15, rules 16/20 (10 enforced), retired lessons 5, retired rules 0, todo 25/25, unresolved verifier tokens: pnpm, the
+coverage: 94 templates, 94 proved, 0 unproved
+```
+
+**94 templates, 94 proved, 0 unproved.** The census moved from 93 templates / 99 call sites to
+94 / 100; every earlier case still proves the template it was written for, because no template changed
+index.
+
+### The new case
+
+| case | template proved | mutation (one line) | exit | violation line(s) printed |
+|---|---|---|---|---|
+| C94 | `an ACTIVE row's command %r cannot be resolved on this shell` | one ACTIVE row whose command is `sweep-missing-tool --flag`, run with `--require-resolvable` | 1 | the 11 lines of the run — the 7 `pnpm` rows the tree already carried, the fixture's own `sweep-missing-tool --flag` row, and the reconciled `## 013-board-view` row whose Command cell holds prose |
+
+The case needs the flag, so the harness grew a per-case `extra` argument; the census and the regex
+attribution are unchanged.
+
+### The cases whose recorded output changed
+
+| case | before | after |
+|---|---|---|
+| C41 | `loop/LESSONS.md: Candidate Inbox: entry L-003 has 1631 characters of budgeted fields, over the budget of 1500` **and** the per-field line `... has a Context field of 201 characters, over the budget of 200` | `loop/LESSONS.md: Candidate Inbox: entry L-003 has 1631 characters across all its fields, over the budget of 1500` — ONE line, and no per-field line: the four budgeted fields sit exactly at their caps |
+| C46 | the cell-count line **and** `loop/LESSONS-RULES.lock: the baseline rule 'Kill processes only by port-verified PID' is in neither the active rules table nor the retired rules` | the cell-count line only — the malformed row keeps its rule name in the active set |
+
+**§4's collateral table is superseded for C41 and C46**: neither case prints a collateral line any
+more. Every other case in §4 is unaffected.
+
+### The cases whose ANCHORS were re-pointed
+
+The concurrent reconciliation replaced `012.1`'s records with `013.1`'s (see
+`specs/loop-harness-refactor/merge-reconciliation.md`), so the case anchors that named the old records
+no longer existed and the cases errored instead of firing. Their mutations were re-pointed at the
+reconciled records; the templates they prove are unchanged:
+
+| case | old anchor | new anchor |
+|---|---|---|
+| C02, C77, C78 | `contract: specs/012-team-dimension-model/spec.md` | `contract: specs/013-board-view/spec.md` |
+| C21 | `### L-001 Never re-derive` (deleted on the main line) | `### L-002 dnd-kit` and `### L-003 …` |
+| C22 | the duplicate was made against `L-001` | the duplicate is made against `L-002` |
+| C24 | 13 extra entries (16 entries with the old 3) | 14 extra entries (16 entries with the reconciled 2) |
+| C76 | `status: contracted` | `status: repairing` |
+| C79 | the reconciled `loop/CURRENT.md` carries no `review_fingerprint`, so the case now INSERTS one | `review_fingerprint: deadbeef` |
+| C80 | `state: UNIT_012_1_CLOSED` | `state: UNIT_013_1_CLOSING` |
+| C82 | the fixture's `base:` anchor | `base: 4ea11d1` |
+| C85 | `012.1` in `loop/STATE.md` | `013.1` |
+| C86 | `current_unit: 012.1` | `current_unit: 013.1` |
+
+### The harness's other change
+
+The green control needs the main line's `specs/013-board-view/`, which the branch worktree does not
+have: the reconciled `loop/CURRENT.md` points at it, so the copy is red with two path violations that
+have nothing to do with the checker. The harness copies that directory into its scratch copy — the same
+clearance `specs/loop-harness-refactor/merge-reconciliation.md` §4 names — and writes nothing inside the
+repository.

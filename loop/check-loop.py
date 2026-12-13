@@ -10,6 +10,7 @@ against a tree that does not have the new structure yet.
 Usage:
     python3 loop/check-loop.py [--root DIR] [--today YYYY-MM-DD]
                                 [--growth-base SHA] [--require-nonpositive-growth]
+                                [--require-resolvable]
 
     --root DIR    the repository root (default: the parent directory of the
                   script's own directory). Every path below is relative to it.
@@ -20,6 +21,11 @@ Usage:
     --require-nonpositive-growth
                   with --growth-base, a positive TOTAL net growth is a
                   violation; without the flag it is report-only.
+    --require-resolvable
+                  an ACTIVE verifier row whose command cannot be resolved on
+                  this shell is a violation; without the flag it is
+                  report-only (the default keeps the gate green on a shell
+                  that lacks the project's toolchain).
 
 Exit codes: 0 = no violations, 1 = violations, 2 = usage error.
 
@@ -44,6 +50,11 @@ Measured conventions (so every number below is reproducible):
   fenced TEMPLATE block that lists the field names without an entry heading:
   the lines inside a fence are blanked before the entries are read, so a
   template is never mistaken for an entry or for an entry's fields.
+* A table row's cells are split on the UNESCAPED pipes only: a backslash-
+  escaped pipe (`\|`) is a literal character inside a cell, not a separator.
+* A Candidate Inbox entry's TOTAL budget is measured on EVERY field value of
+  the entry, so an entry can exceed the total while each budgeted field stays
+  under its own cap.
 * A "path token" is a token that starts with one of the known repository
   roots and is therefore expected to exist under --root: loop, specs,
   openspec, web, packages, tests, src, docs, scripts, artifacts. A trailing
@@ -120,6 +131,7 @@ TODO_CLOSED_MARKERS = ("RESOLVED", "DONE by", "This row is closed", "REFUTED")
 PATH_TOKEN_RE = re.compile(
     r"^(?:loop|specs|openspec|web|packages|tests|src|docs|scripts|artifacts)/[^\s`|]+$"
 )
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 ACTIVE_ID_RE = re.compile(r"^A-\d{2}$")
 INBOX_ID_RE = re.compile(r"^L-\d+$")
@@ -128,6 +140,9 @@ BASE_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
 CURRENT_KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(.*)$")
 FIELD_RE = re.compile(r"^-\s+([^:]+):\s*(.*)$")
 
+# `checker`, `reviewer` and `review_fingerprint` are deliberately NOT required: the house clears them
+# at every unit transition (a stale fingerprint freezes product writes), so a pointer between units
+# carries none. They are validated when present.
 CURRENT_REQUIRED_FIELDS = (
     "project",
     "mode",
@@ -138,9 +153,6 @@ CURRENT_REQUIRED_FIELDS = (
     "current_unit",
     "state",
     "status",
-    "checker",
-    "reviewer",
-    "review_fingerprint",
     "verifier",
     "evidence_location",
     "branch",
@@ -221,8 +233,19 @@ def find_section(lines, heading):
 
 
 def split_cells(line):
-    stripped = line.strip()
-    return [cell.strip() for cell in stripped.strip("|").split("|")]
+    """Split a table row into its cells.
+
+    Only the UNESCAPED pipes separate cells: a backslash-escaped pipe (`\\|`)
+    is a literal character inside a cell. The escape is removed from the cell
+    it appears in.
+    """
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+    cells = CELL_SPLIT_RE.split(body)
+    return [cell.strip().replace("\\|", "|") for cell in cells]
 
 
 def is_separator(cells):
@@ -379,9 +402,10 @@ def git_run(root, args):
 
 
 class LoopCheck(object):
-    def __init__(self, root, today):
+    def __init__(self, root, today, require_resolvable=False):
         self.root = root
         self.today = today
+        self.require_resolvable = require_resolvable
         self.violations = []
         self.active_blocks = 0
         self.active_bytes = 0
@@ -682,19 +706,21 @@ class LoopCheck(object):
             ("Next use", next_use, NEXT_USE_CAP),
             ("Why not executable", why, WHY_CAP),
         )
-        total = 0
         for name, value, cap in budgets:
-            total += len(value)
             if len(value) > cap:
                 self.add(
                     rel_path,
                     "%s has a %s field of %d characters, over the budget of %d"
                     % (prefix, name, len(value), cap),
                 )
+        # The total budget counts EVERY field value of the entry, not only the
+        # budgeted ones: the four caps above sum to exactly the total, so a
+        # total counted over them alone could never fire.
+        total = sum(len(value.strip()) for value in fields.values())
         if total > ENTRY_TOTAL_CAP:
             self.add(
                 rel_path,
-                "%s has %d characters of budgeted fields, over the budget of %d"
+                "%s has %d characters across all its fields, over the budget of %d"
                 % (prefix, total, ENTRY_TOTAL_CAP),
             )
 
@@ -723,16 +749,23 @@ class LoopCheck(object):
             )
         names = set()
         for number, (line, cells) in enumerate(rows, 1):
-            if len(cells) != 4:
+            malformed = len(cells) != 4
+            if malformed:
                 self.add(
                     rel_path,
                     "rules row %d has %d cells, expected 4" % (number, len(cells)),
                 )
+            # The first cell of a row names a rule, even when the row is
+            # malformed: a skipped row would drop its rule from the active set
+            # and make the baseline lock misattribute it.
+            rule = cells[0].strip() if cells else ""
+            if rule:
+                if rule in names:
+                    self.add(rel_path, "the rules table repeats the rule %r" % (rule,))
+                names.add(rule)
+            if malformed:
                 continue
-            rule, executor, evidence, status = cells
-            if rule in names:
-                self.add(rel_path, "the rules table repeats the rule %r" % (rule,))
-            names.add(rule)
+            executor, evidence, status = cells[1:]
             lowered = status.strip().lower()
             if not (lowered.startswith("enforced") or lowered.startswith("partial") or lowered.startswith("prose-only")):
                 self.add(
@@ -1144,6 +1177,7 @@ class LoopCheck(object):
                     % (title, ", ".join(sorted(allowed))),
                 )
         unresolved = set()
+        unresolved_commands = []
         for line in lines:
             stripped = line.strip()
             if not stripped.startswith("|"):
@@ -1172,7 +1206,18 @@ class LoopCheck(object):
             if (self.root / first).exists():
                 continue
             unresolved.add(first)
+            if command not in unresolved_commands:
+                unresolved_commands.append(command)
         self.unresolved_tokens = sorted(unresolved)
+        # Report-only by default: a shell without the project's toolchain
+        # would otherwise fail the gate on rows that are fine elsewhere.
+        if self.require_resolvable:
+            for command in unresolved_commands:
+                self.add(
+                    rel_path,
+                    "an ACTIVE row's command %r cannot be resolved on this shell"
+                    % (command,),
+                )
 
     # -- 11: the growth report -------------------------------------------
 
@@ -1266,6 +1311,11 @@ def parse_args(argv=None):
         action="store_true",
         help="fail when the growth report's total net growth is positive",
     )
+    parser.add_argument(
+        "--require-resolvable",
+        action="store_true",
+        help="fail when an ACTIVE verifier row's command cannot be resolved on this shell",
+    )
     return parser.parse_args(argv)
 
 
@@ -1281,7 +1331,7 @@ def main(argv=None):
         print("usage error: --root is not a directory: %s" % (root,), file=sys.stderr)
         return 2
 
-    checker = LoopCheck(root, today)
+    checker = LoopCheck(root, today, require_resolvable=args.require_resolvable)
     try:
         checker.run()
     except Exception as exc:  # never crash: an internal problem is a violation

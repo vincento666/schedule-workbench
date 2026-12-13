@@ -310,11 +310,17 @@ reachable days of the visible week — so the rewrite cannot silently weaken wha
 Evidence: 011.5 (2026-11-14), the rewritten 011.1 timeline pin.
 ```
 
+
 ## Candidate Inbox
 
-The buffer between a Compound Gate and the Active section. An entry stays here only while it is
-genuinely undigested; the cap is 15 and the checker enforces it. Each entry starts with a
-`### L-NNN <title>` heading followed by these single-line fields:
+
+Candidates are digested into the root `AGENTS.md` and the `## Active Lessons` section above at every
+Compound Gate. A digested entry is DELETED from this inbox, not parked here: the one-line pointer that
+records where it went lives in `loop/LESSONS-ARCHIVE.md`, which no Loop reads. An entry stays here only
+while it is genuinely undigested.
+
+The cap is 15 and `loop/check-loop.py` enforces it. Each entry starts with a `### L-NNN <title>` heading
+followed by these single-line fields:
 
 ```text
 - Seen: <how many times, with the dates>
@@ -333,21 +339,6 @@ genuinely undigested; the cap is 15 and the checker enforces it. Each entry star
 - Promotion candidate: AGENTS.md | Active Lessons | solution document | verifier/eval | RepoWiki | none
 ```
 
-### L-001 Never re-derive the diff fingerprint while a gate is in flight
-
-- Seen: 1 (2026-12-12)
-- Status: inbox
-- Class: judgment
-- Date: 2026-12-12
-- LastSeen: 2026-12-12
-- Context: unit 012.1's post-commit verification: the Orchestrator re-derived the diff fingerprint while the full Playwright suite was still running
-- Observation: never re-derive the diff fingerprint while a gate is in flight. A gate can transiently rewrite tracked files (the e2e run rewrites `web/next-env.d.ts` for its own distDir), so a fingerprint measured mid-run reads as a phantom drift that no tree state explains. Measure only on a quiet tree, after the gate has exited.
-- Evidence: measured on the tree over base 021e4a1 with unit 012.1's candidate committed: the mid-run fingerprint differed from the post-run one, while `git status --porcelain=v1` showed only the other line's untracked `docs/` in both cases
-- Source roles: Orchestrator.
-- Why not executable: whether a gate is in flight is a runtime fact; a static check cannot know it
-- Next use: any fingerprint re-derivation that overlaps a gate, build or e2e run
-- Promotion candidate: AGENTS.md
-
 ### L-002 dnd-kit's onDragMove receives a one-render-stale `over`
 
 - Seen: 2 (2026-08-27, 2026-10-25)
@@ -363,6 +354,7 @@ genuinely undigested; the cap is 15 and the checker enforces it. Each entry star
 - Next use: any drag preview that resolves its target from `over`
 - Promotion candidate: Active Lessons
 
+
 ### L-003 boundingBox() on a possibly-absent element auto-waits to the test timeout
 
 - Seen: 1 (2026-10-23)
@@ -377,6 +369,7 @@ genuinely undigested; the cap is 15 and the checker enforces it. Each entry star
 - Why not executable: the auto-wait is Playwright's runtime behaviour; a static check cannot see it
 - Next use: any probe that measures a possibly-absent element
 - Promotion candidate: none
+
 
 ## Convergence discipline
 

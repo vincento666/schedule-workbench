@@ -89,7 +89,6 @@ from it either — it held no entry on arrival. The candidates below were harves
 - A gate's FAILING log must not be overwritten by the passing re-run, and an evidence file's name must match its content — distilled into the root `AGENTS.md` on 2026-12-12 as its own bullet. Context: unit 012.1 — the Checker's F7 (`FIX-a11y-contrast.txt` was named as the preserved original failure but carried only the post-fix pass log), closed by M17's reproduction under a content-matching name.
 - A mutation proven by running ONE filtered test does not show every pin it reddens — re-prove against the full spec — distilled into the root `AGENTS.md` on 2026-12-12 as its own bullet. Context: unit 012.1 — the Builder's own correction of its round-1 carry-forward log, where the filtered run hid the second red that `R2-M7` then showed.
 - The frozen-clock bullet's DIRECTION was completed rather than duplicated: the drift that makes the fixture overdue can be a server day LATER as much as an earlier frozen date, and the agreement assertion must therefore sit BEFORE the surface navigation — merged into the root `AGENTS.md`'s existing pin/calendar bullet on 2026-12-12, which is its home inside that file. Context: unit 012.1 — the Checker's round-2 finding N2, measured out of tree in both directions.
-
 ## 2026-12-12 — the loop-harness refactor's prune (non-core and long-unused)
 
 The human's ruling of 2026-12-12 (DECIDED-1 in `specs/loop-harness-refactor/spec.md`): prune what is
@@ -216,3 +215,32 @@ execution. The section is capped at 24000 B by `loop/context-pack.sh` (`LOOP_CON
 when it would exceed the cap, PRUNE per the rule in `loop/README.md` instead of raising the cap. Raising
 the cap is a separate, human-visible decision recorded in `loop/TODO.md`.
 ```
+
+## 2026-12-13 — the reconciliation with the main line (the loop-harness refactor re-based on unit 013.1)
+
+This branch's records were rebuilt as the main line's unit-013.1 records plus the refactor's structural
+rules, so that the two lines can be merged. Every rule that forces text OUT of a record keeps that text
+verbatim in `loop/CURRENT-HISTORY.md`, `loop/VERIFIERS-ARCHIVE.md` or `loop/LESSONS-ARCHIVE.md`; nothing is
+dropped. One consequence is worth naming here:
+
+- **L-001 (the mid-gate fingerprint) does NOT survive as an inbox entry.** The main line digested it into the
+  root `AGENTS.md` and DELETED it on 2026-12-13; that line's own entry (below) records where it went. Its
+  original text is preserved in this file's pre-refactor Candidate Inbox section.
+
+## 2026-12-13 — unit 013.1's Compound Gate (the inbox's one entry was digested and DELETED)
+
+The `## Candidate Inbox` held ONE entry on arrival (2026-12-12, the mid-gate fingerprint) and it is DELETED
+here, digested into the root `AGENTS.md`. The Active Lessons section measures 23756 B against the 24000 B
+cap on this tree, so it was NOT extended and no prune was performed — a prune is the human's to order. Two
+further candidates were harvested from this unit's Builder / Checker / Reviewer outputs and digested
+directly into their carriers.
+
+- Never re-derive the diff fingerprint while a gate is in flight — a gate can transiently rewrite tracked files, so a mid-run fingerprint reads as a phantom drift that no tree state explains — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: the inbox entry of 2026-12-12 (unit 012.1's post-commit verification), carried into unit 013.1 and observed again when the e2e run rewrote `web/next-env.d.ts` for its own distDir.
+- A repair round that CHANGES the pin file invalidates every earlier mutation proof, and restating the ledger's anchor does not satisfy a NORMATIVE contract clause — the proofs must be re-run against the final pin file — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: unit 013.1 — Checker round 2's Minor m2 offered "re-verify or restate the anchor", but the contract's `RED/TDD (013.1)` clause requires "against the FINAL pin file", so repair round 2 re-ran all 14 round-0 mutations on the final pin file (13 red, M7a honestly not red).
+- Decisive evidence must not live only in a volatile directory — archive it into the repository or inline the decisive facts in the ledger BEFORE the commit, or the commit freezes pointers into a directory that will vanish — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: unit 013.1 — the Reviewer's trust audit returned PASS at MEDIUM risk chiefly because the 14 mutation logs existed only under `/tmp`; they are now archived in the repository and the per-mutation red table is inlined in the ledger row.
+
+Nothing else was promoted. The remaining candidates were already carried by existing bullets: a record's
+self-proof going stale when a later record sweep edits the same tree is the existing "a record's numbers are
+assertions about the tree they were measured on" bullet, and naming an md5 to disambiguate two same-named
+files is folded into the re-anchoring bullet above.
+

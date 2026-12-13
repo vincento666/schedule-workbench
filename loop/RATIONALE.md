@@ -319,3 +319,79 @@ The contract is `specs/loop-harness-refactor/spec.md`; the text below is copied 
   action `next` names. `review_fingerprint` is **not** re-derived and **not** cleared: it stays the record
   of unit 012.1's closing tree. What leaves the pointer is narrative that the ledger, the commit message and
   `loop/CURRENT-HISTORY.md` already carry.
+
+## 2026-12-13 — the README compression (the removed wording, verbatim)
+
+`loop/README.md` was compressed from 159 lines to 149 (the contract's acceptance item 11 caps the rules
+file at 150 lines). No rule and no pointer was dropped: every markdown link and every path reference
+survives, and the wording that was reworded or de-duplicated is quoted VERBATIM below, so nothing is
+lost. Each entry names the text as it stood before the compression and where it now lives.
+
+1. Opening paragraph — the initialization evidence and the three feedback loops:
+
+   > the dated human rulings, the initialization evidence, the three feedback loops and this file's pre-refactor text are in [RATIONALE.md](RATIONALE.md).
+
+   Now: "This file is the rules; the dated human rulings and this file's pre-refactor text are in
+   [RATIONALE.md](RATIONALE.md)." The initialization evidence stays in the Directory Map row for
+   `RATIONALE.md`; the three feedback loops are this file's own "## Three Feedback Loops" section.
+
+2. Read Order, item 2 — the parent/work item:
+
+   > Run `context-pack.sh --role <orchestrator|builder|checker|reviewer>` for the active behavior contract, the optional parent/work item and the verifier excerpt.
+
+   Now: "Run `context-pack.sh --role <orchestrator|builder|checker|reviewer>` for the active behavior
+   contract, the optional work item and the verifier excerpt." The parent/ and the work item are the same
+   optional item in this harness.
+
+3. Stage Checkpoint — the create-and-report instruction:
+
+   > Create and report the same checkpoint before a material handoff or a likely context boundary when progress occurred.
+
+   Now: "Report the same checkpoint before a material handoff or likely context boundary when progress
+   occurred." The checkpoint itself is created by the sentence above it ("the Orchestrator replaces ...
+   the `STATE.md` checkpoint with ..."), so the create half was a restatement.
+
+4. Readiness And Automation — the sentence that became a clause, and the skill's directory:
+
+   > run `python3 loop/check-loop.py` after material harness changes.
+
+   > The template's `audit_loop.py` lives outside this repository, in the universal-work-loop skill's `scripts/` directory.
+
+   Now: "run `python3 loop/check-loop.py` after material harness changes; `--require-resolvable` makes an
+   unresolvable ACTIVE verifier command a violation (default: report-only)." and "The template's
+   `audit_loop.py` lives outside this repository, in the universal-work-loop skill's `scripts/`." The new
+   clause is a rule that did not exist before this unit (see `loop/check-loop.py`'s
+   `--require-resolvable`).
+
+5. Directory Map — the three rows that were merged, and the parenthetical that was dropped:
+
+   > context-pack.sh, check-loop.py  # Bounded active-section context; the records' static self-check (blocks at the Compound Gate)
+
+   > VERIFIERS.md                    # Global gates, the current unit's rows, product re-entry
+
+   > TODO.md, automation-spec.md     # Deferred harness capabilities; Time/Proactive activation contract
+
+   Now one row each, merged with their neighbours:
+
+   > spec-flow.md, context-pack.sh, check-loop.py  # Change classification and contract path; bounded active-section context; the records' static self-check
+
+   > CURRENT.md, STATE.md, VERIFIERS.md  # Machine runtime authority; replaceable recovery checkpoint, never a gate; global gates, the unit's rows, product re-entry
+
+   > LESSONS.md, LESSONS-RETIRED.md, LESSONS-RULES.lock, TODO.md, automation-spec.md  # The lessons ledger, its retirement registry, its baseline lock; deferred harness capabilities; Time/Proactive activation contract
+
+   The dropped parenthetical "(blocks at the Compound Gate)" is the Compound Gate section's own rule
+   ("Run `python3 loop/check-loop.py` at every Compound Gate and before a unit's closing commit").
+
+6. Main Flow — the block, before and after:
+
+   > Open Loop -> Contract Gate -> Outer Goal/Loop when long-running
+   >           -> Closed Loop -> Checker -> Reviewer -> Compound Gate
+   >           -> incremental Reviewer if learning writes -> Goal Gate
+   >           -> Commit/Deliver -> Record -> Next / Stop
+
+   Now:
+
+   > Open Loop -> Contract Gate -> Outer Goal/Loop when long-running -> Closed Loop -> Checker -> Reviewer
+   >           -> Compound Gate -> incremental Reviewer if learning writes -> Goal Gate -> Commit/Deliver -> Record -> Next / Stop
+
+   The same steps in the same order; only the line breaks changed.

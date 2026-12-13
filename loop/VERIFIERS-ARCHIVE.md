@@ -382,6 +382,48 @@ review verdicts and both diff fingerprints are recorded in this section and in t
 pointer. (011.2 is closed too — see the closure paragraph above — and the pointer's `base` has since advanced
 past the slice's two closure commits to the Product Re-entry Review's commit.)
 
+## 012-team-dimension-model
+
+**ACTIVE — the human accepted the contract on 2026-11-20** (the Contract Gate settled in ONE questionnaire
+round, `ask_5d273e486152c3adcc71ae49`). The contract is `specs/012-team-dimension-model/spec.md`; the
+evidence ledger is `specs/012-team-dimension-model/tasks.md`.
+
+012 is Direction 2's T1: the workspace gains an OPTIONAL `members[]`, the item gains an OPTIONAL
+`assigneeId`, and the four default stages are seeded once and idempotently — the team is MODELLED, never
+enforced. There is no login, no session, no auth middleware and no cross-device sync. The PRD that
+carries this intent lives in another line's untracked `docs/prd/` directory and is READ-ONLY here.
+
+**Unit 012.1 is CLOSED at the Goal Gate (SATISFIED 2026-12-12); its candidate is on the working tree over
+base `021e4a1` and is NOT yet committed.** The gates below are the ones the unit rests on, and the last
+full run of them is the Checker's round 3 (root suite **35 files / 236 tests**, three typechecks, the
+focused spec **11 passed**, the FULL Playwright suite **334 passed** run ALONE, `build:gate`,
+`openspec validate --specs` **4/4**, the distDir restored, the 002 baseline byte-identical). The
+`git diff --exit-code` row is the **post-commit** clause: it is written against the tree AFTER the commit
+and is neither reported as met nor counted as a unit failure while the candidate is uncommitted.
+
+| Status | Purpose | Command |
+|---|---|---|
+| ACTIVE | root regression | `pnpm run test` |
+| ACTIVE | root typecheck | `pnpm run typecheck` |
+| ACTIVE | web typecheck | `pnpm --filter web run typecheck` |
+| ACTIVE | core typecheck | `pnpm --filter @schedule-workbench/core run typecheck` |
+| ACTIVE | browser E2E | `pnpm --filter web exec playwright test` |
+| ACTIVE | focused spec for 012.1's pins (a subset of the row above, not a substitute) | `pnpm --filter web exec playwright test e2e/<012.1's spec file>` |
+| ACTIVE | web production build | `pnpm --filter web run build:gate` |
+| ACTIVE | truth layer | `openspec validate --specs` |
+| ACTIVE | gate write-isolation, tracked (008.1) | `git diff --exit-code && git diff --cached --exit-code` |
+| ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
+| ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
+| ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
+| NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **012 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
+
+The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev
+server on 3210 and `.local-data/default-workspace` must never be touched. The e2e gates must run
+**serially** in this worktree — two concurrent e2e runs share the `.next-e2e` distDir and the fixed e2e
+port, so one run's rebuild replaces the chunks the other is serving and the victim fails in bulk with
+`ECONNREFUSED ::1:3211`, which reads like a mass product defect. The build gate MUST use `.next-gate`
+whenever that dev server may be live.
+
 ## 009-view-consistency-completion (closed)
 
 Active gates for the accepted 009 contract

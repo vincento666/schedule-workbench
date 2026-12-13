@@ -167,3 +167,134 @@ the accepted contract, not here.
   `git diff --exit-code` on the committed tree). No push, no deploy.
 
 Replace this checkpoint rather than appending a progress log.
+
+## `loop/CURRENT.md` at the main line's unit 013.1 — the text the budgets forced out (verbatim)
+
+The main line's pointer for unit 013.1 carries three fields and two comment blocks that the refactor's
+budgets do not allow: `success_predicate` (2036 B against 600 B), `next` (1214 B against 1200 B) and the
+comment lines (1142 B against 600 B). Their text is preserved here verbatim; `loop/CURRENT.md` carries the
+short pointers instead.
+
+### the `status` comment block (verbatim)
+
+# `status` is the field the write guard reads (`loop/hooks/pretool.sh`,
+# require_open_write_surface). Its allow-list is
+# contracted|active|implementing|closed-loop|repairing
+# (`loop/hooks/pretool.sh:293-296`), so anything else blocks every product-source
+# write. The human ACCEPTED 013's contract on 2026-12-12, so the surface is open
+# for this contract's units. `state` is this pointer's progress vocabulary and
+# answers a different question: 012.1 is closed and committed; 013.1 is built,
+# independently verified and CLOSING — its Goal Gate has run and the unit is not
+# yet committed.
+
+### the `checker` / `reviewer` / `review_fingerprint` comment block (verbatim)
+
+# `checker`, `reviewer` and `review_fingerprint` are ABSENT on purpose. They
+# carried unit 012.1's closure, and the guard BLOCKS a product write while a
+# stale 64-hex `review_fingerprint` is present (`loop/hooks/pretool.sh:302`), so
+# every unit transition must clear all three. They return only when 013.1 has a
+# verdict and a reviewed surface. 012.1's Goal Gate record is durable in
+# `specs/012-team-dimension-model/tasks.md` (the row 「012.1 … — the unit's Goal
+# Gate」) and in the closing commit `4ea11d1`; it is not repeated here.
+
+### the `success_predicate` field (verbatim)
+
+success_predicate: (1) 看板 is a tab in the EXISTING 视图切换 tablist; with it selected the matrix, calendar and table DOM are all ABSENT, the selection survives a reload through the existing `sw.view` key, every existing pin stays green and the locked 002 PNGs stay byte-identical. (2) Columns are the workspace's EXISTING `stages` in the workspace's order; adding, deleting, renaming, recolouring or reordering a stage through the EXISTING stage surface changes the columns, and the board adds no second stage list and no ordering mechanism. (3) Swimlanes are the workspace's `members`; a workspace with none degrades to 任务类型 / 项目 lanes; an item with no assignee has its own lane; and the board NEVER hides an item — an item with no `stageId` and an item whose `stageId` names a stage that no longer exists are both visible. (4) A card shows 标题 / 阶段 / 负责人 / 截止日 / 估算-实际 from the canonical record, and an absent value renders as 「无」. (5) A column header shows that column's count; there is no limit and no emphasis in this unit, no filtering, and NOTHING depends on a member's `role` or `agent` — the product consults neither in any of the four NAMED read forms 012.1's scan covers (dot, bracket, destructuring, destructuring parameter), and no dynamic-key lookup can reach a member's `role` or `agent` either. (6) A workspace with no stages shows a Chinese empty state, opening or switching to the board writes NO file and bumps NO version, and a narrow viewport stays readable and operable. (7) The board's captures live under `specs/013-board-view/screenshots/` through this unit's own capture path; the locked 002 PNGs are neither re-captured nor modified. (8) `openspec/specs/board-view/` is created through EXACTLY ONE archived change proposal; no existing capability file is touched and no existing scenario is weakened or deleted; `openspec validate --specs` is green. (9) Every claim is pinned and proven red by a recorded, reverted mutation that fails AT THE ASSERTION.
+
+### the `next` field (verbatim)
+
+next: **Unit 013.1 is CLOSING and NOT yet committed.** The first incremental review over this closure's record writes returned **BLOCK** (one Major: this pointer's `goal_gate` / `next` still listed the narrow Checker round and the trust audit as owed, and the ledger's closure row claimed all four of the Reviewer's Minors were closed when that one was not). Those lines are corrected here and in the ledger's 「013.1 — the incremental review of the closure writes」 row, and are re-reviewed over the changed lines alone. **Next bounded action:** that re-review; then write `checker` / `reviewer` / `review_fingerprint`; then the local commit (no push, no deploy) and the post-commit re-measurement on the committed tree. Unit 013.2 (the move plus the `wipLimit` field) opens only after 013.1 closes. **3210 只观测** (never start, stop or restart it); **3211 must be free before and after every Playwright run, and the e2e gates run SERIALLY** — a concurrent e2e run in this worktree rebuilds the shared `.next-e2e` and the victim fails in bulk with `ECONNREFUSED ::1:3211`, which reads like a mass product defect; while a Builder is running the Orchestrator runs no Playwright at all. No push, no deploy.
+
+## `loop/STATE.md` at the main line's unit 013.1 (verbatim)
+
+The main line's snapshot measures 8192 B against the 3000 B cap. Its text is preserved here verbatim;
+`loop/STATE.md` carries the slimmed checkpoint.
+
+# Loop Recovery Snapshot
+
+## Current Checkpoint
+- **Objective/contract:** unit **013.1 — the board view, read-only** (contract `specs/013-board-view/spec.md`,
+  `status: accepted`, `accepted_on: 2026-12-12`; the human's Contract Gate was settled in ONE questionnaire
+  round, `ask_afdbf4547030e4191695d635`). The unit is **BUILT and carries a Checker verdict and a Reviewer
+  verdict; it is NOT yet committed.** Unit **012.1** is CLOSED (Goal Gate SATISFIED 2026-12-12) and COMMITTED
+  as `4ea11d1`; 011.3, 011.4 and the verification-hygiene units remain CLOSED. Machine status, verdicts,
+  fingerprint and the next action live in `loop/CURRENT.md`, which wins over this checkpoint.
+- **Direction 2's shape is the human's ruling of 2026-10-24** (recorded in `loop/TODO.md`): the
+  team-project-workbench PRD is Direction 2's product intent, T1 to T4 materialize as `specs/012-*` to
+  `specs/015-*`, and the PRD FILE stays exactly where it is — another line's untracked `docs/prd/`
+  directory, READ-ONLY, never modified, staged or committed, with this line correcting nothing in it.
+  012 is T1 and is closed; **013 is T2 and is the contract now open**; T3 (the CLI / Agent identity) and
+  T4 (metrics) are not opened.
+- **The human's three rulings that bind 013** (2026-12-12, each taking the Orchestrator's recommendation):
+  **DECIDED-1** the WIP limit is ONE optional `wipLimit` field on the stage — absent means no limit,
+  `schemaVersion` stays 1, no migration; **DECIDED-2** the board gets its OWN visual baseline under
+  `specs/013-board-view/screenshots/` and the locked 002 PNGs are never re-captured or modified;
+  **DECIDED-3** T2 is TWO bounded units — 013.1 the read-only board, 013.2 the move plus the limit.
+- **The human's three POST-ACCEPTANCE rulings** (2026-12-13, `ask_abbdd61f6cee09ea96bc0df6`, after Checker
+  round 1 failed): **Ruling 1** acceptance item 7's 002 sub-clause's mutation proof is recorded as
+  **WAIVED, not met** — the only mutation that would turn it red must modify the locked PNGs, which the
+  contract forbids, so the impossibility is structural; nothing else is waived. **Ruling 2** acceptance
+  item 5's parenthetical is CORRECTED to the four NAMED read forms plus a dynamic-key clause stated on its
+  own footing — no criterion is narrowed. **Ruling 3** `actualMinutes: 0` keeps rendering 「0 分钟」; the
+  difference from the table view stays a disclosed gap, not a defect to fix.
+- **What 013.1 must prove** (nine acceptance items, each written so a pin can fail it): the board is a
+  first-class tab with the other three views' DOM absent and the selection persisted, with every existing
+  pin green and the 002 PNGs byte-identical; the columns are the workspace's existing stages in the
+  workspace's order; the swimlanes are members with the PRD's degradation, and **the board never hides an
+  item**; the card shows the five facts and renders an absent value as 「无」; the column header shows the
+  count and NOTHING depends on `role` or `agent`; the empty state writes nothing and a narrow viewport stays
+  usable; the baseline is the board's own; the truth layer carries it through EXACTLY ONE archived change
+  proposal into a new `board-view` capability; and every claim is pinned and proven red by a recorded,
+  reverted mutation that fails AT THE ASSERTION.
+- **Measured facts the design must respect** are recorded in the contract's "Source Of Truth And
+  Assumptions" section (measured on the tree at `4ea11d1`), not duplicated here: the item route is
+  read-modify-write and carries every unmentioned field forward with `stageId` accepting a string or an
+  explicit null; `addStage` with an explicit id that hits an EXISTING stage replaces the whole stage object,
+  so a new stage field is silently dropped on that path; the workspace's global `collisionDetection`
+  behaviour; the drag handlers' id-prefix dispatch; the default e2e workspace carrying no `stages` and no
+  `members`; and the locked 002 baseline being two full-page PNGs from a separate capture config the
+  default gate ignores.
+- **Independently verified completion so far:** 012.1 (closed, `4ea11d1`) and, for 013.1: Builder round 0
+  BUILT → **Checker round 1 FAILED / REPAIRABLE_FAILURE** (1 Blocker / 3 Major / 5 Minor / 4 Info) → the
+  human's three rulings → Builder repair round 1 REPAIRED → **Checker round 2 ALL GREEN /
+  SATISFIED_CANDIDATE** (0/0/2/2) → Builder repair round 2 re-anchored the 14 round-0 mutation proofs on
+  the FINAL pin file → **Checker round 3 (narrow) ALL GREEN** (0/0/4/4; it re-ran the full Playwright suite
+  itself) → **Reviewer trust audit PASS, risk MEDIUM** (0/0/4/3; it re-ran every applicable gate). The
+  Reviewer's four Minors were record-lag items: three were closed in this closure's writes, and the
+  fourth (`goal_gate` and `next` lagging the verdicts) was caught by the FIRST incremental review of the
+  closure writes, which returned **BLOCK**; it is corrected and re-reviewed over the changed lines alone —
+  see the ledger's 「013.1 — the incremental review of the closure writes」 row.
+- **Remaining problems / risks / gates:**
+  - The locked 002 PNGs stay byte-identical but become **non-reproducible** from the current app once the
+    board tab exists. DECIDED-2 disclosed that residue; it is not hidden and no pin claims otherwise.
+  - Acceptance item 7's 002 sub-clause's mutation proof stays **WAIVED, not met** (human-ruled). Its green
+    rests on three independent facts: the standing `git diff --exit-code` gate on the 002 screenshots exits
+    0, the two PNGs' mtime still predates this unit, and the 002 capture config and the board's capture
+    config are separate files.
+  - **Evidence durability was a real risk and is now mitigated:** the decisive mutation logs lived only in
+    `/tmp`, which is volatile and carries no tamper-evidence. They are archived in-repo under
+    `specs/013-board-view/evidence/`, byte-identical to their originals, and the per-mutation red table is
+    inlined in the ledger row. The Reviewer's residual judgement stands: the archived copies are still
+    unsigned, so tamper-evidence is not established — only internal consistency is.
+  - **Active Lessons stands at 23756 B against the 24000 B cap on this tree — 244 B of headroom.** A prune
+    is the human's order; the next Compound Gate must surface any overflow in the same turn and may never
+    let it happen silently.
+  - 012.1's disclosed gaps (1) to (16) stay disclosed. Gaps (2), (13) and (14) are explicitly T3's.
+  - **Environment discipline.** **3210 is the human's UAT dev server: OBSERVE ONLY** — never start, stop or
+    restart it; record whether a listener exists and whether PID 53795 exists. **3211 must be free before
+    and after every Playwright run**, and the e2e gates run **SERIALLY**: two concurrent e2e runs in this
+    worktree share the `.next-e2e` distDir and the fixed e2e port, so one run's rebuild replaces the chunks
+    the other is serving and the victim fails in bulk with `ECONNREFUSED ::1:3211`, which reads like a mass
+    product defect. While a Builder is running the Orchestrator runs no Playwright at all.
+- **Evidence location:** `specs/013-board-view/tasks.md` — the 013.0 contract-acceptance row (which pins the
+  accepted acceptance block by content: `b63b313bfa326fc7f4d743a07eee82e3`, 5032 bytes, read with
+  `sed -n '/^## Objective Acceptance/,/^## RED\/TDD Plan/p' specs/013-board-view/spec.md`; after Ruling 2 it
+  is `f5fc12c95301a5ecac86b35d601a2867`, 5100 bytes, and both values are recorded), the 013.0
+  post-acceptance-rulings row, the 013.1 candidate row, and the repair-round rows. The archived mutation
+  evidence is `specs/013-board-view/evidence/`. 012's rows are in 012's own ledger and are NOT rewritten.
+- **Next bounded action:** the re-review of the changed lines after the first incremental review's BLOCK,
+  then `checker` / `reviewer` / `review_fingerprint` into `loop/CURRENT.md`, then the local commit (no
+  push, no deploy) and the post-commit re-measurement on the committed tree. Unit 013.2 opens only after
+  013.1 closes.
+
+Replace this checkpoint rather than appending a progress log.
