@@ -35,7 +35,8 @@ manifest_max_paths="${LOOP_CONTEXT_MANIFEST_MAX_PATHS:-40}"
 # TRUNCATED again, the same failure as 2026-10-21. The cap is now 24000 (the
 # section measures ~15965 B, and the pack renders in full), and the total budget
 # governs the pack. The section still needs a prune pass — tracked in
-# loop/TODO.md.
+# loop/TODO.md. 2026-12-12: that prune pass is done (specs/loop-harness-refactor) and the
+# section's own budget is enforced by loop/check-loop.py; this cap is the pack's read budget.
 lessons_max_bytes="${LOOP_CONTEXT_LESSONS_MAX_BYTES:-24000}"
 
 while [ "$#" -gt 0 ]; do
@@ -109,8 +110,16 @@ is_resolved() {
   esac
 }
 
-header() {
-  awk '/^## / { exit } { print }' "$1"
+# The pointer's fields, without its `#` comments and without `frozen_scope`, which the Change Manifest
+# already prints in full.
+pointer_body() {
+  awk '
+    /^## / { exit }
+    /^#/ { next }
+    /^frozen_scope:/ { skip = 1; next }
+    skip && /^[ \t]/ { next }
+    { skip = 0; print }
+  ' "$1"
 }
 
 section() {
@@ -158,34 +167,73 @@ section() {
   ' "$file"
 }
 
-# 2026-10-21: the Active Lessons section grows with every slice's Compound Gate, so a
-# fixed byte budget on the whole pack eventually fails for EVERY role (the pack refused
-# to render at 49545 B against a 48000 B budget, and the refusal recurs as the records
-# grow). The pack is DERIVED context — its own header says the canonical files remain
-# authoritative — so this section is capped here, and the marker names the canonical
-# file so a reader can always get the full set. The RECOVERY CHECKPOINT is deliberately
-# NOT capped: it is the recovery context and must stay whole.
-cap_derived_section() {
+# 2026-10-21: the Active Lessons section grows with every slice's Compound Gate, so a fixed byte budget
+# on the whole pack eventually fails for EVERY role (the pack refused to render at 49545 B against a
+# 48000 B budget, and the refusal recurs as the records grow). The pack is DERIVED context — its own
+# header says the canonical files remain authoritative — so this section is capped here, and the marker
+# names the canonical file so a reader can always get the full set. The RECOVERY CHECKPOINT is
+# deliberately NOT capped: it is the recovery context and must stay whole.
+#
+# 2026-12-12 (the loop-harness refactor): on overflow the pack prints the section's intro and Active
+# index and keeps the NEWEST blocks that fit, naming the omitted IDs. The former behaviour kept the
+# OLDEST bytes and dropped the newest lessons, so a reader learned that something was missing without
+# learning WHICH lessons. The size comparison is unchanged — `${#body}` is a character count in the
+# shell's locale, and the mismatch with the cap's name is the human's open row in loop/TODO.md.
+active_lessons_pack() {
   local file="$1"
-  local anchor="$2"
-  local max_bytes="$3"
-  local body
-  body="$(section "$file" "$anchor")" || return 1
+  local max_bytes="$2"
+  local body="" head_text="" boundaries="" block_count=0 first_start=0 ids="" acc=0 i=0
+  local start=0 end=0 block="" first_kept=1 omitted=""
+  body="$(section "$file" "Active Lessons")" || return 1
+  body="${body#*$'\n'}"
   if [ "${#body}" -le "$max_bytes" ]; then
     printf '%s\n' "$body"
     return 0
   fi
-  printf '%s\n' "$body" | awk -v max="$max_bytes" -v src="$file" '
-    BEGIN { acc = 0 }
-    {
-      if (acc + length($0) + 1 > max) {
-        printf "\n[truncated at %s bytes — the full set is in %s]\n", max, src
-        exit
-      }
-      print
-      acc += length($0) + 1
-    }
-  '
+  boundaries="$(printf '%s\n' "$body" | awk '
+    /^```text$/ { start = NR; inside = 1; next }
+    inside && /^```$/ { print start " " NR; inside = 0; next }
+  ')"
+  block_count="$(printf '%s\n' "$boundaries" | grep -c '^[0-9]' || true)"
+  if [ "$block_count" -eq 0 ]; then
+    printf '%s\n' "$body"
+    return 0
+  fi
+  first_start="$(printf '%s\n' "$boundaries" | head -n 1 | cut -d ' ' -f 1)"
+  if [ "$first_start" -gt 1 ]; then
+    head_text="$(printf '%s\n' "$body" | sed -n "1,$((first_start - 1))p")"
+  fi
+  ids="$(printf '%s\n' "$head_text" | sed -n 's/^| \(A-[0-9][0-9]\) |.*/\1/p' | tr '\n' ' ')"
+  acc=$(( ${#head_text} + 1 ))
+  i="$block_count"
+  while [ "$i" -ge 1 ]; do
+    start="$(printf '%s\n' "$boundaries" | sed -n "${i}p" | cut -d ' ' -f 1)"
+    end="$(printf '%s\n' "$boundaries" | sed -n "${i}p" | cut -d ' ' -f 2)"
+    block="$(printf '%s\n' "$body" | sed -n "${start},${end}p")"
+    if [ $((acc + ${#block} + 2)) -gt "$max_bytes" ]; then
+      break
+    fi
+    acc=$((acc + ${#block} + 2))
+    i=$((i - 1))
+  done
+  first_kept=$((i + 1))
+  if [ -n "$head_text" ]; then
+    printf '%s\n' "$head_text"
+  fi
+  if [ "$first_kept" -le "$block_count" ]; then
+    start="$(printf '%s\n' "$boundaries" | sed -n "${first_kept}p" | cut -d ' ' -f 1)"
+    printf '%s\n' "$body" | sed -n "${start},\$p"
+  fi
+  if [ "$first_kept" -gt 1 ]; then
+    omitted="$(printf '%s\n' "$ids" | tr ' ' '\n' | sed -n "1,$((first_kept - 1))p" | tr '\n' ' ')"
+    if [ -n "${omitted% }" ]; then
+      printf '[omitted the %s oldest Active Lessons blocks (%s) to fit %s — the full set is in %s]\n' \
+        "$((first_kept - 1))" "${omitted% }" "$max_bytes" "$file"
+    else
+      printf '[omitted the %s oldest Active Lessons blocks to fit %s — the full set is in %s]\n' \
+        "$((first_kept - 1))" "$max_bytes" "$file"
+    fi
+  fi
 }
 
 split_scope() {
@@ -341,7 +389,7 @@ trap 'rm -f "$pack" "$manifest"' EXIT
   printf 'diff_fingerprint: %s\n\n' "$diff_fingerprint"
 
   printf '## Runtime Pointer\n\n'
-  header "$current"
+  pointer_body "$current"
 
   printf '\n## Recovery Snapshot\n\n'
   if grep -Fq '## Current Checkpoint' "$state"; then
@@ -408,7 +456,7 @@ trap 'rm -f "$pack" "$manifest"' EXIT
 
   if [ -f "$lessons" ] && grep -Fq '## Active Lessons' "$lessons"; then
     printf '\n## Active Lessons\n\n'
-    cap_derived_section "$lessons" "Active Lessons" "$lessons_max_bytes" | sed '1d'
+    active_lessons_pack "$lessons" "$lessons_max_bytes"
   fi
 
   printf '\n## Change Manifest\n\n'

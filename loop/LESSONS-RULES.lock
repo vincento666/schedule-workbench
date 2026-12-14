@@ -1,0 +1,21 @@
+# active rule-name baseline: add a name when a rule is added, retire it through
+# loop/LESSONS-RETIRED.md before removing it. loop/check-loop.py compares the lock in three
+# directions: a locked name must be active or retired; an active name must be locked; a retired
+# rule name must be locked.
+
+Gate isolation on port, data root and distDir
+A gate that leaves a tracked file modified has failed
+A mutation proof runs against the mutated code (core rebuild)
+The out-of-tree mutation route while the surface is frozen
+Product writes need an accepted contract and an open surface
+The context pack renders for every role
+The hook pair passes its smoke test
+Lessons structure, budgets and lifetime
+Lessons retirement proof and baseline lock
+Loop record budgets and shapes
+Archive pointers resolve
+e2e gates run serially in one worktree
+Kill processes only by port-verified PID
+Rules files do not grow net
+A pin's RED is an assertion failure, not a compile error
+All other judgment rules

@@ -89,3 +89,158 @@ from it either — it held no entry on arrival. The candidates below were harves
 - A gate's FAILING log must not be overwritten by the passing re-run, and an evidence file's name must match its content — distilled into the root `AGENTS.md` on 2026-12-12 as its own bullet. Context: unit 012.1 — the Checker's F7 (`FIX-a11y-contrast.txt` was named as the preserved original failure but carried only the post-fix pass log), closed by M17's reproduction under a content-matching name.
 - A mutation proven by running ONE filtered test does not show every pin it reddens — re-prove against the full spec — distilled into the root `AGENTS.md` on 2026-12-12 as its own bullet. Context: unit 012.1 — the Builder's own correction of its round-1 carry-forward log, where the filtered run hid the second red that `R2-M7` then showed.
 - The frozen-clock bullet's DIRECTION was completed rather than duplicated: the drift that makes the fixture overdue can be a server day LATER as much as an earlier frozen date, and the agreement assertion must therefore sit BEFORE the surface navigation — merged into the root `AGENTS.md`'s existing pin/calendar bullet on 2026-12-12, which is its home inside that file. Context: unit 012.1 — the Checker's round-2 finding N2, measured out of tree in both directions.
+## 2026-12-12 — the loop-harness refactor's prune (non-core and long-unused)
+
+The human's ruling of 2026-12-12 (DECIDED-1 in `specs/loop-harness-refactor/spec.md`): prune what is
+non-core AND long-unused. `Last seen` is the most recent recurrence or confirmation, not the date the
+incident first happened; the criterion, the reason and the date are in `loop/LESSONS-RETIRED.md`. Every
+text below is the ORIGINAL, moved verbatim.
+
+### Root Vitest include/exclude when adding tests outside tests/
+
+- Last seen: 2026-07-26
+- Reason: non-core: the root `vitest.config.ts` carries the include/exclude; 139 days without a recurrence or a confirmation
+- Destination: `loop/LESSONS-ARCHIVE.md`, `vitest.config.ts`
+
+```text
+When adding tests outside tests/, confirm the root Vitest include/exclude does not collect browser
+or package-specific specs. Evidence: root vitest.config.ts and loop/VERIFIERS.md.
+```
+
+### /api/state returns items id-alphabetical; never depend on order
+
+- Last seen: 2026-08-27
+- Reason: non-core: the sort is `readJsonDirectory` in `packages/core/src/storage/json-files.ts`; 107 days without a recurrence or a confirmation
+- Destination: `loop/LESSONS-ARCHIVE.md`, `packages/core/src/storage/json-files.ts`
+
+```text
+e2e authoring: /api/state returns items id-alphabetical (the storage adapter's own filename sort —
+`readJsonDirectory` in `packages/core/src/storage/json-files.ts`), never
+insertion order — an order-dependent RED can pass by UUID coin flip. Force the draw or do not depend on
+order; and create their own data at the real today instead of relying on fixed seed dates (a mid-round
+date rollover broke month tests). Evidence: 004.UAT R4 Builder notes.
+```
+
+### Deleting an entity audits every state holding its id; a dangling reference is skipped, never thrown
+
+- Last seen: 2026-08-31
+- Reason: non-core: the skip path is `creditActiveTimer` in `packages/core/src/application/schedule-service.ts`; 103 days without a recurrence or a confirmation
+- Destination: `loop/LESSONS-ARCHIVE.md`, `packages/core/src/application/schedule-service.ts`
+
+```text
+Deleting an entity must audit every runtime/workspace state holding its id (e.g. activeTimer):
+dangling references must be skipped, never thrown — one missing-item throw wedged all timer
+routes at 500 permanently. Evidence: 005.7-repair H1, packages/core/src/application/
+schedule-service.ts creditActiveTimer skip-path.
+```
+
+### Symmetric clamps across duplicated pure functions, pinned by one consistency test
+
+- Last seen: 2026-08-31
+- Reason: non-core: the pin is `tests/web/time-to-minutes.test.ts`; 103 days without a recurrence or a confirmation
+- Destination: `loop/LESSONS-ARCHIVE.md`, `tests/web/time-to-minutes.test.ts`
+
+```text
+When the same time/elapsed math exists in both core and web client copies, defensive clamps
+(Math.max(0, …)) must be symmetric — a server-only gap let clock skew write negative minutes and
+crash the schema. Pin duplicated pure functions with a single consistency unit test across all
+copies. Evidence: 005.7-repair items 2+7, tests/web/time-to-minutes.test.ts.
+```
+
+### Optimistic-UI e2e awaits the mutation's response; a rejected write never satisfies an ok() wait
+
+- Last seen: 2026-09-03
+- Reason: non-core: the helper and its nine call sites are in `web/e2e/estimates.spec.ts`; 100 days without a recurrence or a confirmation
+- Destination: `loop/LESSONS-ARCHIVE.md`, `web/e2e/estimates.spec.ts`
+
+```text
+Optimistic-UI e2e: any canonical-state assertion (reload, /api/state) must first await the
+mutation's response (waitForResponse / a waitForItemPut-style helper), or the test races the
+in-flight PUT and flakes under load. Evidence: 006.review-repair R3 Checker BLOCKER; helper at
+web/e2e/estimates.spec.ts with 9 gated call sites.
+
+A REJECTED write never satisfies an `ok()` wait, so awaiting only `ok()` turns a rejection into a timeout
+instead of an assertion: wait for ANY response and assert its status.
+```
+
+## 2026-12-12 — the Candidate Inbox section as it stood before the refactor (verbatim)
+
+The refactor replaced the inbox's free-form template with the structured one in `loop/LESSONS.md`; the
+one entry it held is now `L-001` there. The section is preserved here so nothing is lost.
+
+## Candidate Inbox
+
+Candidates are digested into the root `AGENTS.md` and the `## Active Lessons` section above at every
+Compound Gate. A digested entry is DELETED from this inbox, not parked here: the one-line pointer that
+records where it went lives in `loop/LESSONS-ARCHIVE.md`, which no Loop reads. An entry stays here only
+while it is genuinely undigested.
+
+```text
+Date: <when the lesson was learned>
+Context: <what it came from>
+Observation: <the rule>
+Evidence: <the measured facts, with the tree they were measured on>
+Source roles: <which roles contributed>
+Next use: <when it applies>
+Promotion candidate: AGENTS.md | Active Lessons | solution document | verifier/eval | RepoWiki | none
+Status: inbox
+```
+
+```text
+Date: 2026-12-12
+Context: unit 012.1's post-commit verification — the Orchestrator re-derived the diff fingerprint while
+  the full Playwright suite was still running.
+Observation: never re-derive the diff fingerprint while a gate is in flight. A gate can transiently
+  rewrite tracked files (the e2e run rewrites `web/next-env.d.ts` for its own distDir), so a fingerprint
+  measured mid-run reads as a phantom drift that no tree state explains. Measure only on a quiet tree,
+  after the gate has exited.
+Evidence: measured on the tree over base 021e4a1 with unit 012.1's candidate committed — the mid-run
+  fingerprint differed from the post-run one, while `git status --porcelain=v1` showed only the other
+  line's untracked `docs/` in both cases and no tracked file was modified once the suite had exited.
+Source roles: Orchestrator.
+Next use: any fingerprint re-derivation that overlaps a gate, build or e2e run.
+Promotion candidate: AGENTS.md
+Status: inbox
+```
+
+## 2026-12-12 — the Active Lessons introduction as it stood before the refactor (verbatim)
+
+The section budget is now enforced by `loop/check-loop.py` (12 blocks / 22000 B; an overflow fails
+the gate) instead of the pack truncation this paragraph described, so the text is history, not a live
+mechanism.
+
+```text
+Read this section on every Loop entry. Keep only current evidence-backed rules that change later
+execution. The section is capped at 24000 B by `loop/context-pack.sh` (`LOOP_CONTEXT_LESSONS_MAX_BYTES`);
+when it would exceed the cap, PRUNE per the rule in `loop/README.md` instead of raising the cap. Raising
+the cap is a separate, human-visible decision recorded in `loop/TODO.md`.
+```
+
+## 2026-12-13 — the reconciliation with the main line (the loop-harness refactor re-based on unit 013.1)
+
+This branch's records were rebuilt as the main line's unit-013.1 records plus the refactor's structural
+rules, so that the two lines can be merged. Every rule that forces text OUT of a record keeps that text
+verbatim in `loop/CURRENT-HISTORY.md`, `loop/VERIFIERS-ARCHIVE.md` or `loop/LESSONS-ARCHIVE.md`; nothing is
+dropped. One consequence is worth naming here:
+
+- **L-001 (the mid-gate fingerprint) does NOT survive as an inbox entry.** The main line digested it into the
+  root `AGENTS.md` and DELETED it on 2026-12-13; that line's own entry (below) records where it went. Its
+  original text is preserved in this file's pre-refactor Candidate Inbox section.
+
+## 2026-12-13 — unit 013.1's Compound Gate (the inbox's one entry was digested and DELETED)
+
+The `## Candidate Inbox` held ONE entry on arrival (2026-12-12, the mid-gate fingerprint) and it is DELETED
+here, digested into the root `AGENTS.md`. The Active Lessons section measures 23756 B against the 24000 B
+cap on this tree, so it was NOT extended and no prune was performed — a prune is the human's to order. Two
+further candidates were harvested from this unit's Builder / Checker / Reviewer outputs and digested
+directly into their carriers.
+
+- Never re-derive the diff fingerprint while a gate is in flight — a gate can transiently rewrite tracked files, so a mid-run fingerprint reads as a phantom drift that no tree state explains — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: the inbox entry of 2026-12-12 (unit 012.1's post-commit verification), carried into unit 013.1 and observed again when the e2e run rewrote `web/next-env.d.ts` for its own distDir.
+- A repair round that CHANGES the pin file invalidates every earlier mutation proof, and restating the ledger's anchor does not satisfy a NORMATIVE contract clause — the proofs must be re-run against the final pin file — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: unit 013.1 — Checker round 2's Minor m2 offered "re-verify or restate the anchor", but the contract's `RED/TDD (013.1)` clause requires "against the FINAL pin file", so repair round 2 re-ran all 14 round-0 mutations on the final pin file (13 red, M7a honestly not red).
+- Decisive evidence must not live only in a volatile directory — archive it into the repository or inline the decisive facts in the ledger BEFORE the commit, or the commit freezes pointers into a directory that will vanish — distilled into the root `AGENTS.md` on 2026-12-13 as its own bullet. Context: unit 013.1 — the Reviewer's trust audit returned PASS at MEDIUM risk chiefly because the 14 mutation logs existed only under `/tmp`; they are now archived in the repository and the per-mutation red table is inlined in the ledger row.
+
+Nothing else was promoted. The remaining candidates were already carried by existing bullets: a record's
+self-proof going stale when a later record sweep edits the same tree is the existing "a record's numbers are
+assertions about the tree they were measured on" bullet, and naming an md5 to disambiguate two same-named
+files is folded into the re-anchoring bullet above.
+
