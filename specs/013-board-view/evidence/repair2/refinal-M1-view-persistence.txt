@@ -1,0 +1,188 @@
+=== MUTATION M1: readStoredView no longer accepts "board" ===
+=== CHANGED: web/app/prototype/workspace.tsx ===
+--- 1) readStoredView() drops the 'board' case ---
+    -  return stored === "calendar" || stored === "table" || stored === "board" ? stored : "matrix";
+    +  return stored === "calendar" || stored === "table" ? stored : "matrix";
+--- pre-mutation md5: 9dc2ca77b6e8c4e9871fa97672dc070e ---
+--- post-mutation md5: e09d0f03ba6a3ddcd480ca5a11c94601 ---
+=== PIN FILE (FINAL, UNCHANGED): web/e2e/board-view.spec.ts md5=653877bffe597441bf3f530b3bf86d28 ===
+=== PRE: 3211 ===
+FREE
+=== CMD: pnpm --filter web exec playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 30 tests using 1 worker
+
+[a11y board] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   1 [chromium] › e2e/a11y.spec.ts:138:1 › 013.1 a11y: the board view has no critical/serious violations (664ms)
+[a11y table] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   2 [chromium] › e2e/a11y.spec.ts:168:1 › 006.4b a11y: table view has no critical/serious violations (535ms)
+[a11y timeline] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   3 [chromium] › e2e/a11y.spec.ts:183:1 › 006.4b a11y: timeline view has no critical/serious violations (525ms)
+[a11y timeline-empty] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   4 [chromium] › e2e/a11y.spec.ts:212:1 › VH.2 a11y: the EMPTY timeline has no critical/serious violations (519ms)
+[a11y week-overlap] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   5 [chromium] › e2e/a11y.spec.ts:241:1 › 006.4b a11y: week view with an overlapping pair has no critical/serious violations (578ms)
+  ✓   6 [chromium] › e2e/a11y.spec.ts:275:1 › 006.4b a11y: inspector pickers (TimeRangeTrack + DateField popover open) have no critical/serious violations (798ms)
+[a11y rollover-dialog] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓   7 [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations (690ms)
+[a11y timer-bar] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   8 [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations (833ms)
+[a11y month] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   9 [chromium] › e2e/a11y.spec.ts:326:1 › 006.4b a11y: month view (non-empty) has no critical/serious violations (622ms)
+[a11y week-live] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  10 [chromium] › e2e/a11y.spec.ts:348:1 › 006.4b a11y: week view with an active timer block has no critical/serious violations (754ms)
+[a11y table-over-estimate] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  11 [chromium] › e2e/a11y.spec.ts:388:1 › 006.4b a11y: table view with an over-estimate warning row has no critical/serious violations (525ms)
+[a11y failure-notice] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  12 [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations (733ms)
+[a11y settings-popover] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓  13 [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations (693ms)
+  ✓  14 [chromium] › e2e/a11y.spec.ts:471:1 › 007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations (782ms)
+  ✘  15 [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent (5.3s)
+  ✓  16 [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order (363ms)
+  ✓  17 [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden (252ms)
+  ✓  18 [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes (227ms)
+  ✘  19 [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not (5.3s)
+  ✘  20 [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing (5.3s)
+  ✓  21 [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted (265ms)
+  ✓  22 [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing (222ms)
+  ✓  23 [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport (239ms)
+  ✓  24 [chromium] › e2e/board-view.spec.ts:474:1 › 013.1 at the narrow breakpoint the board shrinks its columns and still scrolls sideways (242ms)
+
+  ✓  25 [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical (19ms)
+  ✓  26 [chromium] › e2e/localization.spec.ts:8:1 › 004.9 localization: toolbar chrome is Chinese with no English residue (161ms)
+  ✓  27 [chromium] › e2e/localization.spec.ts:27:1 › 013.1 localization: the board's chrome is Chinese with no English residue (228ms)
+  ✓  28 [chromium] › e2e/localization.spec.ts:67:1 › 004.9 localization: matrix chrome, zh-CN date headers, chip aria names (158ms)
+  ✓  29 [chromium] › e2e/localization.spec.ts:88:1 › 004.9 localization: inspector chrome is Chinese (284ms)
+  ✓  30 [chromium] › e2e/localization.spec.ts:116:1 › 004.9 localization: empty state and create popovers are Chinese (379ms)
+
+
+  1) [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('region', { name: '看板视图' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' })
+
+
+      130 |
+      131 |   await page.reload();
+    > 132 |   await expect(page.getByRole("region", { name: "看板视图" })).toBeVisible();
+          |                                                            ^
+      133 |   await expect(
+      134 |     page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" }),
+      135 |   ).toHaveAttribute("aria-selected", "true");
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:132:60
+
+    Error Context: test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('region', { name: '看板视图' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' })
+
+
+      299 |   });
+      300 |   await page.reload();
+    > 301 |   await expect(page.getByRole("region", { name: "看板视图" })).toBeVisible();
+          |                                                            ^
+      302 |   await expect(
+      303 |     page.getByTestId("board-card").filter({ hasText: "Design review" }).getByTestId("board-fact-due"),
+      304 |   ).toHaveText("7/22–7/25");
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:301:60
+
+    Error Context: test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('region', { name: '看板视图' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' })
+
+
+      341 |   });
+      342 |   await page.reload();
+    > 343 |   await expect(page.getByRole("region", { name: "看板视图" })).toBeVisible();
+          |                                                            ^
+      344 |   expect(await page.getByRole("region", { name: "看板视图" }).innerText()).toBe(before);
+      345 | });
+      346 |
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:343:60
+
+    Error Context: test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent 
+    [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not 
+    [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing 
+  27 passed (36.1s)
+undefined
+/Users/vincento/work/develop/schedule-workbench/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts
+EXIT=1
+=== POST: 3211 ===
+FREE

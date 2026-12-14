@@ -29,6 +29,7 @@ import { useRollover } from "./use-rollover";
 import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
+import { BoardView } from "../components/board-view";
 import { TableView } from "../components/table-view";
 import {
   TimelineView,
@@ -334,13 +335,15 @@ function swapStageLocal(
   return next;
 }
 
-type ViewMode = "matrix" | "calendar" | "table";
+type ViewMode = "matrix" | "calendar" | "table" | "board";
 type CalendarMode = "month" | "week" | "timeline";
 
 function readStoredView(): ViewMode {
   if (typeof window === "undefined") return "matrix";
   const stored = window.localStorage.getItem("sw.view");
-  return stored === "calendar" || stored === "table" ? stored : "matrix";
+  // 013.1: the board is the FOURTH view and rides the EXISTING `sw.view` key —
+  // there is no second persistence mechanism.
+  return stored === "calendar" || stored === "table" || stored === "board" ? stored : "matrix";
 }
 
 function readStoredCalendarMode(): CalendarMode {
@@ -2030,6 +2033,17 @@ function handleDragStart(event: DragStartEvent) {
             >
               {strings.viewSwitcher.table}
             </button>
+            {/* 013.1: the board is a tab in the SAME tablist — the matrix, the
+                calendar and the table DOM are all absent while it is selected. */}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "board"}
+              className="view-switcher-tab"
+              onClick={() => setView("board")}
+            >
+              {strings.viewSwitcher.board}
+            </button>
           </div>
           {activeTimer ? (
             <TimerBar
@@ -2150,7 +2164,16 @@ function handleDragStart(event: DragStartEvent) {
             }
             onSelectNode={selectNode}
           />
-          {view === "table" ? (
+          {view === "board" ? (
+          // 013.1: the READ-ONLY board. It opens NO write path — no card can
+          // be moved and no column can be reordered from here.
+          <BoardView
+            stages={stages}
+            members={state.workspace.members}
+            projects={projectViews}
+            items={state.items}
+          />
+          ) : view === "table" ? (
           <TableView
             nodes={nodes}
             projects={projectViews}

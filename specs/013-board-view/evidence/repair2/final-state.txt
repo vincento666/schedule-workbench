@@ -1,0 +1,128 @@
+=== 013.1 repair round 2 — FINAL STATE ===
+measured at: 2026-12-13 09:59:08 CST
+HEAD: 4ea11d1f408e02a45127b933db8d72ed1af803b1   branch: main
+pre-round snapshot: /tmp/0131-repair2/pre-round-state.txt
+
+=== 1) git status --porcelain=v1 : line-for-line vs the pre-round snapshot ===
+IDENTICAL: yes (0 differing lines)
+--- current porcelain (for the record) ---
+ M loop/CURRENT.md
+ M loop/STATE.md
+ M loop/VERIFIERS.md
+ M web/app/globals.css
+ M web/app/lib/strings.ts
+ M web/app/prototype/workspace.tsx
+ M web/e2e/a11y.spec.ts
+ M web/e2e/create-project.spec.ts
+ M web/e2e/fixtures.ts
+ M web/e2e/grid-focus.spec.ts
+ M web/e2e/localization.spec.ts
+ M web/package.json
+ M web/playwright.config.ts
+?? docs/
+?? openspec/changes/archive/2026-12-12-board-view-read-only/
+?? openspec/specs/board-view/
+?? specs/013-board-view/
+?? web/app/components/board-view.tsx
+?? web/app/lib/board-view.ts
+?? web/e2e/board-screenshots.spec.ts
+?? web/e2e/board-view.spec.ts
+?? web/playwright.board-capture.config.ts
+
+=== 2) git diff --cached (the staging area must be empty) ===
+EMPTY: yes (git diff --cached --exit-code exited 0; no output below)
+
+=== 3) md5 of every file recorded in the pre-round snapshot ===
+PATH                                PRE-ROUND MD5                       NOW                                 VERDICT
+loop/CURRENT.md                     2f705e0a5110c009bf9be86f0fa15fe6    2f705e0a5110c009bf9be86f0fa15fe6    SAME
+loop/STATE.md                       8a54df78cc7e0b2bef3737b1bf48cbcb    8a54df78cc7e0b2bef3737b1bf48cbcb    SAME
+loop/VERIFIERS.md                   6ba71cd7b67d1428d75662a87f8d3631    6ba71cd7b67d1428d75662a87f8d3631    SAME
+specs/013-board-view/spec.md        d637cd76483e2abee78323a43e66dab7    d637cd76483e2abee78323a43e66dab7    SAME
+web/app/lib/board-view.ts           a95628a4db0f2a9af3f2759efed69e1c    a95628a4db0f2a9af3f2759efed69e1c    SAME
+web/app/components/board-view.tsx   1fd0f1ef9c744b8ed0b60a27675020ca    1fd0f1ef9c744b8ed0b60a27675020ca    SAME
+web/app/prototype/workspace.tsx     9dc2ca77b6e8c4e9871fa97672dc070e    9dc2ca77b6e8c4e9871fa97672dc070e    SAME
+web/app/lib/strings.ts              54ce17c067e4e168127e25ccf3d93cb0    54ce17c067e4e168127e25ccf3d93cb0    SAME
+web/app/globals.css                 6cc74f71d2d72ae4fa89ab967be54b57    6cc74f71d2d72ae4fa89ab967be54b57    SAME
+web/e2e/board-view.spec.ts          653877bffe597441bf3f530b3bf86d28    653877bffe597441bf3f530b3bf86d28    SAME
+web/e2e/a11y.spec.ts                0e49f96e88d08b67ab9154c844de09a5    0e49f96e88d08b67ab9154c844de09a5    SAME
+web/e2e/localization.spec.ts        ce8fcdd62c4443d6da25748a3b915276    ce8fcdd62c4443d6da25748a3b915276    SAME
+web/e2e/grid-focus.spec.ts          3fe4f3a0fb3829f681994d61db73a2b0    3fe4f3a0fb3829f681994d61db73a2b0    SAME
+web/e2e/create-project.spec.ts      dd561d8e64e913fc5a6f8dc8d35225de    dd561d8e64e913fc5a6f8dc8d35225de    SAME
+web/e2e/fixtures.ts                 c5004c5cd2fa43924fef02fd63630618    c5004c5cd2fa43924fef02fd63630618    SAME
+web/e2e/board-screenshots.spec.ts   ffc4c303f5e2c720e752e9b15b00edf9    ffc4c303f5e2c720e752e9b15b00edf9    SAME
+web/playwright.config.ts            b3080dcee0282d68be5160f0bde2491c    b3080dcee0282d68be5160f0bde2491c    SAME
+web/playwright.board-capture.config.ts  c6f192bea571b8e7cc07383d74aeb8f7    c6f192bea571b8e7cc07383d74aeb8f7    SAME
+web/package.json                    821e8ab7a9d04f67e89197f4bcc29c83    821e8ab7a9d04f67e89197f4bcc29c83    SAME
+specs/013-board-view/screenshots/board-light.png  f7a0574a0b505e33d93a51ff2d1f3d34    f7a0574a0b505e33d93a51ff2d1f3d34    SAME
+specs/013-board-view/screenshots/board-dark.png  8ea8ca22cc32e1f8259e6b375483f85c    8ea8ca22cc32e1f8259e6b375483f85c    SAME
+
+--- the ONE permitted exception: the ledger row this round was required to append ---
+specs/013-board-view/tasks.md       f53764c62666829d9f6e8840cb932858    1a641d77a67f28dc7dc21d74c2e601cc    CHANGED BY THE APPENDED ROW (expected)
+proof that the 4 PRE-EXISTING ledger rows are byte-identical:
+  md5 of the first 16 lines of the ledger: f53764c62666829d9f6e8840cb932858
+  the pre-round md5 of the whole 16-line ledger: f53764c62666829d9f6e8840cb932858
+  (equal  =>  only the appended 17th line differs)
+
+--- one file that is NOT in the snapshot but WAS mutated and restored (M12) ---
+web/app/components/schedule-matrix.tsx  8e7a601f2ae3e043e02ae7fe9f352d69    8e7a601f2ae3e043e02ae7fe9f352d69    SAME (restored byte-identically; matches round 0's own restore md5 and /tmp/0131-evidence/pristine/web/app/components/schedule-matrix.tsx)
+
+=== 4) distDir restore (the e2e build rewrites next-env.d.ts and the guard restores it) ===
+--- web/next-env.d.ts ---
+/// <reference types="next" />
+/// <reference types="next/image-types/global" />
+import "./.next/dev/types/routes.d.ts";
+
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+distDir RESTORED: yes (grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts exited 0)
+next-env.d.ts / tsconfig.json: no tracked diff
+
+=== 5) stray artifacts ===
+--- untracked (not ignored) under web/app web/e2e tests packages src ---
+web/app/components/board-view.tsx
+web/app/lib/board-view.ts
+web/e2e/board-screenshots.spec.ts
+web/e2e/board-view.spec.ts
+--- the same list with this unit's 4 new files removed ---
+stray count (excluding the 4 unit files): 0
+--- gitignored build/artifact dirs (present, ignored by git, not part of the tree) ---
+  web/.next-e2e  exists  ( 14M)
+  web/.next-gate  exists  ( 14M)
+  web/test-results  exists  (4.0K)
+  web/test-results contents: .last-run.json 
+
+=== 6) the locked 002 baseline (must be untouched) ===
+f90ae1514e1e45451a1579ecf6781922
+a42965649959cc42382d66ba3389b34f
+2026-10-15 17:29:02  specs/002-interaction-prototype/screenshots/prototype-light.png
+2026-10-15 17:29:02  specs/002-interaction-prototype/screenshots/prototype-dark.png
+pre-round values: f90ae1514e1e45451a1579ecf6781922 (light), a42965649959cc42382d66ba3389b34f (dark), mtime 2026-10-15 17:29:02 for both
+git diff --exit-code -- specs/002-interaction-prototype/screenshots/ : exit 0 (byte-identical)
+
+=== 7) the board's OWN baseline (restored from the pristine copy during M10) ===
+f7a0574a0b505e33d93a51ff2d1f3d34
+8ea8ca22cc32e1f8259e6b375483f85c
+board-light.png byte-identical to /tmp/0131-evidence/pristine/screenshots/: yes
+board-dark.png byte-identical to /tmp/0131-evidence/pristine/screenshots/: yes
+
+=== 8) ports ===
+3211: FREE
+3210: no listener (OBSERVED ONLY — never started, stopped or restarted by this round)
+
+=== 9) 013.2 has not started: no wipLimit anywhere ===
+grep -rn wipLimit web/app web/e2e  ->  ZERO HITS
+
+=== 10) the pin file was never touched during the round ===
+web/e2e/board-view.spec.ts md5 now : 653877bffe597441bf3f530b3bf86d28
+expected (the FINAL pin file)      : 653877bffe597441bf3f530b3bf86d28
+every mutation log records the same md5 at its run time (see the logs' '=== PIN FILE' lines).
+
+=== 11) gates run in this round ===
+unmutated baseline, 3-file set     : collected 30 / passed 30 / skipped 0 / failed 0  (baseline-3files.txt)
+unmutated baseline, 5-file set     : collected 36 / passed 36 / skipped 0 / failed 0  (baseline-5files.txt)
+standalone FULL playwright gate     : collected 347 / passed 347 / skipped 0 / failed 0  (gate-final-full-playwright.txt)
+
+=== 12) nothing was committed, pushed or deployed ===
+git log -1 --format='%H %s' : 4ea11d1f408e02a45127b933db8d72ed1af803b1 feat(team): the team dimension is modelled, never enforced — unit 012.1 CLOSED
+staged changes                : 0 file(s)
+remotes                       : 0 line(s) (no remote configured)

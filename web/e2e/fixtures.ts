@@ -40,6 +40,46 @@ export async function setWorkspaceWeekStart(
 }
 
 /**
+ * 013.1: prepare a workspace for the board through the PUBLIC import seam —
+ * export the workspace, flip the fields, import it back.
+ *
+ * 012.1 shipped the team dimension WITHOUT a user-visible member surface (the
+ * core service exports `setMembers`, but nothing calls it), so this seam is the
+ * only way a test can give a workspace stages, SEVERAL members, a dangling
+ * `stageId` or a dangling `assigneeId`. The item route only pattern-checks
+ * `stageId`, so a dangling one is writable there too — but the import seam
+ * writes several fields in ONE pass, which is what the board's fixtures need.
+ *
+ * A patch value of `undefined` REMOVES the field: JSON drops the key, and the
+ * item schema has no null for `plainDate`.
+ */
+export async function setWorkspaceBoardFixture(
+  page: Page,
+  options: {
+    stages?: { id: string; title: string; colorToken: string }[];
+    members?: { id: string; name: string; role: string; agent?: boolean }[];
+    items?: { id: string; patch: Record<string, unknown> }[];
+  },
+): Promise<void> {
+  const exported = (await (await page.request.get("/api/export")).json()) as {
+    workspace: { stages?: unknown[]; members?: unknown[] };
+    projects: unknown[];
+    items: Record<string, unknown>[];
+  };
+  if (options.stages) exported.workspace.stages = options.stages;
+  if (options.members) exported.workspace.members = options.members;
+  for (const { id, patch } of options.items ?? []) {
+    const item = exported.items.find((candidate) => candidate.id === id);
+    if (!item) throw new Error(`item not found in the export: ${id}`);
+    Object.assign(item, patch);
+  }
+  const response = await page.request.post("/api/import", { data: exported });
+  if (!response.ok()) {
+    throw new Error(`import failed: ${await response.text()}`);
+  }
+}
+
+/**
  * Real-clock midnight guard (006.4a hardening; conditional-skip precedent:
  * the focus-timer ended-block test). Tests that derive node dates from the
  * real local clock and then assert against a client-rendered view break when

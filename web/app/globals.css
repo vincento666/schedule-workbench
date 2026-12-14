@@ -2534,3 +2534,183 @@ p.estimate-warning {
   font-size: 13px;
   cursor: pointer;
 }
+
+/* Board view (013.1): a READ-ONLY board — the workspace's stages are the
+   columns, its members are the swimlanes.
+
+   The rows are GRIDS with an explicit template, so a column's width comes
+   from the template and never from the cards' content: the header row and the
+   lane rows therefore line up by construction, and a card can never inflate
+   its column. The template is set inline by the component (it knows the
+   column count); the two widths live here as variables so a narrow viewport
+   can shrink them. */
+.board-view {
+  grid-column: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-empty {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.board-empty h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.board-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.board-grid {
+  --board-lane-width: 120px;
+  --board-column-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The board's ONE scroll container — sideways for the columns, downwards for
+   the lanes. It is focusable (tabIndex), because an empty scrollport holds no
+   focusable content and axe reports that as the serious
+   `scrollable-region-focusable` violation. */
+.board-body {
+  flex: 1;
+  overflow: auto;
+  max-height: calc(100vh - 260px);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 4px 0;
+}
+
+.board-header-row,
+.board-lane {
+  display: grid;
+  align-items: stretch;
+}
+
+.board-header-row {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.board-corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.board-column-head {
+  padding: 10px 12px;
+  border-left: 1px solid var(--cell-border);
+  min-width: 0;
+}
+
+.board-column-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.board-column-count {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.board-lane-title {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-top: 1px solid var(--cell-border);
+  background: var(--surface);
+}
+
+.board-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-left: 1px solid var(--cell-border);
+  border-top: 1px solid var(--cell-border);
+  min-width: 0;
+}
+
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.board-card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.board-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.board-card-fact {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.board-card-label {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.board-card-value {
+  margin: 0;
+  color: var(--text);
+  word-break: break-word;
+}
+
+/* A narrow viewport: the lane column and the columns shrink a little, and the
+   board scrolls sideways instead of squeezing the columns away. */
+@media (max-width: 720px) {
+  .board-grid {
+    --board-lane-width: 88px;
+    --board-column-width: 160px;
+  }
+
+  .board-corner,
+  .board-lane-title {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

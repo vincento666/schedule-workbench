@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { seedFixtures, skipIfNearLocalMidnight } from "./fixtures";
+import { seedFixtures, setWorkspaceBoardFixture, skipIfNearLocalMidnight } from "./fixtures";
 
 // 006.4b axe scans for the slice-6 chrome: table view, timeline view, week
 // overlap lanes, the pickers (DateField popover + TimeRangeTrack), the
@@ -134,6 +134,36 @@ async function scan(page: Page, label: string, include?: string): Promise<string
           .join(" ;; ")}`,
     );
 }
+
+test("013.1 a11y: the board view has no critical/serious violations", async ({ page }) => {
+  // 013.1: the board is a NEW surface, so it joins the existing axe scan.
+  // The workspace needs stages AND members, or the board would only show its
+  // empty state and the scan would pass on a nearly-empty render.
+  await seedFixtures(page);
+  await setWorkspaceBoardFixture(page, {
+    stages: [
+      { id: "s-ready", title: "准备", colorToken: "blue" },
+      { id: "s-doing", title: "进行", colorToken: "green" },
+    ],
+    members: [
+      { id: "m-anna", name: "安", role: "admin" },
+      { id: "m-bo", name: "博", role: "member" },
+    ],
+    items: [{ id: "n1", patch: { stageId: "s-doing", assigneeId: "m-anna" } }],
+  });
+  await page.goto("/prototype");
+  const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+  // The first statement is an assertion: a tree without the board fails here,
+  // not at a locator timeout.
+  await expect(tab).toBeVisible();
+  await tab.click();
+  const region = page.getByRole("region", { name: "看板视图" });
+  await expect(region).toBeVisible();
+  // Non-empty-content guard (006-review R4): the scan must not pass on an
+  // empty render.
+  await expect(region.getByTestId("board-card")).not.toHaveCount(0);
+  expect(await scan(page, "board")).toEqual([]);
+});
 
 test("006.4b a11y: table view has no critical/serious violations", async ({ page }) => {
   await seedFixtures(page);

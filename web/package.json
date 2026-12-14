@@ -13,6 +13,7 @@
     "pretypecheck": "pnpm --filter @schedule-workbench/core run build",
     "typecheck": "tsc --noEmit",
     "capture:screenshots": "playwright test --config=playwright.capture.config.ts",
+    "capture:board": "playwright test --config=playwright.board-capture.config.ts",
     "build:gate": "node scripts/distdir-guard.mjs build-gate"
   },
   "dependencies": {

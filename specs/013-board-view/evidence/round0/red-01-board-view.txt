@@ -1,0 +1,378 @@
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 10 tests using 1 worker
+
+  ✘   1 [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent (5.3s)
+  ✘   2 [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order (5.2s)
+  ✘   3 [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden (5.2s)
+  ✘   4 [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes (5.3s)
+  ✘   5 [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not (5.2s)
+  ✘   6 [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing (5.2s)
+  ✘   7 [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted (5.2s)
+  ✘   8 [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing (5.2s)
+  ✘   9 [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport (5.2s)
+  ✘  10 [chromium] › e2e/board-view.spec.ts:461:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical (3ms)
+
+
+  1) [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      108 |   const boardTab = switcher.getByRole("tab", { name: "看板" });
+      109 |   // RED lands on this assertion on a tree without the board.
+    > 110 |   await expect(boardTab).toBeVisible();
+          |                          ^
+      111 |   await expect(boardTab).toHaveAttribute("aria-selected", "false");
+      112 |   // The existing three tabs are untouched.
+      113 |   await expect(switcher.getByRole("tab", { name: "矩阵" })).toHaveAttribute("aria-selected", "true");
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:110:26
+
+    Error Context: test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-247a1-r-three-views-DOM-is-absent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:148:18
+
+    Error Context: test-results/board-view-013-1-the-board-8365d-es-in-the-workspace-s-order-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-8365d-es-in-the-workspace-s-order-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-8365d-es-in-the-workspace-s-order-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:193:18
+
+    Error Context: test-results/board-view-013-1-the-swiml-715ae--lane-and-no-item-is-hidden-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-swiml-715ae--lane-and-no-item-is-hidden-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-swiml-715ae--lane-and-no-item-is-hidden-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:230:18
+
+    Error Context: test-results/board-view-013-1-a-workspa-3eb27-s-degrades-to-任务类型-项目-lanes-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-a-workspa-3eb27-s-degrades-to-任务类型-项目-lanes-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-a-workspa-3eb27-s-degrades-to-任务类型-项目-lanes-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:271:18
+
+    Error Context: test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-a-card-sh-2a1c1-n-unresolvable-one-does-not-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:324:18
+
+    Error Context: test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-colum-04365-mber-s-role-changes-nothing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:380:18
+
+    Error Context: test-results/board-view-013-1-the-cards-f7b1f--—-and-no-rank-is-persisted-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-cards-f7b1f--—-and-no-rank-is-persisted-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-cards-f7b1f--—-and-no-rank-is-persisted-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      414 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+      415 |   // RED lands on this assertion on a tree without the board.
+    > 416 |   await expect(tab).toBeVisible();
+          |                     ^
+      417 |   await tab.click();
+      418 |   const region = page.getByRole("region", { name: "看板视图" });
+      419 |   await expect(region).toBeVisible();
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:416:21
+
+    Error Context: test-results/board-view-013-1-a-workspa-417d0-ng-the-board-writes-nothing-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-a-workspa-417d0-ng-the-board-writes-nothing-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-a-workspa-417d0-ng-the-board-writes-nothing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('tablist', { name: '视图切换' }).getByRole('tab', { name: '看板' })
+
+
+      88 |   await page.goto("/prototype");
+      89 |   const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+    > 90 |   await expect(tab).toBeVisible();
+         |                     ^
+      91 |   await tab.click();
+      92 |   const region = page.getByRole("region", { name: "看板视图" });
+      93 |   await expect(region).toBeVisible();
+        at openBoard (/Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:90:21)
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:436:18
+
+    Error Context: test-results/board-view-013-1-the-board-eb8e1-erable-in-a-narrow-viewport-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-eb8e1-erable-in-a-narrow-viewport-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-eb8e1-erable-in-a-narrow-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [chromium] › e2e/board-view.spec.ts:461:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      461 | test("013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical", async () => {
+      462 |   const boardDir = path.join(repoRoot, "specs", "013-board-view", "screenshots");
+    > 463 |   expect(existsSync(boardDir)).toBe(true);
+          |                                ^
+      464 |   const boardShots = readdirSync(boardDir).filter((name) => name.endsWith(".png"));
+      465 |   expect(boardShots.length).toBeGreaterThan(0);
+      466 |
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:463:32
+
+    Error Context: test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10 failed
+    [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent 
+    [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order 
+    [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden 
+    [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes 
+    [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not 
+    [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing 
+    [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted 
+    [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing 
+    [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport 
+    [chromium] › e2e/board-view.spec.ts:461:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical 
+undefined
+/Users/vincento/work/develop/schedule-workbench/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-view.spec.ts

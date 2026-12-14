@@ -1,0 +1,19 @@
+TDD method: tdd
+
+=== CMD: bash loop/hooks/skill-preflight.sh --required tdd ===
+AVAILABLE tdd /Users/vincento/.codex/skills/tdd/SKILL.md
+EXIT=0
+
+=== THE tdd SKILL WAS ACTUALLY INVOKED ===
+The `tdd` skill was loaded and read in this session (Skill tool, name "tdd"), and its
+rules governed this round: the pin was written at the SAME seam as the unit's other
+pins (the browser-visible board DOM, reached through the public export/import seam
+in `web/e2e/fixtures.ts`), and the mutation proof is recorded against the FINAL pin
+file rather than an earlier draft.
+
+=== RED IS NOT REDONE ===
+The initial RED is NOT redone in this repair round. The Checker already confirmed that
+the ten original pins were written BEFORE the board existed and that 10 of 10 went
+red AT THEIR ASSERTION (no compile error, no locator timeout). This round adds one
+new pin (the `max-width: 720px` narrow branch), and that pin is proven red by the
+recorded, reverted mutation `mutation-m2-narrow-branch-column-width.txt`.

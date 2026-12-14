@@ -11,10 +11,13 @@ test("002.4b grid focus: the matrix exposes exactly one roving tab stop", async 
   // Tab through the toolbar until the grid's tab stop (the first cell that
   // contains a node, Alpha / 2026-07-22) receives focus. The cap stays
   // generous so adding toolbar chrome (e.g. the 004.2 view switcher tabs)
-  // does not break the traversal.
+  // does not break the traversal. 013.1 added the 看板 tab — ONE more stop in
+  // the same tablist — so the budget moves from 12 to 16. The CLAIM is
+  // unchanged: the grid still exposes exactly one roving tab stop, and Tab
+  // still reaches it.
   const alphaRow = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alpha" }) });
   const firstNodeCell = alphaRow.locator('[role="gridcell"][data-date="2026-07-22"]');
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 16; i++) {
     await page.keyboard.press("Tab");
     if (await firstNodeCell.evaluate((el) => el === document.activeElement)) break;
   }

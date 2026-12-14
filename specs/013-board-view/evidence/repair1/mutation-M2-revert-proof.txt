@@ -1,0 +1,20 @@
+=== REVERT PROOF (m2) ===
+expected md5 (pre-mutation): 6cc74f71d2d72ae4fa89ab967be54b57
+actual   md5 (post-revert): 6cc74f71d2d72ae4fa89ab967be54b57
+=== the narrow branch as it stands ===
+@media (max-width: 720px) {
+  .board-grid {
+    --board-lane-width: 88px;
+    --board-column-width: 160px;
+  }
+
+  .board-corner,
+  .board-lane-title {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+=== all three touched files ===
+a95628a4db0f2a9af3f2759efed69e1c
+653877bffe597441bf3f530b3bf86d28
+6cc74f71d2d72ae4fa89ab967be54b57

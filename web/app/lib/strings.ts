@@ -9,6 +9,9 @@ export const strings = {
     matrix: "矩阵",
     calendar: "日历",
     table: "表格",
+    // 013.1: the board is the FOURTH view — a tab beside 矩阵 / 日历 / 表格 in
+    // the SAME tablist, persisted through the SAME `sw.view` key.
+    board: "看板",
   },
   calendarMode: {
     label: "日历模式",
@@ -301,6 +304,37 @@ export const strings = {
       "30min": "30分钟",
       "15min": "15分钟",
     },
+  },
+  // 013.1 board view: a READ-ONLY board over the workspace's stages (columns)
+  // and members (swimlanes). Everything here is CHROME: the stage titles, the
+  // member names and the item titles are USER data and stay as entered.
+  boardView: {
+    regionLabel: "看板视图",
+    gridLabel: "看板网格",
+    laneHeader: "泳道",
+    // The catch-all column and lane — the places an item lands when its
+    // stage or its assignee does not resolve.
+    unclassifiedColumn: "未归类",
+    unassignedLane: "未分配",
+    // A value that names something the workspace no longer has is NOT 「无」:
+    // the card must not claim an item has no stage when it names one.
+    unknownStage: "未知阶段",
+    unknownAssignee: "未知负责人",
+    none: "无",
+    noProject: "无项目",
+    minutes: "分钟",
+    cardLabels: {
+      stage: "阶段",
+      assignee: "负责人",
+      due: "截止日",
+      estimate: "估算-实际",
+    },
+    // The column header's WIP hint: the column's item count. No limit and no
+    // over-limit emphasis in 013.1 — that is 013.2's.
+    itemCount: (count: number) => `${count} 项`,
+    emptyTitle: "还没有阶段",
+    emptyHint:
+      "在工具栏的「阶段」中新建阶段，这里会按阶段分列；没有阶段的事项列在「未归类」。",
   },
   stageColors: {
     blue: "蓝",

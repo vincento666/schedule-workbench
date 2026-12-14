@@ -1,0 +1,292 @@
+=== MUTATION M12: the matrix's ROVING TAB STOP is removed (the two EXISTING pins must go red) ===
+=== CHANGED: web/app/components/schedule-matrix.tsx ===
+--- 1) the focused matrix cell is no longer the grid's tab stop ---
+    -  tabIndex={focused ? 0 : -1}
+    +  tabIndex={-1}
+--- pre-mutation md5: 8e7a601f2ae3e043e02ae7fe9f352d69 ---
+--- post-mutation md5: 4fd35a28ba5f81d175fae0a90166b97c ---
+=== PIN FILE (FINAL, UNCHANGED): web/e2e/board-view.spec.ts md5=653877bffe597441bf3f530b3bf86d28 ===
+=== PRE: 3211 ===
+FREE
+=== CMD: pnpm --filter web exec playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts e2e/grid-focus.spec.ts e2e/create-project.spec.ts
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 36 tests using 1 worker
+
+[a11y board] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   1 [chromium] › e2e/a11y.spec.ts:138:1 › 013.1 a11y: the board view has no critical/serious violations (731ms)
+[a11y table] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   2 [chromium] › e2e/a11y.spec.ts:168:1 › 006.4b a11y: table view has no critical/serious violations (522ms)
+[a11y timeline] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   3 [chromium] › e2e/a11y.spec.ts:183:1 › 006.4b a11y: timeline view has no critical/serious violations (533ms)
+[a11y timeline-empty] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   4 [chromium] › e2e/a11y.spec.ts:212:1 › VH.2 a11y: the EMPTY timeline has no critical/serious violations (512ms)
+[a11y week-overlap] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   5 [chromium] › e2e/a11y.spec.ts:241:1 › 006.4b a11y: week view with an overlapping pair has no critical/serious violations (585ms)
+  ✓   6 [chromium] › e2e/a11y.spec.ts:275:1 › 006.4b a11y: inspector pickers (TimeRangeTrack + DateField popover open) have no critical/serious violations (796ms)
+[a11y rollover-dialog] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✘   7 [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations (710ms)
+[a11y timer-bar] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✘   8 [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations (901ms)
+[a11y month] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   9 [chromium] › e2e/a11y.spec.ts:326:1 › 006.4b a11y: month view (non-empty) has no critical/serious violations (666ms)
+[a11y week-live] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  10 [chromium] › e2e/a11y.spec.ts:348:1 › 006.4b a11y: week view with an active timer block has no critical/serious violations (809ms)
+[a11y table-over-estimate] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  11 [chromium] › e2e/a11y.spec.ts:388:1 › 006.4b a11y: table view with an over-estimate warning row has no critical/serious violations (520ms)
+[a11y failure-notice] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✘  12 [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations (853ms)
+[a11y settings-popover] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✘  13 [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations (807ms)
+  ✓  14 [chromium] › e2e/a11y.spec.ts:471:1 › 007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations (813ms)
+  ✓  15 [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent (278ms)
+  ✓  16 [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order (328ms)
+  ✓  17 [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden (254ms)
+  ✓  18 [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes (230ms)
+  ✓  19 [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not (289ms)
+  ✓  20 [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing (298ms)
+  ✓  21 [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted (233ms)
+  ✓  22 [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing (198ms)
+  ✓  23 [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport (236ms)
+  ✓  24 [chromium] › e2e/board-view.spec.ts:474:1 › 013.1 at the narrow breakpoint the board shrinks its columns and still scrolls sideways (268ms)
+
+  ✓  25 [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical (21ms)
+  ✓  26 [chromium] › e2e/create-project.spec.ts:4:1 › 003.3 create project: toolbar popover creates a project row at the matrix bottom (244ms)
+  ✘  27 [chromium] › e2e/create-project.spec.ts:24:1 › 003.3 create project: first project from an empty workspace keeps a grid tab stop (5.3s)
+  ✓  28 [chromium] › e2e/create-project.spec.ts:52:1 › 003.3 create project: non-Latin (Chinese) titles create a project row (226ms)
+  ✓  29 [chromium] › e2e/create-project.spec.ts:65:1 › 003.3 create project: invalid or duplicate title is rejected (239ms)
+  ✘  30 [chromium] › e2e/grid-focus.spec.ts:4:1 › 002.4b grid focus: the matrix exposes exactly one roving tab stop (5.1s)
+  ✓  31 [chromium] › e2e/grid-focus.spec.ts:27:1 › 002.4b grid focus: arrow keys move cell focus and clamp at grid edges (227ms)
+  ✓  32 [chromium] › e2e/localization.spec.ts:8:1 › 004.9 localization: toolbar chrome is Chinese with no English residue (160ms)
+  ✓  33 [chromium] › e2e/localization.spec.ts:27:1 › 013.1 localization: the board's chrome is Chinese with no English residue (243ms)
+  ✓  34 [chromium] › e2e/localization.spec.ts:67:1 › 004.9 localization: matrix chrome, zh-CN date headers, chip aria names (156ms)
+  ✓  35 [chromium] › e2e/localization.spec.ts:88:1 › 004.9 localization: inspector chrome is Chinese (284ms)
+  ✓  36 [chromium] › e2e/localization.spec.ts:116:1 › 004.9 localization: empty state and create popovers are Chinese (362ms)
+
+
+  1) [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable (serious): 1 nodes - Scrollable region must have keyboard access :: .matrix <<div role=\"grid\" aria-label=\"日程矩阵\" class=\"matrix\">>",
+    + ]
+
+      305 |   await page.goto("/prototype");
+      306 |   await expect(page.getByRole("dialog", { name: "过期事项处理" })).toBeVisible();
+    > 307 |   expect(await scan(page, "rollover-dialog")).toEqual([]);
+          |                                               ^
+      308 | });
+      309 |
+      310 | test("006.4b a11y: active timer bar has no critical/serious violations", async ({ page }) => {
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/a11y.spec.ts:307:47
+
+    Error Context: test-results/a11y-006-4b-a11y-rollover--a2989-critical-serious-violations-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/a11y-006-4b-a11y-rollover--a2989-critical-serious-violations-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/a11y-006-4b-a11y-rollover--a2989-critical-serious-violations-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable (serious): 1 nodes - Scrollable region must have keyboard access :: .matrix <<div role=\"grid\" aria-label=\"日程矩阵\" class=\"matrix\">>",
+    + ]
+
+      317 |   const bar = page.getByTestId("timer-bar");
+      318 |   await expect(bar).toBeVisible();
+    > 319 |   expect(await scan(page, "timer-bar")).toEqual([]);
+          |                                         ^
+      320 |   await bar.getByRole("button", { name: "停止" }).click();
+      321 |   await expect(bar).toHaveCount(0);
+      322 | });
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/a11y.spec.ts:319:41
+
+    Error Context: test-results/a11y-006-4b-a11y-active-ti-a56fa-critical-serious-violations-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/a11y-006-4b-a11y-active-ti-a56fa-critical-serious-violations-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/a11y-006-4b-a11y-active-ti-a56fa-critical-serious-violations-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable (serious): 1 nodes - Scrollable region must have keyboard access :: .matrix <<div role=\"grid\" aria-label=\"日程矩阵\" class=\"matrix\">>",
+    + ]
+
+      451 |   const notice = page.getByRole("status").filter({ hasText: "保存失败" });
+      452 |   await expect(notice).toBeVisible();
+    > 453 |   expect(await scan(page, "failure-notice")).toEqual([]);
+          |                                              ^
+      454 |   await page.unroute("**/api/items/*");
+      455 | });
+      456 |
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/a11y.spec.ts:453:46
+
+    Error Context: test-results/a11y-006-4b-a11y-failure-n-23384-critical-serious-violations-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/a11y-006-4b-a11y-failure-n-23384-critical-serious-violations-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/a11y-006-4b-a11y-failure-n-23384-critical-serious-violations-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable (serious): 1 nodes - Scrollable region must have keyboard access :: .matrix <<div role=\"grid\" aria-label=\"日程矩阵\" class=\"matrix\">>",
+    + ]
+
+      466 |   // without it would pass vacuously.
+      467 |   await expect(dialog.getByLabel("周起始")).toBeVisible();
+    > 468 |   expect(await scan(page, "settings-popover")).toEqual([]);
+          |                                                ^
+      469 | });
+      470 |
+      471 | test("007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations", async ({
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/a11y.spec.ts:468:48
+
+    Error Context: test-results/a11y-010-2-a11y-the-settin-7fe7c-critical-serious-violations-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/a11y-010-2-a11y-the-settin-7fe7c-critical-serious-violations-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/a11y-010-2-a11y-the-settin-7fe7c-critical-serious-violations-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/create-project.spec.ts:24:1 › 003.3 create project: first project from an empty workspace keeps a grid tab stop 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('row').filter({ has: getByRole('rowheader', { name: 'Delta' }) }).locator('[role="gridcell"]').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" with timeout 5000ms
+      - waiting for getByRole('row').filter({ has: getByRole('rowheader', { name: 'Delta' }) }).locator('[role="gridcell"]').first()
+        14 × locator resolved to <div tabindex="-1" role="gridcell" class="matrix-cell" data-date="2026-07-20">…</div>
+           - unexpected value "inactive"
+
+
+      47 |     if (onCell) break;
+      48 |   }
+    > 49 |   await expect(deltaRow.locator('[role="gridcell"]').first()).toBeFocused();
+         |                                                               ^
+      50 | });
+      51 |
+      52 | test("003.3 create project: non-Latin (Chinese) titles create a project row", async ({
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/create-project.spec.ts:49:63
+
+    Error Context: test-results/create-project-003-3-creat-2185e-space-keeps-a-grid-tab-stop-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/create-project-003-3-creat-2185e-space-keeps-a-grid-tab-stop-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/create-project-003-3-creat-2185e-space-keeps-a-grid-tab-stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/grid-focus.spec.ts:4:1 › 002.4b grid focus: the matrix exposes exactly one roving tab stop 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('grid', { name: '日程矩阵' }).locator('[tabindex="0"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('grid', { name: '日程矩阵' }).locator('[tabindex="0"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+       7 |
+       8 |   const grid = page.getByRole("grid", { name: "日程矩阵" });
+    >  9 |   await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
+         |                                                ^
+      10 |
+      11 |   // Tab through the toolbar until the grid's tab stop (the first cell that
+      12 |   // contains a node, Alpha / 2026-07-22) receives focus. The cap stays
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/grid-focus.spec.ts:9:48
+
+    Error Context: test-results/grid-focus-002-4b-grid-foc-43b30-exactly-one-roving-tab-stop-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/grid-focus-002-4b-grid-foc-43b30-exactly-one-roving-tab-stop-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/grid-focus-002-4b-grid-foc-43b30-exactly-one-roving-tab-stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations 
+    [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations 
+    [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations 
+    [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations 
+    [chromium] › e2e/create-project.spec.ts:24:1 › 003.3 create project: first project from an empty workspace keeps a grid tab stop 
+    [chromium] › e2e/grid-focus.spec.ts:4:1 › 002.4b grid focus: the matrix exposes exactly one roving tab stop 
+  30 passed (34.8s)
+undefined
+/Users/vincento/work/develop/schedule-workbench/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts e2e/grid-focus.spec.ts e2e/create-project.spec.ts
+EXIT=1
+=== POST: 3211 ===
+FREE

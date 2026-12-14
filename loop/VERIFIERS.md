@@ -65,7 +65,7 @@ pointer and a keyboard gesture resolving the landing against the live DOM — pl
 | ACTIVE | gate write-isolation, no stray artifacts (008.1) | `test -z "$(git ls-files --others --exclude-standard -- web/app web/e2e tests packages src)"` |
 | ACTIVE | distDir restore (008.1) | `grep -q '"./.next/dev/types/routes.d.ts"' web/next-env.d.ts` |
 | ACTIVE | 002 baseline PNGs stay byte-identical | `git diff --exit-code -- specs/002-interaction-prototype/screenshots/` |
-| ACTIVE | the board's OWN baseline (DECIDED-2) | the unit's own capture path under `specs/013-board-view/screenshots/` — the 002 capture config must NOT be run, and the locked 002 PNGs are never re-captured |
+| ACTIVE | the board's OWN baseline (DECIDED-2) | `test -d specs/013-board-view/screenshots && test -f web/playwright.board-capture.config.ts` — the board's baseline is reached by its OWN capture path; the 002 capture config must NOT be run, and the locked 002 PNGs are never re-captured |
 | NOT CARRIED | tree empty (STRICT form) | `test -z "$(git status --porcelain)"` — **013 carries no tree-empty clause**: another line's untracked `docs/prd/` drafts are in this worktree, the same condition that made the human waive 010's item 9 on 2026-10-21. The always-applicable forms above are the gate. |
 
 The e2e gate stays self-isolating (port 3211, `.local-data/e2e-workspace`, `.next-e2e`); the UAT dev

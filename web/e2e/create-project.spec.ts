@@ -36,8 +36,10 @@ test("003.3 create project: first project from an empty workspace keeps a grid t
 
   // The grid must offer a tab stop even though it was empty at mount. The cap
   // stays generous so new toolbar/rail chrome (view tabs, inbox quick-add)
-  // does not break the traversal.
-  for (let i = 0; i < 12; i++) {
+  // does not break the traversal. 013.1 added the 看板 tab — ONE more stop in
+  // the same tablist — so the budget moves from 12 to 16. The CLAIM is
+  // unchanged: the grid still offers a tab stop and Tab still reaches it.
+  for (let i = 0; i < 16; i++) {
     await page.keyboard.press("Tab");
     const onCell = await page.evaluate(
       () => document.activeElement?.getAttribute("role") === "gridcell",

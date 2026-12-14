@@ -26,7 +26,13 @@ export default defineConfig({
   // run through playwright.capture.config.ts / `pnpm capture:screenshots`.
   // Consequence: the default collected count is one lower than the raw spec
   // count. That is correct behavior, not a regression.
-  testIgnore: ["**/screenshots.spec.ts"],
+  //
+  // 013.1 (DECIDED-2): the board's OWN capture writes into
+  // specs/013-board-view/screenshots/ — also inside the repository, and also
+  // reached only through its own capture path
+  // (playwright.board-capture.config.ts / `pnpm capture:board`). The default
+  // gate ignores it for the same reason.
+  testIgnore: ["**/screenshots.spec.ts", "**/board-screenshots.spec.ts"],
   fullyParallel: false,
   retries: 0,
   workers: 1,

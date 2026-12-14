@@ -1,0 +1,80 @@
+=== PIN FILE (FINAL, UNCHANGED): web/e2e/board-view.spec.ts md5=653877bffe597441bf3f530b3bf86d28 ===
+=== PRE: 3211 ===
+FREE
+=== CMD: pnpm --filter web exec playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts e2e/grid-focus.spec.ts e2e/create-project.spec.ts
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 36 tests using 1 worker
+
+[a11y board] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   1 [chromium] › e2e/a11y.spec.ts:138:1 › 013.1 a11y: the board view has no critical/serious violations (620ms)
+[a11y table] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   2 [chromium] › e2e/a11y.spec.ts:168:1 › 006.4b a11y: table view has no critical/serious violations (537ms)
+[a11y timeline] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   3 [chromium] › e2e/a11y.spec.ts:183:1 › 006.4b a11y: timeline view has no critical/serious violations (523ms)
+[a11y timeline-empty] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   4 [chromium] › e2e/a11y.spec.ts:212:1 › VH.2 a11y: the EMPTY timeline has no critical/serious violations (499ms)
+[a11y week-overlap] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   5 [chromium] › e2e/a11y.spec.ts:241:1 › 006.4b a11y: week view with an overlapping pair has no critical/serious violations (591ms)
+  ✓   6 [chromium] › e2e/a11y.spec.ts:275:1 › 006.4b a11y: inspector pickers (TimeRangeTrack + DateField popover open) have no critical/serious violations (792ms)
+[a11y rollover-dialog] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓   7 [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations (685ms)
+[a11y timer-bar] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   8 [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations (823ms)
+[a11y month] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   9 [chromium] › e2e/a11y.spec.ts:326:1 › 006.4b a11y: month view (non-empty) has no critical/serious violations (636ms)
+[a11y week-live] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  10 [chromium] › e2e/a11y.spec.ts:348:1 › 006.4b a11y: week view with an active timer block has no critical/serious violations (772ms)
+[a11y table-over-estimate] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  11 [chromium] › e2e/a11y.spec.ts:388:1 › 006.4b a11y: table view with an over-estimate warning row has no critical/serious violations (521ms)
+[a11y failure-notice] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  12 [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations (733ms)
+[a11y settings-popover] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓  13 [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations (730ms)
+  ✓  14 [chromium] › e2e/a11y.spec.ts:471:1 › 007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations (781ms)
+  ✓  15 [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent (276ms)
+  ✓  16 [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order (331ms)
+  ✓  17 [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden (239ms)
+  ✓  18 [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes (230ms)
+  ✓  19 [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not (287ms)
+  ✓  20 [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing (274ms)
+  ✓  21 [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted (230ms)
+  ✓  22 [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing (178ms)
+  ✓  23 [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport (235ms)
+  ✓  24 [chromium] › e2e/board-view.spec.ts:474:1 › 013.1 at the narrow breakpoint the board shrinks its columns and still scrolls sideways (234ms)
+
+  ✓  25 [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical (17ms)
+  ✓  26 [chromium] › e2e/create-project.spec.ts:4:1 › 003.3 create project: toolbar popover creates a project row at the matrix bottom (223ms)
+  ✓  27 [chromium] › e2e/create-project.spec.ts:24:1 › 003.3 create project: first project from an empty workspace keeps a grid tab stop (281ms)
+  ✓  28 [chromium] › e2e/create-project.spec.ts:52:1 › 003.3 create project: non-Latin (Chinese) titles create a project row (222ms)
+  ✓  29 [chromium] › e2e/create-project.spec.ts:65:1 › 003.3 create project: invalid or duplicate title is rejected (242ms)
+  ✓  30 [chromium] › e2e/grid-focus.spec.ts:4:1 › 002.4b grid focus: the matrix exposes exactly one roving tab stop (204ms)
+  ✓  31 [chromium] › e2e/grid-focus.spec.ts:27:1 › 002.4b grid focus: arrow keys move cell focus and clamp at grid edges (194ms)
+  ✓  32 [chromium] › e2e/localization.spec.ts:8:1 › 004.9 localization: toolbar chrome is Chinese with no English residue (155ms)
+  ✓  33 [chromium] › e2e/localization.spec.ts:27:1 › 013.1 localization: the board's chrome is Chinese with no English residue (230ms)
+  ✓  34 [chromium] › e2e/localization.spec.ts:67:1 › 004.9 localization: matrix chrome, zh-CN date headers, chip aria names (157ms)
+  ✓  35 [chromium] › e2e/localization.spec.ts:88:1 › 004.9 localization: inspector chrome is Chinese (302ms)
+  ✓  36 [chromium] › e2e/localization.spec.ts:116:1 › 004.9 localization: empty state and create popovers are Chinese (362ms)
+
+  36 passed (21.0s)
+EXIT=0
+=== POST: 3211 ===
+FREE

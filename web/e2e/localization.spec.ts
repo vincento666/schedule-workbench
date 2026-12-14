@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedFixtures } from "./fixtures";
+import { seedFixtures, setWorkspaceBoardFixture } from "./fixtures";
 
 // English-residue sweeps target chrome-only regions. Fixture user data
 // (project/node titles such as "Alpha") is not chrome and stays as entered.
@@ -22,6 +22,46 @@ test("004.9 localization: toolbar chrome is Chinese with no English residue", as
   await expect(toolbar.getByRole("button", { name: "阶段" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "切换主题" })).toBeVisible();
   expect(await toolbar.innerText()).not.toMatch(ENGLISH_RUN);
+});
+
+test("013.1 localization: the board's chrome is Chinese with no English residue", async ({
+  page,
+}) => {
+  await seedFixtures(page);
+  await setWorkspaceBoardFixture(page, {
+    stages: [
+      { id: "s-ready", title: "准备", colorToken: "blue" },
+      { id: "s-doing", title: "进行", colorToken: "green" },
+    ],
+    members: [
+      { id: "m-anna", name: "安", role: "admin" },
+      { id: "m-bo", name: "博", role: "member" },
+    ],
+    items: [{ id: "n1", patch: { stageId: "s-doing", assigneeId: "m-anna" } }],
+  });
+  await page.goto("/prototype");
+  const tab = page.getByRole("tablist", { name: "视图切换" }).getByRole("tab", { name: "看板" });
+  // The first statement is an assertion: a tree without the board fails here,
+  // not at a locator timeout.
+  await expect(tab).toBeVisible();
+  await tab.click();
+  const region = page.getByRole("region", { name: "看板视图" });
+  await expect(region).toBeVisible();
+
+  // The board's CHROME only — the field labels, the counts and the two fixed
+  // titles. Fixture user data (item titles, member names, project names) is
+  // not chrome and stays as entered, exactly as the sweeps above treat it.
+  const chrome = region.locator(
+    ".board-empty, .board-card-label, .board-column-count, .board-corner, " +
+      ".board-column-title-unclassified, .board-lane-title-unassigned",
+  );
+  const texts = await chrome.allInnerTexts();
+  expect(texts.length).toBeGreaterThan(0);
+  expect(texts.join("\n")).not.toMatch(ENGLISH_RUN);
+
+  // The fixed titles really are the Chinese ones.
+  await expect(region.locator(".board-column-title-unclassified")).toHaveText("未归类");
+  await expect(region.locator(".board-lane-title-unassigned")).toHaveText("未分配");
 });
 
 test("004.9 localization: matrix chrome, zh-CN date headers, chip aria names", async ({

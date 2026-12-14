@@ -1,0 +1,54 @@
+# pre-round snapshot  2026-12-13 09:41:48 CST
+HEAD 4ea11d1f408e02a45127b933db8d72ed1af803b1  branch main
+--- git status --porcelain=v1 ---
+ M loop/CURRENT.md
+ M loop/STATE.md
+ M loop/VERIFIERS.md
+ M web/app/globals.css
+ M web/app/lib/strings.ts
+ M web/app/prototype/workspace.tsx
+ M web/e2e/a11y.spec.ts
+ M web/e2e/create-project.spec.ts
+ M web/e2e/fixtures.ts
+ M web/e2e/grid-focus.spec.ts
+ M web/e2e/localization.spec.ts
+ M web/package.json
+ M web/playwright.config.ts
+?? docs/
+?? openspec/changes/archive/2026-12-12-board-view-read-only/
+?? openspec/specs/board-view/
+?? specs/013-board-view/
+?? web/app/components/board-view.tsx
+?? web/app/lib/board-view.ts
+?? web/e2e/board-screenshots.spec.ts
+?? web/e2e/board-view.spec.ts
+?? web/playwright.board-capture.config.ts
+--- staged (must be empty) ---
+--- md5 of candidate + evidence files ---
+a95628a4db0f2a9af3f2759efed69e1c
+1fd0f1ef9c744b8ed0b60a27675020ca
+9dc2ca77b6e8c4e9871fa97672dc070e
+54ce17c067e4e168127e25ccf3d93cb0
+6cc74f71d2d72ae4fa89ab967be54b57
+653877bffe597441bf3f530b3bf86d28
+0e49f96e88d08b67ab9154c844de09a5
+ce8fcdd62c4443d6da25748a3b915276
+3fe4f3a0fb3829f681994d61db73a2b0
+dd561d8e64e913fc5a6f8dc8d35225de
+c5004c5cd2fa43924fef02fd63630618
+ffc4c303f5e2c720e752e9b15b00edf9
+b3080dcee0282d68be5160f0bde2491c
+c6f192bea571b8e7cc07383d74aeb8f7
+821e8ab7a9d04f67e89197f4bcc29c83
+d637cd76483e2abee78323a43e66dab7
+f53764c62666829d9f6e8840cb932858
+f7a0574a0b505e33d93a51ff2d1f3d34
+8ea8ca22cc32e1f8259e6b375483f85c
+2f705e0a5110c009bf9be86f0fa15fe6
+8a54df78cc7e0b2bef3737b1bf48cbcb
+6ba71cd7b67d1428d75662a87f8d3631
+--- 002 locked baseline ---
+a42965649959cc42382d66ba3389b34f
+f90ae1514e1e45451a1579ecf6781922
+2026-10-15 17:29:02 specs/002-interaction-prototype/screenshots/prototype-dark.png
+2026-10-15 17:29:02 specs/002-interaction-prototype/screenshots/prototype-light.png

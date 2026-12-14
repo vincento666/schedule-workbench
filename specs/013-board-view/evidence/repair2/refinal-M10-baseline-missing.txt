@@ -1,0 +1,111 @@
+=== MUTATION M10: the board's OWN baseline directory disappears ===
+=== CHANGED: specs/013-board-view/screenshots/ (the whole directory is moved away) ===
+--- 1) specs/013-board-view/screenshots/ -> moved to /tmp/0131-repair2/moved/screenshots ---
+--- pre-mutation md5 (board-light.png): f7a0574a0b505e33d93a51ff2d1f3d34 ---
+--- pre-mutation md5 (board-dark.png):  8ea8ca22cc32e1f8259e6b375483f85c ---
+--- NOTE: specs/002-interaction-prototype/screenshots/ is NOT touched by this mutation (the locked 002 baseline). ---
+=== PIN FILE (FINAL, UNCHANGED): web/e2e/board-view.spec.ts md5=653877bffe597441bf3f530b3bf86d28 ===
+=== PRE: 3211 ===
+FREE
+=== CMD: pnpm --filter web exec playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 30 tests using 1 worker
+
+[a11y board] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   1 [chromium] › e2e/a11y.spec.ts:138:1 › 013.1 a11y: the board view has no critical/serious violations (649ms)
+[a11y table] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   2 [chromium] › e2e/a11y.spec.ts:168:1 › 006.4b a11y: table view has no critical/serious violations (530ms)
+[a11y timeline] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   3 [chromium] › e2e/a11y.spec.ts:183:1 › 006.4b a11y: timeline view has no critical/serious violations (527ms)
+[a11y timeline-empty] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   4 [chromium] › e2e/a11y.spec.ts:212:1 › VH.2 a11y: the EMPTY timeline has no critical/serious violations (499ms)
+[a11y week-overlap] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   5 [chromium] › e2e/a11y.spec.ts:241:1 › 006.4b a11y: week view with an overlapping pair has no critical/serious violations (592ms)
+  ✓   6 [chromium] › e2e/a11y.spec.ts:275:1 › 006.4b a11y: inspector pickers (TimeRangeTrack + DateField popover open) have no critical/serious violations (793ms)
+[a11y rollover-dialog] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓   7 [chromium] › e2e/a11y.spec.ts:299:1 › 006.4b a11y: rollover dialog open has no critical/serious violations (667ms)
+[a11y timer-bar] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   8 [chromium] › e2e/a11y.spec.ts:310:1 › 006.4b a11y: active timer bar has no critical/serious violations (804ms)
+[a11y month] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓   9 [chromium] › e2e/a11y.spec.ts:326:1 › 006.4b a11y: month view (non-empty) has no critical/serious violations (617ms)
+[a11y week-live] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  10 [chromium] › e2e/a11y.spec.ts:348:1 › 006.4b a11y: week view with an active timer block has no critical/serious violations (759ms)
+[a11y table-over-estimate] minor/moderate: page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  11 [chromium] › e2e/a11y.spec.ts:388:1 › 006.4b a11y: table view with an over-estimate warning row has no critical/serious violations (520ms)
+[a11y failure-notice] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty | page-has-heading-one (moderate): 1 nodes - Page should contain a level-one heading
+  ✓  12 [chromium] › e2e/a11y.spec.ts:411:1 › 006.4b a11y: failure-notice toast has no critical/serious violations (732ms)
+[a11y settings-popover] minor/moderate: empty-table-header (minor): 1 nodes - Table header text should not be empty
+  ✓  13 [chromium] › e2e/a11y.spec.ts:457:1 › 010.2 a11y: the settings popover open has no critical/serious violations (681ms)
+  ✓  14 [chromium] › e2e/a11y.spec.ts:471:1 › 007.3 a11y: inspector 结束日期 control (closed + popover open) has no critical/serious violations (766ms)
+  ✓  15 [chromium] › e2e/board-view.spec.ts:101:1 › 013.1 the board is a fourth tab beside 矩阵 / 日历 / 表格, and the other three views' DOM is absent (266ms)
+  ✓  16 [chromium] › e2e/board-view.spec.ts:143:1 › 013.1 the board's columns are the workspace's stages, in the workspace's order (326ms)
+  ✓  17 [chromium] › e2e/board-view.spec.ts:177:1 › 013.1 the swimlanes are the members, an unassigned item has its own lane, and no item is hidden (233ms)
+  ✓  18 [chromium] › e2e/board-view.spec.ts:227:1 › 013.1 a workspace with no members degrades to 任务类型 / 项目 lanes (230ms)
+  ✓  19 [chromium] › e2e/board-view.spec.ts:251:1 › 013.1 a card shows the five facts; an absent one says 无 and an unresolvable one does not (293ms)
+  ✓  20 [chromium] › e2e/board-view.spec.ts:311:1 › 013.1 the column header shows the count and nothing else, and a member's role changes nothing (296ms)
+  ✓  21 [chromium] › e2e/board-view.spec.ts:351:1 › 013.1 the cards in a column are ordered by date, then title, then id — and no rank is persisted (223ms)
+  ✓  22 [chromium] › e2e/board-view.spec.ts:405:1 › 013.1 a workspace with no stages shows a Chinese empty state, and reading the board writes nothing (193ms)
+  ✓  23 [chromium] › e2e/board-view.spec.ts:432:1 › 013.1 the board stays readable and operable in a narrow viewport (237ms)
+  ✓  24 [chromium] › e2e/board-view.spec.ts:474:1 › 013.1 at the narrow breakpoint the board shrinks its columns and still scrolls sideways (232ms)
+  ✘  25 [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical (1ms)
+  ✓  26 [chromium] › e2e/localization.spec.ts:8:1 › 004.9 localization: toolbar chrome is Chinese with no English residue (188ms)
+  ✓  27 [chromium] › e2e/localization.spec.ts:27:1 › 013.1 localization: the board's chrome is Chinese with no English residue (236ms)
+  ✓  28 [chromium] › e2e/localization.spec.ts:67:1 › 004.9 localization: matrix chrome, zh-CN date headers, chip aria names (165ms)
+  ✓  29 [chromium] › e2e/localization.spec.ts:88:1 › 004.9 localization: inspector chrome is Chinese (288ms)
+  ✓  30 [chromium] › e2e/localization.spec.ts:116:1 › 004.9 localization: empty state and create popovers are Chinese (375ms)
+
+
+  1) [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      519 | test("013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical", async () => {
+      520 |   const boardDir = path.join(repoRoot, "specs", "013-board-view", "screenshots");
+    > 521 |   expect(existsSync(boardDir)).toBe(true);
+          |                                ^
+      522 |   const boardShots = readdirSync(boardDir).filter((name) => name.endsWith(".png"));
+      523 |   expect(boardShots.length).toBeGreaterThan(0);
+      524 |
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-view.spec.ts:521:32
+
+    Error Context: test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-view-013-1-the-board-cf642-002-PNGs-are-byte-identical-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/board-view.spec.ts:519:1 › 013.1 the board's baseline is its own, and the locked 002 PNGs are byte-identical 
+  29 passed (20.0s)
+undefined
+/Users/vincento/work/develop/schedule-workbench/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-view.spec.ts e2e/a11y.spec.ts e2e/localization.spec.ts
+EXIT=1
+=== POST: 3211 ===
+FREE
