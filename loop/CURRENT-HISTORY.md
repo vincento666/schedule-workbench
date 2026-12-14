@@ -298,3 +298,52 @@ The main line's snapshot measures 8192 B against the 3000 B cap. Its text is pre
   013.1 closes.
 
 Replace this checkpoint rather than appending a progress log.
+
+## 2026-12-14 — loop/STATE.md at the slimming (verbatim)
+
+`loop/STATE.md` was deleted on 2026-12-14; the harness keeps one pointer file (`loop/CURRENT.md`)
+and one archive, and the snapshot's text is preserved here verbatim. One line of it does not hold
+on the tree measured on 2026-12-14: `loop/check-loop.py` prints no warning at `74ca332`, and the
+working-tree copy prints a `DeprecationWarning: invalid escape sequence \|` (not a `SyntaxWarning`),
+so the copy below is left byte-identical rather than rewritten.
+
+# Loop Recovery Snapshot
+
+Regenerated 2026-12-14 from `loop/CURRENT.md` and 013.2's contract section and ledger; earlier snapshots are verbatim in `loop/CURRENT-HISTORY.md`. Replace this checkpoint rather than appending a log.
+
+## Current Checkpoint
+- **Objective/contract:** unit **013.2 — moving a card, and the WIP limit** (contract `specs/013-board-view/spec.md`, accepted 2026-12-12 in ONE questionnaire round, `ask_afdbf4547030e4191695d635`). It is **OPEN and UNBUILT**; unit 013.1 is CLOSED and committed as `14b0633` (no push, no deploy), re-measured green on that tree. `loop/CURRENT.md` wins over this checkpoint.
+- **The human's rulings that bind 013:** DECIDED-1 the WIP limit is ONE optional `wipLimit` field on the stage; DECIDED-2 the board gets its OWN visual baseline and the locked 002 PNGs are never re-captured or modified; DECIDED-3 T2 is TWO bounded units. The three post-acceptance rulings of 2026-12-13 are in the ledger.
+- **The human's rulings of 2026-12-14:** unit 013.2 opens; the two reserved items stay as written (the `## 013-board-view` verifier section repeats the Global gates table, and the 2026-12-13 archive entry measures a tree the refactor pruned); **no Active Lessons prune** — measured, ZERO lessons meet DECIDED-1, so 013.2's Compound Gate routes any lesson elsewhere and writes no Active block without asking.
+- **Remaining problems / risks / gates:**
+  - Active Lessons stand at 12 blocks and 21954 B of 22000; an Active write would need a human-ordered prune.
+  - Item 7's 002 sub-clause's mutation proof stays **WAIVED, not met** (013.1's); the locked PNGs stay byte-identical but become non-reproducible once the board tab exists (DECIDED-2).
+  - `loop/check-loop.py` raises a `SyntaxWarning` on every run including green ones; that file belongs to the closed harness unit and is NOT changed here.
+  - **Environment discipline.** **3210 is the human's UAT dev server: OBSERVE ONLY**. **3211 must be free before and after every Playwright run**; the e2e gates run **SERIALLY**; while a Builder runs the Orchestrator runs no Playwright.
+- **Evidence location:** `specs/013-board-view/tasks.md` and `specs/013-board-view/evidence/` (28 files, 013.1's).
+- **Next bounded action:** dispatch the Builder for 013.2 round 1 — preflight, the `tdd` skill, the pins before the write, and the two mandatory mutations (one writing `assigneeId` and `timelineRank` alongside `stageId`, one making `addStage` drop the new stage field).
+
+## 2026-12-14 — the text the CURRENT.md budgets forced out (verbatim)
+
+`loop/CURRENT.md`'s budgets (800 B for `frozen_scope` and for `next`, 200 B for the comment lines,
+3000 B for the file) forced three blocks of text out of the pointer. Each block is below verbatim;
+the live file keeps a one-line pointer to this section.
+
+### the `frozen_scope` field (verbatim)
+
+frozen_scope: unit 013.2 ONLY — moving a card, and the WIP limit. IN: the e2e pins for this unit's eight acceptance items; the move through the EXISTING item route (`PUT /api/items/[id]`) writing ONLY `stageId`; a pointer gesture AND a keyboard equivalent whose landing is resolved against the LIVE DOM by ONE shared resolution driving both the preview and the drop, never from dnd-kit's `over`; column order changes through the EXISTING `moveStage`; ONE optional `wipLimit?: number` on the stage schema with `schemaVersion` still 1 and no migration, set and cleared by the EXISTING 阶段 surface, an absent field meaning "no limit" and rendering exactly as 013.1 rendered; over-limit emphasis; EXACTLY ONE archived change proposal adding this unit's requirements to the SAME `board-view` capability; and this unit's ledger rows. NOT in this unit: ANY second item-write path, new route or bypass of the `putItem` funnel; any ordering mechanism on the board; permissions, members, filters, search, archiving, bulk operations or a persisted card rank; a `schemaVersion` bump or a migration; any change to an existing view's rendering or to an existing field's meaning; anything from `docs/prd/` (another line's untracked directory — read-only, never modified, staged or committed); and any push or deploy of any kind.
+
+### the `goal_gate` field (verbatim)
+
+goal_gate: UNRESOLVED — unit 013.2 has no Goal Gate yet. Unit 013.1's Goal Gate (SATISFIED 2026-12-13; that unit is committed as `14b0633`) is durable in the 「013.1 — the unit's Goal Gate」 row of `specs/013-board-view/tasks.md` and is not restated here. Acceptance item 7's 002 sub-clause's mutation proof stays WAIVED, not met (the human's Ruling 1 of 2026-12-13) and belongs to 013.1, not to this unit.
+
+### the `next` field (verbatim)
+
+next: **Unit 013.1 is CLOSED and COMMITTED as `14b0633` (no push, no deploy) and re-measured green on that tree; unit 013.2 is now OPEN and unbuilt.** 013.2's scope, eight acceptance items and RED/TDD plan were accepted with 013's contract on 2026-12-12 (DECIDED-1 the ONE optional `wipLimit` field, DECIDED-2 the board's own baseline, DECIDED-3 two bounded units) and live in `specs/013-board-view/spec.md`. **Next bounded action:** dispatch the Builder for 013.2 round 1 — preflight, the `tdd` skill, the pins before the write, and the two mandatory mutations (one writing `assigneeId` and `timelineRank` alongside `stageId`, one making `addStage` drop the new stage field). **Human ruling 2026-12-14:** no prune — ZERO Active lessons meet DECIDED-1 (oldest `Last seen` 53 days), so the section stays at 21954 B of 22000 and 013.2's Compound Gate routes lessons to the rules table, `AGENTS.md`, an archive pointer or `NO-PROMOTION`, writing no Active block without asking. **3210 只观测**; **3211 free before and after every Playwright run, e2e SERIALLY**; while a Builder runs the Orchestrator runs no Playwright.
+
+### the comment block (verbatim)
+
+# `status` is the write guard's allow-list field (`loop/hooks/pretool.sh`).
+# `state`: 013.1 is COMMITTED as `14b0633`; 013.2 is OPEN and unbuilt.
+# The three verdict fields are cleared for the 013.2 transition: the guard
+# freezes product writes while a verdict or a fingerprint stands.

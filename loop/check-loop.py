@@ -80,27 +80,48 @@ from pathlib import Path
 
 ACTIVE_BLOCK_CAP = 12
 ACTIVE_BYTE_BUDGET = 22000
-INBOX_CAP = 15
+INBOX_CAP = 8
 INBOX_LIFETIME_DAYS = 90
 RULE_ROW_CAP = 20
-TODO_ROW_CAP = 25
-TODO_CELL_CAP = 400
+TODO_ROW_CAP = 20
+TODO_CELL_CAP = 300
 CONTEXT_CAP = 200
 OBSERVATION_CAP = 800
 NEXT_USE_CAP = 200
 WHY_CAP = 300
 ENTRY_TOTAL_CAP = 1500
-STATE_BYTE_CAP = 3000
-COMMENT_BYTE_BUDGET = 600
-DEFAULT_FIELD_BYTE_BUDGET = 3000
+COMMENT_BYTE_BUDGET = 200
+DEFAULT_FIELD_BYTE_BUDGET = 400
 
 FIELD_BYTE_BUDGETS = {
-    "goal_gate": 1200,
-    "next": 1200,
-    "frozen_scope": 3000,
-    "success_predicate": 600,
+    "goal_gate": 800,
+    "next": 800,
+    "frozen_scope": 800,
+    "success_predicate": 300,
     "state": 200,
 }
+
+# 2026-12-14 (hygiene/loop-slim): the read surface and the per-unit write surface carry hard caps, so
+# the harness cannot grow back into a per-step token cost. `loop/VERIFIERS.md` is 4000 rather than the
+# 1500 first proposed, because its two tables (Global gates and the 013 section, which duplicates the
+# Global gates rows on purpose) are reserved human items and must stay as written.
+DOC_BYTE_BUDGETS = {
+    # 2026-12-14: the 4000 B first proposed for AGENTS.md is unreachable without dropping one of its
+    # 28 in-force rules, so the cap is the measured 4400 B plus a little headroom. The role contracts
+    # are read only when that role runs, so their caps are their measured size plus headroom, not a
+    # per-step token cost; their audit dimensions stay intact.
+    "AGENTS.md": 4500,
+    "loop/README.md": 2500,
+    "loop/FLOW.md": 12000,
+    "loop/CURRENT.md": 3000,
+    "loop/VERIFIERS.md": 4000,
+    "loop/TODO.md": 6000,
+    "loop/context-pack.sh": 9000,
+    "loop/agents/builder.md": 1700,
+    "loop/agents/checker.md": 1500,
+    "loop/agents/reviewer.md": 2700,
+}
+README_LINE_CAP = 40
 
 ACTIVE_INDEX_HEADER = "| ID | Topic | Class | Last seen | Executor |"
 RULES_HEADER = "| Rule | Executor | Evidence | Status |"
@@ -114,15 +135,6 @@ STATUS_ALLOW_LIST = ("contracted", "active", "implementing", "closed-loop", "rep
 
 # 2026-12-12 migration: rules registered then. A rule added after it must
 # carry a red proof.
-GRANDFATHERED = (
-    "Gate isolation on port, data root and distDir",
-    "A gate that leaves a tracked file modified has failed",
-    "A mutation proof runs against the mutated code (core rebuild)",
-    "The out-of-tree mutation route while the surface is frozen",
-    "Product writes need an accepted contract and an open surface",
-    "The context pack renders for every role",
-    "The hook pair passes its smoke test",
-)
 
 SHELL_BUILTINS = ("test", "printf", "echo", "cd", "[")
 
@@ -785,23 +797,9 @@ class LoopCheck(object):
                 )
             else:
                 self.check_paths_exist(rel_path, "the enforced rule %r Executor" % (rule,), tokens)
-            if rule in GRANDFATHERED:
-                continue
-            if "red proof" not in evidence:
-                self.add(
-                    rel_path,
-                    "the enforced rule %r must carry the literal token 'red proof' in its Evidence"
-                    % (rule,),
-                )
-                continue
-            proof_paths = path_tokens(evidence)
-            if not proof_paths:
-                self.add(
-                    rel_path,
-                    "the enforced rule %r must carry an existing path in its Evidence" % (rule,),
-                )
-                continue
-            self.check_paths_exist(rel_path, "the enforced rule %r Evidence" % (rule,), proof_paths)
+            # 2026-12-14 (hygiene/loop-slim): an enforced rule no longer has to carry a red-proof
+            # path. That requirement is what produced the 200 KB red-proof surface; an enforced rule
+            # must now name an EXECUTOR that exists, and the gate runs it.
         return names
 
     # -- 4: loop/LESSONS-RETIRED.md --------------------------------------
@@ -1077,44 +1075,6 @@ class LoopCheck(object):
             return
         self.add(rel_path, "base %s does not resolve to a commit" % (base,))
 
-    # -- 8: loop/STATE.md ------------------------------------------------
-
-    def check_state(self):
-        rel_path = "loop/STATE.md"
-        path = self.root / rel_path
-        if not path.is_file():
-            self.add(rel_path, "missing or unreadable")
-            return
-        try:
-            raw = path.read_bytes()
-        except OSError as exc:
-            self.add(rel_path, "cannot be read (%s)" % (exc,))
-            return
-        text = raw.decode("utf-8", "replace")
-        if len(raw) > STATE_BYTE_CAP:
-            self.add(
-                rel_path,
-                "the file is %d B, over the budget of %d B" % (len(raw), STATE_BYTE_CAP),
-            )
-        if self.current_unit:
-            if self.current_unit not in text:
-                self.add(
-                    rel_path,
-                    "does not name the current unit %r" % (self.current_unit,),
-                )
-        else:
-            self.add(rel_path, "the current unit is unknown, so the unit name cannot be checked")
-        found = False
-        for line in text.splitlines():
-            stripped = line.strip()
-            if stripped.startswith("- **Next bounded action:**") or stripped.startswith(
-                "Next bounded action:"
-            ):
-                found = True
-                break
-        if not found:
-            self.add(rel_path, "has no 'Next bounded action:' line")
-
     # -- 9: loop/TODO.md -------------------------------------------------
 
     def check_todo(self):
@@ -1250,6 +1210,32 @@ class LoopCheck(object):
 
     # -- the whole run ---------------------------------------------------
 
+    def check_doc_budgets(self):
+        for rel_path, budget in sorted(DOC_BYTE_BUDGETS.items()):
+            path = self.root / rel_path
+            if not path.is_file():
+                # 2026-12-14: a capped file that is GONE is a violation. Skipping it silently would
+                # make the cap unenforced: delete the file and the gate stays green.
+                self.add(rel_path, "the capped file is missing")
+                continue
+            try:
+                raw = path.read_bytes()
+            except OSError as exc:
+                self.add(rel_path, "cannot be read (%s)" % (exc,))
+                continue
+            if len(raw) > budget:
+                self.add(
+                    rel_path,
+                    "the file is %d B, over the budget of %d B" % (len(raw), budget),
+                )
+            if rel_path == "loop/README.md":
+                lines = raw.decode("utf-8", "replace").splitlines()
+                if len(lines) > README_LINE_CAP:
+                    self.add(
+                        rel_path,
+                        "the file has %d lines, over the cap of %d" % (len(lines), README_LINE_CAP),
+                    )
+
     def run(self):
         active_rule_names = set()
         text = self.read("loop/LESSONS.md")
@@ -1264,9 +1250,9 @@ class LoopCheck(object):
         self.check_baseline(active_rule_names, retired_rule_names)
         self.check_archive()
         self.check_current()
-        self.check_state()
         self.check_todo()
         self.check_verifiers()
+        self.check_doc_budgets()
 
     def summary(self):
         tokens = ", ".join(self.unresolved_tokens) if self.unresolved_tokens else "none"
