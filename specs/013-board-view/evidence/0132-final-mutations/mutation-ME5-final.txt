@@ -1,0 +1,109 @@
+[WebServer] (node:44755) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+[WebServer] (node:44912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44907) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44905) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44906) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44913) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44909) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44934) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:44947) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged (1.4s)
+  ✓   2 [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM (535ms)
+  ✓   3 [chromium] › e2e/board-move.spec.ts:288:1 › 013.2 the keyboard moves a card: pick up, step the live column order, drop (696ms)
+  ✓   4 [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage (708ms)
+  ✘   5 [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack (5.6s)
+(node:45044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   6 [chromium] › e2e/board-move.spec.ts:392:1 › 013.2 the board adds no ordering mechanism, and a reorder goes through the existing stage service (763ms)
+  ✓   7 [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised (665ms)
+  ✓   8 [chromium] › e2e/board-move.spec.ts:499:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged (413ms)
+  ✓   9 [chromium] › e2e/board-move.spec.ts:521:1 › 013.2 the EXISTING 阶段 surface sets and clears the limit (430ms)
+  ✓  10 [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload (775ms)
+
+
+  1) [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: '看板视图' }).locator('[data-column-id="s-doing"] [data-item-id="n1"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' }).locator('[data-column-id="s-doing"] [data-item-id="n1"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      382 |
+      383 |   await page.keyboard.press("ControlOrMeta+z");
+    > 384 |   await expect(region.locator('[data-column-id="s-doing"] [data-item-id="n1"]')).toHaveCount(1);
+          |                                                                                  ^
+      385 |   await expect.poll(() => itemFile("n1").stageId).toBe("s-doing");
+      386 | });
+      387 |
+        at /private/tmp/schedule-workbench-0132-mutations-20261215/web/e2e/board-move.spec.ts:384:82
+
+    Error Context: test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack 
+  9 passed (22.2s)
+undefined
+/private/tmp/schedule-workbench-0132-mutations-20261215/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-move.spec.ts

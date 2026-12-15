@@ -1,0 +1,63 @@
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged (1.4s)
+  ✓   2 [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM (534ms)
+  ✓   3 [chromium] › e2e/board-move.spec.ts:288:1 › 013.2 the keyboard moves a card: pick up, step the live column order, drop (727ms)
+  ✓   4 [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage (624ms)
+  ✓   5 [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack (634ms)
+  ✓   6 [chromium] › e2e/board-move.spec.ts:392:1 › 013.2 the board adds no ordering mechanism, and a reorder goes through the existing stage service (654ms)
+  ✓   7 [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised (430ms)
+  ✓   8 [chromium] › e2e/board-move.spec.ts:499:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged (211ms)
+  ✓   9 [chromium] › e2e/board-move.spec.ts:521:1 › 013.2 the EXISTING 阶段 surface sets and clears the limit (309ms)
+  ✘  10 [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload (564ms)
+
+
+  1) [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: undefined
+
+      599 |   // Without it the field is gone while the client still draws it, and the loss
+      600 |   // only becomes visible on the next read of the file.
+    > 601 |   expect(workspaceStage("s-doing")?.wipLimit).toBe(1);
+          |                                               ^
+      602 |
+      603 |   // THE PIN, second half: a RELOAD renders from that disk value — two cards in
+      604 |   // a column whose recorded limit is 1. `openBoard` re-navigates, so every
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-move.spec.ts:601:47
+
+    Error Context: test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload 
+  9 passed (16.9s)

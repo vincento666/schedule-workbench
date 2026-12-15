@@ -1,0 +1,35 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-write-paths.test.ts (6 tests | 1 failed) 50ms
+   × 013.2 the item HTTP surface is named in exactly one client module 17ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 the item HTTP surface is named in exactly one client module
+AssertionError: expected [ …(2) ] to deeply equal [ 'web/app/adapters/http-adapter.ts' ]
+
+- Expected
++ Received
+
+  [
+    "web/app/adapters/http-adapter.ts",
++   "web/app/prototype/workspace.tsx",
+  ]
+
+ ❯ tests/harness/board-move-write-paths.test.ts:115:19
+    113| test("013.2 the item HTTP surface is named in exactly one client modul…
+    114|   const clients = filesMatching((_file, text) => /\/api\/items/.test(t…
+    115|   expect(clients).toEqual(["web/app/adapters/http-adapter.ts"]);
+       |                   ^
+    116|
+    117|   // The adapter's item writes are the EXISTING route, method and path…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  16:09:51
+   Duration  272ms (transform 28ms, setup 0ms, import 47ms, tests 50ms, environment 0ms)
+

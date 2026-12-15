@@ -34,6 +34,8 @@ export interface BoardStage {
   id: string;
   title: string;
   colorToken?: string;
+  /** 013.2: the column's WIP limit; absent means "no limit". */
+  wipLimit?: number;
 }
 
 /** A member — the workspace's member, WITHOUT the role and agent flags. */
@@ -81,6 +83,14 @@ export interface BoardColumn {
   colorToken?: string;
   /** The number of items in this column, across every lane. */
   count: number;
+  /** 013.2: the stage's WIP limit; absent means "no limit". */
+  wipLimit?: number;
+  /**
+   * 013.2: true when the count EXCEEDS the limit — strictly greater, so a
+   * column holding exactly its limit is not emphasised. A column without a
+   * limit is never emphasised.
+   */
+  overLimit: boolean;
 }
 
 export type BoardLaneKind = "member" | "unassigned" | "degraded";
@@ -187,8 +197,18 @@ export function deriveBoard(workspace: BoardWorkspace, items: BoardItem[]): Boar
       title: stage.title,
       colorToken: stage.colorToken,
       count: 0,
+      // 013.2: a stage WITHOUT the optional field has no limit at all, and the
+      // header renders exactly as 013.1 rendered.
+      ...(stage.wipLimit !== undefined ? { wipLimit: stage.wipLimit } : {}),
+      overLimit: false,
     })),
-    { id: UNCLASSIFIED_COLUMN_ID, kind: "unclassified" as const, title: "", count: 0 },
+    {
+      id: UNCLASSIFIED_COLUMN_ID,
+      kind: "unclassified" as const,
+      title: "",
+      count: 0,
+      overLimit: false,
+    },
   ];
   const columnIndexById = new Map(columns.map((column, index) => [column.id, index]));
 
@@ -286,5 +306,124 @@ export function deriveBoard(workspace: BoardWorkspace, items: BoardItem[]): Boar
     lane.cells = cells;
   });
 
+  // 013.2: the emphasis is DERIVED from the count and the limit — nothing is
+  // enforced, filtered or hidden. Strictly greater: a column at its limit is
+  // "full", not "over".
+  for (const column of columns) {
+    column.overLimit = column.wipLimit !== undefined && column.count > column.wipLimit;
+  }
+
   return { columns, lanes, itemCount: items.length };
+}
+
+/* ---------------------------------------------------------------------------
+ * 013.2 — the move's ONE landing resolution.
+ *
+ * The landing is resolved against the LIVE DOM, never from dnd-kit's `over`
+ * (004.UAT R4 item 3, 011.3, 011.4): `onDragMove` fires with a one-render-stale
+ * `over`, and a ghost that names the previous column while the release lands
+ * elsewhere is exactly the defect those units recorded. The board does not use
+ * dnd-kit at all, so no `over` exists to consult.
+ *
+ * ONE function serves BOTH gestures and BOTH moments:
+ *   - the POINTER preview and the POINTER drop both call it with
+ *     `{ kind: "pointer", x, y }` — the drop re-resolves instead of trusting
+ *     the stored preview, so preview ≡ drop by construction;
+ *   - the KEYBOARD's pick-up, step and drop call it with `{ kind: "step" }`,
+ *     stepping along the SAME boxes the pointer hit-tests, in the DOM's own
+ *     column order — the board's order of record is the rendered one.
+ *
+ * `boardColumnBoxes` turns the rendered column targets into one BAND per
+ * column (the union of that column's head and cell rects), so the gaps between
+ * a column's own cells are not dead space. It keeps the targets' DOM order,
+ * which is the order the keyboard steps through.
+ * ------------------------------------------------------------------------- */
+
+/** A rectangle in viewport coordinates. */
+export interface BoardColumnRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * A rendered column target — a head or a cell carrying the column id. Declared
+ * structurally so this module needs no DOM types: the browser passes real
+ * elements, a test can pass a stub.
+ */
+export interface BoardColumnTarget {
+  getAttribute(name: string): string | null;
+  getBoundingClientRect(): BoardColumnRect;
+}
+
+/** One column's band: the union of its targets' rectangles. */
+export interface BoardColumnBox extends BoardColumnRect {
+  id: string;
+}
+
+/** The rendered columns, as one band each, in the DOM's own order. */
+export function boardColumnBoxes(targets: readonly BoardColumnTarget[]): BoardColumnBox[] {
+  const boxes = new Map<string, BoardColumnBox>();
+  for (const target of targets) {
+    // The same literal the board renders in `board-view.tsx`; both files are
+    // pinned by `tests/harness/board-move-write-paths.test.ts`, so a drift in
+    // either spelling reds there before it can silently stop resolving.
+    const id = target.getAttribute("data-board-column-target");
+    if (!id) continue;
+    const rect = target.getBoundingClientRect();
+    const existing = boxes.get(id);
+    if (!existing) {
+      boxes.set(id, {
+        id,
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+      });
+      continue;
+    }
+    existing.left = Math.min(existing.left, rect.left);
+    existing.right = Math.max(existing.right, rect.right);
+    existing.top = Math.min(existing.top, rect.top);
+    existing.bottom = Math.max(existing.bottom, rect.bottom);
+  }
+  return [...boxes.values()];
+}
+
+/** What a gesture is asking the board to land on. */
+export type BoardLandingInput =
+  | { kind: "pointer"; x: number; y: number }
+  | { kind: "step"; from: string | null; direction: -1 | 1 };
+
+/**
+ * The column a gesture lands on, or null when it lands on no column at all.
+ *
+ * A pointer outside every band resolves to NULL — the drop then writes
+ * nothing, rather than guessing a nearest column.
+ */
+export function resolveBoardLanding(
+  input: BoardLandingInput,
+  boxes: readonly BoardColumnBox[],
+): string | null {
+  if (input.kind === "step") {
+    if (boxes.length === 0) return null;
+    if (input.from === null) return boxes[0]!.id;
+    const index = boxes.findIndex((box) => box.id === input.from);
+    if (index === -1) return boxes[0]!.id;
+    // Clamped, not wrapped: stepping past an edge stays on it.
+    const next = Math.min(boxes.length - 1, Math.max(0, index + input.direction));
+    return boxes[next]!.id;
+  }
+  for (const box of boxes) {
+    if (
+      input.x >= box.left &&
+      input.x <= box.right &&
+      input.y >= box.top &&
+      input.y <= box.bottom
+    ) {
+      return box.id;
+    }
+  }
+  return null;
 }

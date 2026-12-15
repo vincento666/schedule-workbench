@@ -612,7 +612,7 @@ export async function listStages(root: string): Promise<Stage[]> {
 
 export async function addStage(
   root: string,
-  input: { id?: string; title: string; colorToken: StageColorToken },
+  input: { id?: string; title: string; colorToken: StageColorToken; wipLimit?: number },
 ): Promise<Stage> {
   const workspace = await readWorkspaceFile(root);
   const stages = workspace.stages ?? [];
@@ -623,17 +623,60 @@ export async function addStage(
   if (!input.id && (!id || (existingById && existingById.title !== input.title))) {
     id = `s-${randomUUID().slice(0, 8)}`;
   }
+  // 013.2: an explicit id that hits an EXISTING stage replaces the whole stage
+  // object, so a field this call does not name used to be dropped silently.
+  // The replaced stage carries its own `wipLimit` forward unless the caller
+  // names one — the same "carry every field the patch does not mention" rule
+  // the item route follows. Omitting it is what the undo-restore path needs:
+  // a delete removes the stage, so the restore names the limit explicitly.
+  const replaced = stages.find((candidate) => candidate.id === id);
+  const wipLimit = input.wipLimit !== undefined ? input.wipLimit : replaced?.wipLimit;
   const stage = stageSchema.parse({
     id,
     title: input.title,
     colorToken: input.colorToken,
+    ...(wipLimit !== undefined ? { wipLimit } : {}),
   });
-  const replaced = stages.some((candidate) => candidate.id === stage.id);
-  const nextStages = replaced
+  const replacedSome = stages.some((candidate) => candidate.id === stage.id);
+  const nextStages = replacedSome
     ? stages.map((candidate) => (candidate.id === stage.id ? stage : candidate))
     : [...stages, stage];
   await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
   return stage;
+}
+
+/**
+ * 013.2: set or CLEAR a stage's WIP limit. `null` removes the field entirely —
+ * the state a workspace that never set a limit is in — so the board renders
+ * exactly as 013.1 rendered. Every other stage field is carried forward, and
+ * the schema's rule (a positive integer) is the only validation.
+ */
+export async function setStageWipLimit(
+  root: string,
+  id: string,
+  wipLimit: number | null,
+): Promise<Stage> {
+  const workspace = await readWorkspaceFile(root);
+  const stages = workspace.stages ?? [];
+  const existing = stages.find((stage) => stage.id === id);
+  if (!existing) {
+    throw new Error(`stage not found: ${id}`);
+  }
+  const next =
+    wipLimit === null
+      ? stageSchema.parse(removeOptionalField(existing, "wipLimit"))
+      : stageSchema.parse({ ...existing, wipLimit });
+  await writeWorkspaceFile(root, {
+    ...workspace,
+    stages: stages.map((stage) => (stage.id === id ? next : stage)),
+  });
+  return next;
+}
+
+/** Drop one optional field, keeping the object's own type. */
+function removeOptionalField<T extends object, K extends keyof T>(value: T, key: K): Omit<T, K> {
+  const { [key]: _removed, ...rest } = value;
+  return rest;
 }
 
 export async function renameStage(

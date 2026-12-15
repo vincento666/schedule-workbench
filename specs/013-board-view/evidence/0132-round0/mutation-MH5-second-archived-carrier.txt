@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-truth-layer.test.ts (7 tests | 1 failed) 9ms
+   × 013.2 exactly one archived change proposal carries this unit 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-truth-layer.test.ts > 013.2 exactly one archived change proposal carries this unit
+AssertionError: expected [ { …(3) }, { …(3) } ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/harness/board-move-truth-layer.test.ts:123:20
+    121| test("013.2 exactly one archived change proposal carries this unit", (…
+    122|   const carriers = archivedDeltas().filter((delta) => delta.source.inc…
+    123|   expect(carriers).toHaveLength(1);
+       |                    ^
+    124|   // The one carrier is THIS unit's archived proposal.
+    125|   expect(carriers[0]?.archive.endsWith("board-view-move-and-wip-limit"…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  15:48:40
+   Duration  100ms (transform 14ms, setup 0ms, import 19ms, tests 9ms, environment 0ms)
+

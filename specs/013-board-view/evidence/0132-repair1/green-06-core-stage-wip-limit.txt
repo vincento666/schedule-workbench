@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  16:35:11
+   Duration  423ms (transform 91ms, setup 0ms, import 191ms, tests 87ms, environment 0ms)
+

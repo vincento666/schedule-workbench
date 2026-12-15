@@ -20,6 +20,7 @@ export {
   recolorStage,
   moveStage,
   deleteStage,
+  setStageWipLimit,
   approveProposalOperation,
   setAiWritePolicy,
   startTimer,

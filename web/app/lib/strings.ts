@@ -192,6 +192,9 @@ export const strings = {
     color: "颜色",
     none: "无",
     selectLabel: "阶段",
+    // 013.2: the ONE optional per-stage field. An empty field means no limit.
+    wipLimitLabel: "上限",
+    wipLimitPlaceholder: "不限",
   },
   stageNotice: {
     added: "已新增阶段",
@@ -329,9 +332,18 @@ export const strings = {
       due: "截止日",
       estimate: "估算-实际",
     },
-    // The column header's WIP hint: the column's item count. No limit and no
-    // over-limit emphasis in 013.1 — that is 013.2's.
+    // The column header's WIP hint: the column's item count.
     itemCount: (count: number) => `${count} 项`,
+    // 013.2: the WIP limit. A stage WITHOUT the optional field renders exactly
+    // as 013.1 rendered — the count alone; the limit and the emphasis are
+    // additive and only appear when the field exists.
+    wipLimit: (limit: number) => `上限 ${limit}`,
+    overWipLimit: "超出上限",
+    // 013.2: the move's own copy. The board announces where a card would land
+    // while a gesture is in flight, and every card carries the hint in its
+    // accessible name.
+    moveStatus: (column: string) => `移动到 ${column}，空格放下，Esc 取消`,
+    cardMoveHint: "按空格键移动",
     emptyTitle: "还没有阶段",
     emptyHint:
       "在工具栏的「阶段」中新建阶段，这里会按阶段分列；没有阶段的事项列在「未归类」。",

@@ -1,5 +1,5 @@
 # Archived run logs under specs/013-board-view/evidence/ are byte-for-byte copies of real
 # Playwright and shell output. That output legitimately ends lines with spaces (for example
 # "[WebServer] "), and an archived record must not be rewritten to satisfy a formatting check.
-# Only the trailing-whitespace rule is switched off, and only for that path.
-specs/013-board-view/evidence/** whitespace=-blank-at-eol
+# Only the whitespace rules are switched off, and only for that path.
+specs/013-board-view/evidence/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

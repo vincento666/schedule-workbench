@@ -1,0 +1,35 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-truth-layer.test.ts (7 tests | 1 failed) 9ms
+   × 013.2 the move and the WIP limit are in no other spec source 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-truth-layer.test.ts > 013.2 the move and the WIP limit are in no other spec source
+AssertionError: expected [ 'board-view', 'matrix-view' ] to deeply equal [ 'board-view' ]
+
+- Expected
++ Received
+
+  [
+    "board-view",
++   "matrix-view",
+  ]
+
+ ❯ tests/harness/board-move-truth-layer.test.ts:118:20
+    116|     truthFile(capability).includes(WIP_REQUIREMENT),
+    117|   );
+    118|   expect(carriers).toEqual([CAPABILITY]);
+       |                    ^
+    119| });
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  15:49:47
+   Duration  105ms (transform 16ms, setup 0ms, import 22ms, tests 9ms, environment 0ms)
+

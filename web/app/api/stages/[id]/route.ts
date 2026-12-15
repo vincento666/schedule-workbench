@@ -4,6 +4,7 @@ import {
   moveStage,
   recolorStage,
   renameStage,
+  setStageWipLimit,
   stageColorTokenSchema,
 } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
@@ -16,8 +17,9 @@ function invalidIdResponse(id: string) {
     : NextResponse.json({ error: "invalid stage id" }, { status: 400 });
 }
 
-// One route, three operations discriminated by body shape:
-// { title } rename, { colorToken } recolor, { direction } move.
+// One route, four operations discriminated by body shape:
+// { title } rename, { colorToken } recolor, { direction } move,
+// { wipLimit } set the column's WIP limit (null clears it).
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -31,6 +33,7 @@ export async function PUT(
     title?: unknown;
     colorToken?: unknown;
     direction?: unknown;
+    wipLimit?: unknown;
   } | null;
 
   try {
@@ -53,8 +56,26 @@ export async function PUT(
       const stages = await moveStage(root, id, body.direction);
       return NextResponse.json({ stages });
     }
+    // 013.2: a positive integer sets the WIP limit; an explicit null CLEARS it
+    // (the field is removed, not set to null) — the same set/clear shape the
+    // item route's optional fields use.
+    if (body?.wipLimit !== undefined) {
+      if (body.wipLimit === null) {
+        const stage = await setStageWipLimit(root, id, null);
+        return NextResponse.json({ stage });
+      }
+      if (
+        typeof body.wipLimit !== "number" ||
+        !Number.isInteger(body.wipLimit) ||
+        body.wipLimit <= 0
+      ) {
+        return NextResponse.json({ error: "invalid wipLimit" }, { status: 400 });
+      }
+      const stage = await setStageWipLimit(root, id, body.wipLimit);
+      return NextResponse.json({ stage });
+    }
     return NextResponse.json(
-      { error: "expected title, colorToken, or direction" },
+      { error: "expected title, colorToken, direction, or wipLimit" },
       { status: 400 },
     );
   } catch (error) {

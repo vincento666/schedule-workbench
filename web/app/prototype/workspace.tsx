@@ -30,6 +30,7 @@ import { NewNodePopover, type NodeKind } from "../components/new-node-popover";
 import { NewProjectPopover } from "../components/new-project-popover";
 import { MonthCalendar } from "../components/month-calendar";
 import { BoardView } from "../components/board-view";
+import type { BoardItem } from "../lib/board-view";
 import { TableView } from "../components/table-view";
 import {
   TimelineView,
@@ -245,9 +246,36 @@ function itemToNode(item: ScheduleItem): FixtureNode {
     // 011.4: the timeline's row rank — carried like every other optional
     // field, so the view can order the rows the user arranged.
     ...(item.timelineRank !== undefined ? { timelineRank: item.timelineRank } : {}),
+    // 013.2: the board renders the live client state, so the item's assignee
+    // must ride in it — a stage write must not be the only field the views see.
+    ...(item.assigneeId ? { assigneeId: item.assigneeId } : {}),
     ...(item.startsAt && item.endsAt
       ? { startsAt: item.startsAt, endsAt: item.endsAt }
       : {}),
+  };
+}
+
+/**
+ * 013.2: the client node as the BOARD consumes it. The board renders the LIVE
+ * node state, exactly as the matrix, the calendar and the table do — so a move
+ * is visible at once, and a stage set anywhere else in the app reaches the
+ * board too. The projection is the board's own narrow item shape; it carries
+ * no role, no agent flag and nothing the card does not show.
+ */
+function nodeToBoardItem(node: FixtureNode): BoardItem {
+  return {
+    id: node.id,
+    title: node.title,
+    kind: node.kind,
+    projectId: node.projectId === "" ? null : node.projectId,
+    ...(node.stageId ? { stageId: node.stageId } : {}),
+    ...(node.assigneeId ? { assigneeId: node.assigneeId } : {}),
+    ...(node.date ? { plainDate: node.date } : {}),
+    ...(node.endsDate ? { endsDate: node.endsDate } : {}),
+    ...(node.estimatedMinutes !== undefined ? { estimatedMinutes: node.estimatedMinutes } : {}),
+    // `actualMinutes` is a number on every record the API serves; a legacy
+    // string value renders as 无 rather than as a fabricated number.
+    ...(typeof node.actualMinutes === "number" ? { actualMinutes: node.actualMinutes } : {}),
   };
 }
 
@@ -718,6 +746,13 @@ export function PrototypeWorkspace() {
           id: restored.id,
           title: restored.title,
           colorToken: restored.colorToken,
+          // 013.2 repair: the snapshot this entry recorded is the ONLY place
+          // the field survives a delete — `addStage` carries a limit forward
+          // from a stage that still exists, and after the cascade there is no
+          // such stage. So the restore names it, conditionally: a stage that
+          // never had a limit must come back WITHOUT the field, which is what
+          // renders exactly as 013.1 rendered.
+          ...(restored.wipLimit !== undefined ? { wipLimit: restored.wipLimit } : {}),
         });
         if (result.ok) {
           for (const itemId of entry.affectedItemIds) {
@@ -1502,6 +1537,9 @@ function handleDragStart(event: DragStartEvent) {
   }
 
   const days = generateDays(state.rangeStart, state.rangeEnd);
+  // 013.2: the board reads the LIVE nodes — the same state the other three
+  // views render — so a move is visible at once.
+  const boardItems: BoardItem[] = nodes.map(nodeToBoardItem);
   const projectViews: ProjectView[] = projects.map((p) => ({
     id: p.id,
     title: p.title,
@@ -1576,6 +1614,76 @@ function handleDragStart(event: DragStartEvent) {
     setStages((prev) => swapStageLocal(prev, stageId, direction));
     pushUndo({ type: "stage-move", stageId, direction });
     showNotice(strings.stageNotice.moved);
+  }
+
+  /**
+   * 013.2: a card MOVE — the board's one write.
+   *
+   * It goes through the EXISTING `updateNode` → `PUT /api/items/[id]` route and
+   * names ONLY `stageId` (an explicit null clears it for the catch-all
+   * column), so every other field is carried forward by the route. The move is
+   * an ITEM mutation, so it joins the existing undo stack as the same
+   * `node-edit` snapshot the inspector pushes — Ctrl+Z restores the card's
+   * old column.
+   */
+  async function moveCardToStage(itemId: string, stageId: string | null): Promise<void> {
+    const node = nodesRef.current.find((n) => n.id === itemId);
+    if (!node) return;
+    const previous = nodesRef.current;
+    pushUndo({
+      type: "node-edit",
+      itemId,
+      before: {
+        title: node.title,
+        kind: node.kind,
+        status: node.status,
+        ...(node.stageId ? { stageId: node.stageId } : {}),
+        date: node.date,
+        ...(node.endsDate ? { endsDate: node.endsDate } : {}),
+        ...(node.startsAt ? { startsAt: node.startsAt } : {}),
+        ...(node.endsAt ? { endsAt: node.endsAt } : {}),
+        ...(node.estimatedMinutes !== undefined
+          ? { estimatedMinutes: node.estimatedMinutes }
+          : {}),
+      },
+    });
+    setNodes((prev) =>
+      prev.map((n) => {
+        if (n.id !== itemId) return n;
+        if (stageId === null) {
+          const { stageId: _cleared, ...rest } = n;
+          return rest;
+        }
+        return { ...n, stageId };
+      }),
+    );
+    const ok = await adapter.updateNode(itemId, { stageId });
+    if (!ok) revertOptimisticNodes(previous);
+  }
+
+  /**
+   * 013.2: set or CLEAR a stage's WIP limit through the EXISTING stage route.
+   * It is a stage-configuration write like a rename or a recolour, so the
+   * local stage list is mirrored optimistically and the server's refusal
+   * restores it.
+   */
+  async function setStageLimit(stageId: string, wipLimit: number | null): Promise<void> {
+    const previous = stages;
+    setStages((prev) =>
+      prev.map((stage) => {
+        if (stage.id !== stageId) return stage;
+        if (wipLimit === null) {
+          const { wipLimit: _cleared, ...rest } = stage;
+          return rest;
+        }
+        return { ...stage, wipLimit };
+      }),
+    );
+    const ok = await adapter.setStageWipLimit(stageId, wipLimit);
+    if (!ok) {
+      setStages(previous);
+      showNotice(strings.notices.updateFailed);
+    }
   }
 
   async function renameProjectById(projectId: string, title: string): Promise<void> {
@@ -2165,13 +2273,15 @@ function handleDragStart(event: DragStartEvent) {
             onSelectNode={selectNode}
           />
           {view === "board" ? (
-          // 013.1: the READ-ONLY board. It opens NO write path — no card can
-          // be moved and no column can be reordered from here.
+          // 013.2: the board renders the LIVE node state (like the other three
+          // views) and can MOVE a card. The move is the workspace's EXISTING
+          // item write — it adds no write path of its own.
           <BoardView
             stages={stages}
             members={state.workspace.members}
             projects={projectViews}
-            items={state.items}
+            items={boardItems}
+            onMoveCard={(itemId, stageId) => void moveCardToStage(itemId, stageId)}
           />
           ) : view === "table" ? (
           <TableView
@@ -2345,6 +2455,7 @@ function handleDragStart(event: DragStartEvent) {
             onRecolor={recolorStageById}
             onMove={moveStageById}
             onDelete={deleteStageById}
+            onSetLimit={setStageLimit}
             onClose={() => setStageAnchor(null)}
           />
         ) : null}

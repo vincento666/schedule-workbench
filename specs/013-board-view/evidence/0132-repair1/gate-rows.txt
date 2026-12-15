@@ -1,0 +1,22 @@
+=== openspec validate --specs ===
+- Validating...
+✓ spec/board-view
+✓ spec/matrix-view
+✓ spec/rollover
+✓ spec/timeline-view
+✓ spec/workspace-settings
+Totals: 5 passed, 0 failed (5 items)
+OPENSPEC_EXIT=0
+=== 002 baseline ===
+BASELINE_EXIT=0
+=== distDir reference ===
+DISTDIR_EXIT=0
+=== stray artifacts under product+test roots ===
+tests/core/stage-wip-limit.test.ts
+tests/harness/board-move-truth-layer.test.ts
+tests/harness/board-move-write-paths.test.ts
+web/e2e/board-move.spec.ts
+STRAY_EXIT=0
+=== tracked write-isolation (BY INTENT: uncommitted unit) ===
+TRACKED_DIFF_EXIT=1
+CACHED_EXIT=0

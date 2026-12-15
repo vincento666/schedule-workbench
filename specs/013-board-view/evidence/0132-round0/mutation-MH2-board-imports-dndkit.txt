@@ -1,0 +1,438 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-write-paths.test.ts (6 tests | 1 failed) 20ms
+   × 013.2 the board consults no dnd-kit and no HTTP write surface 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 the board consults no dnd-kit and no HTTP write surface
+AssertionError: expected 'import { useRef, useState, type Keybo…' not to match /@dnd-kit/
+
+- Expected:
+/@dnd-kit/
+
++ Received:
+"import { useRef, useState, type KeyboardEvent, type PointerEvent } from \"react\";
+import { DndContext } from \"@dnd-kit/core\";
+void DndContext;
+import type { Member, Stage } from \"@schedule-workbench/core\";
+
+import {
+  boardColumnBoxes,
+  deriveBoard,
+  resolveBoardLanding,
+  UNCLASSIFIED_COLUMN_ID,
+  type BoardCard,
+  type BoardColumn,
+  type BoardItem,
+  type BoardLane,
+} from \"../lib/board-view\";
+import { formatDateRangeZh, strings } from \"../lib/strings\";
+
+   
+                                                                        
+                                                        
+  
+                                                                            
+                                                                            
+                                                                            
+                                                                                
+                                                                               
+                                                                       
+  
+                                                                             
+                                                              
+   
+export function BoardView({
+  stages,
+  members,
+  projects,
+  items,
+  onMoveCard,
+}: {
+  stages: Stage[];
+  members?: Member[];
+  projects: { id: string; title: string }[];
+  items: BoardItem[];
+                                                                        
+  onMoveCard: (itemId: string, stageId: string | null) => void;
+}) {
+  const board = deriveBoard({ stages, members, projects }, items);
+
+                                                                      
+  const [landing, setLanding] = useState<{
+    itemId: string;
+    columnId: string | null;
+    mode: \"pointer\" | \"keyboard\";
+  } | null>(null);
+  const pointerDrag = useRef<{
+    itemId: string;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+
+  const columnTitle = (column: BoardColumn): string =>
+    column.kind === \"unclassified\" ? strings.boardView.unclassifiedColumn : column.title;
+
+  const laneTitle = (lane: BoardLane): string => {
+    if (lane.kind === \"unassigned\") return strings.boardView.unassignedLane;
+    if (lane.kind === \"member\") return lane.memberName ?? \"\";
+    const kind = lane.itemKind ? strings.inspector.kindNames[lane.itemKind] : \"\";
+    return `${kind} · ${lane.projectTitle ?? strings.boardView.noProject}`;
+  };
+
+  const hasStages = board.columns.some((column) => column.kind === \"stage\");
+
+                                                                               
+  function columnOf(itemId: string): string | undefined {
+    for (const lane of board.lanes) {
+      for (const cell of lane.cells) {
+        if (cell.cards.some((card) => card.item.id === itemId)) return cell.columnId;
+      }
+    }
+    return undefined;
+  }
+
+                                                                               
+  function liveColumnBoxes() {
+    return boardColumnBoxes(Array.from(document.querySelectorAll<HTMLElement>(\"[data-board-column-target]\")));
+  }
+
+     
+                                                                            
+                                                                           
+                                      
+     
+  function commit(itemId: string, columnId: string | null) {
+    if (!columnId) return;
+    if (columnOf(itemId) === columnId) return;
+    onMoveCard(itemId, columnId === UNCLASSIFIED_COLUMN_ID ? null : columnId);
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLElement>, itemId: string) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointerDrag.current = {
+      itemId,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+    };
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLElement>) {
+    const drag = pointerDrag.current;
+    if (!drag) return;
+    if (!drag.active) {
+      const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+      
+      
+      
+      if (moved <= 8) return;
+      drag.active = true;
+    }
+    
+    const columnId = resolveBoardLanding(
+      { kind: \"pointer\", x: event.clientX, y: event.clientY },
+      liveColumnBoxes(),
+    );
+    setLanding({ itemId: drag.itemId, columnId, mode: \"pointer\" });
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLElement>) {
+    const drag = pointerDrag.current;
+    pointerDrag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (!drag?.active) {
+      setLanding(null);
+      return;
+    }
+    
+    
+    const columnId = resolveBoardLanding(
+      { kind: \"pointer\", x: event.clientX, y: event.clientY },
+      liveColumnBoxes(),
+    );
+    setLanding(null);
+    commit(drag.itemId, columnId);
+  }
+
+  function onPointerCancel() {
+    pointerDrag.current = null;
+    setLanding(null);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>, itemId: string, columnId: string) {
+    const pickedUp = landing?.mode === \"keyboard\" && landing.itemId === itemId;
+    if (event.key === \" \" || event.key === \"Enter\") {
+      event.preventDefault();
+      if (pickedUp) {
+        const target = landing.columnId;
+        setLanding(null);
+        commit(itemId, target);
+        return;
+      }
+      if (!landing) setLanding({ itemId, columnId, mode: \"keyboard\" });
+      return;
+    }
+    if (event.key === \"Escape\") {
+      if (!pickedUp) return;
+      event.preventDefault();
+      setLanding(null);
+      return;
+    }
+    if (!pickedUp) return;
+    const direction = event.key === \"ArrowLeft\" ? -1 : event.key === \"ArrowRight\" ? 1 : 0;
+    if (direction === 0) return;
+    event.preventDefault();
+    
+    
+    const next = resolveBoardLanding(
+      { kind: \"step\", from: landing.columnId, direction },
+      liveColumnBoxes(),
+    );
+    if (next) setLanding({ itemId, columnId: next, mode: \"keyboard\" });
+  }
+
+  const dropTargetId = landing?.columnId ?? null;
+  const movingColumn = dropTargetId
+    ? board.columns.find((column) => column.id === dropTargetId)
+    : undefined;
+
+  
+  
+  
+  
+  
+  const rowTemplate = `var(--board-lane-width, 120px) repeat(${board.columns.length}, minmax(var(--board-column-width, 180px), 1fr))`;
+
+  return (
+    <section role=\"region\" aria-label={strings.boardView.regionLabel} className=\"board-view\">
+      {                                                                    
+                                                                           
+                     }
+      {!hasStages ? (
+        <div className=\"board-empty\">
+          <h2>{strings.boardView.emptyTitle}</h2>
+          <p>{strings.boardView.emptyHint}</p>
+        </div>
+      ) : null}
+      {                                                                        
+                                                                          
+                    }
+      <p role=\"status\" className=\"board-move-status\" data-testid=\"board-move-status\">
+        {movingColumn ? strings.boardView.moveStatus(columnTitle(movingColumn)) : \"\"}
+      </p>
+      <div role=\"grid\" aria-label={strings.boardView.gridLabel} className=\"board-grid\">
+        {                                                             
+                                                                             
+                                                                          
+                                                                }
+        <div role=\"rowgroup\" className=\"board-body\" tabIndex={0}>
+          <div role=\"row\" className=\"board-header-row\" style={{ gridTemplateColumns: rowTemplate }}>
+            <div role=\"columnheader\" className=\"board-corner\">
+              {strings.boardView.laneHeader}
+            </div>
+            {board.columns.map((column) => (
+              <div
+                role=\"columnheader\"
+                key={column.id}
+                className={
+                  column.overLimit
+                    ? \"board-column-head board-column-head-over\"
+                    : \"board-column-head\"
+                }
+                data-testid=\"board-column-head\"
+                data-column-id={column.id}
+                data-column-kind={column.kind}
+                data-board-column-target={column.id}
+                data-over-limit={column.overLimit ? \"true\" : \"false\"}
+                data-board-drop-target={dropTargetId === column.id ? \"true\" : \"false\"}
+              >
+                <span
+                  className={
+                    column.kind === \"unclassified\"
+                      ? \"board-column-title board-column-title-unclassified\"
+                      : \"board-column-title\"
+                  }
+                >
+                  {columnTitle(column)}
+                </span>{\" \"}
+                <span className=\"board-column-count\" data-testid=\"board-column-count\">
+                  {strings.boardView.itemCount(column.count)}
+                  {column.wipLimit !== undefined
+                    ? ` · ${strings.boardView.wipLimit(column.wipLimit)}`
+                    : \"\"}
+                  {column.overLimit ? ` · ${strings.boardView.overWipLimit}` : \"\"}
+                </span>
+              </div>
+            ))}
+          </div>
+          {board.lanes.map((lane) => (
+            <div
+              role=\"row\"
+              key={lane.id}
+              className=\"board-lane\"
+              data-testid=\"board-lane\"
+              data-lane-id={lane.id}
+              data-lane-kind={lane.kind}
+              style={{ gridTemplateColumns: rowTemplate }}
+            >
+              <div
+                role=\"rowheader\"
+                className={
+                  lane.kind === \"unassigned\"
+                    ? \"board-lane-title board-lane-title-unassigned\"
+                    : \"board-lane-title\"
+                }
+              >
+                {laneTitle(lane)}
+              </div>
+              {lane.cells.map((cell) => (
+                <div
+                  role=\"gridcell\"
+                  key={cell.columnId}
+                  className=\"board-cell\"
+                  data-column-id={cell.columnId}
+                  data-column-kind={cell.columnKind}
+                  data-board-column-target={cell.columnId}
+                >
+                  {cell.cards.map((card) => (
+                    <BoardCardView
+                      key={card.item.id}
+                      card={card}
+                      columnId={cell.columnId}
+                      isMoving={landing?.itemId === card.item.id}
+                      onPointerDown={onPointerDown}
+                      onPointerMove={onPointerMove}
+                      onPointerUp={onPointerUp}
+                      onPointerCancel={onPointerCancel}
+                      onKeyDown={onKeyDown}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+   
+                                                                       
+                                                                             
+                                                                 
+                           
+  
+                                                                             
+                                                                           
+                                                  
+   
+function BoardCardView({
+  card,
+  columnId,
+  isMoving,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  onKeyDown,
+}: {
+  card: BoardCard;
+  columnId: string;
+  isMoving: boolean;
+  onPointerDown: (event: PointerEvent<HTMLElement>, itemId: string) => void;
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>, itemId: string, columnId: string) => void;
+}) {
+  const stage =
+    card.stageUnknown ? strings.boardView.unknownStage : (card.stageTitle ?? strings.boardView.none);
+  const assignee = card.assigneeUnknown
+    ? strings.boardView.unknownAssignee
+    : (card.assigneeName ?? strings.boardView.none);
+  const due = card.dueStartDate
+    ? formatDateRangeZh(card.dueStartDate, card.dueEndDate ?? undefined)
+    : strings.boardView.none;
+  const estimate =
+    card.estimatedMinutes === null
+      ? strings.boardView.none
+      : `${card.estimatedMinutes} ${strings.boardView.minutes}`;
+  const actual =
+    card.actualMinutes === null
+      ? strings.boardView.none
+      : `${card.actualMinutes} ${strings.boardView.minutes}`;
+
+  return (
+    <article
+      className=\"board-card\"
+      data-testid=\"board-card\"
+      data-item-id={card.item.id}
+      data-moving={isMoving ? \"true\" : \"false\"}
+      
+      
+      tabIndex={0}
+      aria-label={`${card.item.title} ${strings.boardView.cardMoveHint}`}
+      onPointerDown={(event) => onPointerDown(event, card.item.id)}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onKeyDown={(event) => onKeyDown(event, card.item.id, columnId)}
+    >
+      <p className=\"board-card-title\" data-testid=\"board-card-title\">
+        {card.item.title}
+      </p>
+      <dl className=\"board-card-facts\">
+        <div className=\"board-card-fact\">
+          <dt className=\"board-card-label\">{strings.boardView.cardLabels.stage}</dt>
+          <dd className=\"board-card-value\" data-testid=\"board-fact-stage\">
+            {stage}
+          </dd>
+        </div>
+        <div className=\"board-card-fact\">
+          <dt className=\"board-card-label\">{strings.boardView.cardLabels.assignee}</dt>
+          <dd className=\"board-card-value\" data-testid=\"board-fact-assignee\">
+            {assignee}
+          </dd>
+        </div>
+        <div className=\"board-card-fact\">
+          <dt className=\"board-card-label\">{strings.boardView.cardLabels.due}</dt>
+          <dd className=\"board-card-value\" data-testid=\"board-fact-due\">
+            {due}
+          </dd>
+        </div>
+        <div className=\"board-card-fact\">
+          <dt className=\"board-card-label\">{strings.boardView.cardLabels.estimate}</dt>
+          <dd className=\"board-card-value\" data-testid=\"board-fact-estimate\">
+            {estimate} / {actual}
+          </dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+"
+
+ ❯ tests/harness/board-move-write-paths.test.ts:132:22
+    130|     const text = source(file);
+    131|     // `over` is dnd-kit's stale drop state; the board never imports t…
+    132|     expect(text).not.toMatch(/@dnd-kit/);
+       |                      ^
+    133|     expect(text).not.toMatch(/\buseDraggable\b|\buseDroppable\b|\bDndC…
+    134|     // …and the view itself opens no write path: it never talks to a r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  15:47:40
+   Duration  110ms (transform 13ms, setup 0ms, import 20ms, tests 20ms, environment 0ms)
+

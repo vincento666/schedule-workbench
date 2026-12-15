@@ -1,0 +1,204 @@
+[WebServer] (node:43614) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43641) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43693) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43693) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+[WebServer] (node:43775) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43770) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43771) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43774) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43773) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43790) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43791) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:43802) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged (695ms)
+(node:43811) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   2 [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM (5.6s)
+(node:43885) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › e2e/board-move.spec.ts:288:1 › 013.2 the keyboard moves a card: pick up, step the live column order, drop (885ms)
+  ✘   4 [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage (641ms)
+(node:43901) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   5 [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack (5.7s)
+(node:43948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   6 [chromium] › e2e/board-move.spec.ts:392:1 › 013.2 the board adds no ordering mechanism, and a reorder goes through the existing stage service (838ms)
+  ✓   7 [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised (584ms)
+  ✓   8 [chromium] › e2e/board-move.spec.ts:499:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged (354ms)
+  ✓   9 [chromium] › e2e/board-move.spec.ts:521:1 › 013.2 the EXISTING 阶段 surface sets and clears the limit (422ms)
+  ✓  10 [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload (774ms)
+
+
+  1) [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "s-done"
+    Received: "s-ready"
+
+      201 |   expect(writes[0]?.url.endsWith("/api/items/n1")).toBe(true);
+      202 |   expect(Object.keys(writes[0]?.body ?? {})).toEqual(["stageId"]);
+    > 203 |   expect(writes[0]?.body?.stageId).toBe("s-done");
+          |                                    ^
+      204 |
+      205 |   // …and it LANDED: the server answered 200 (a refusal is caught HERE, not by
+      206 |   // the optimistic UI), and the record on disk carries the new stage.
+        at /private/tmp/schedule-workbench-0132-mutations-20261215/web/e2e/board-move.spec.ts:203:36
+
+    Error Context: test-results/board-move-013-2-a-move-wr-6c672-ry-other-field-is-unchanged-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-a-move-wr-6c672-ry-other-field-is-unchanged-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-a-move-wr-6c672-ry-other-field-is-unchanged-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('region', { name: '看板视图' }).locator('[data-board-drop-target="true"]')
+    Expected: "s-done"
+    Received: "s-ready"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' }).locator('[data-board-drop-target="true"]')
+        14 × locator resolved to <div role="columnheader" data-over-limit="false" data-column-id="s-ready" data-column-kind="stage" class="board-column-head" data-board-drop-target="true" data-testid="board-column-head" data-board-column-target="s-ready">…</div>
+           - unexpected value "s-ready"
+
+
+      274 |   const marked = region.locator('[data-board-drop-target="true"]');
+      275 |   await expect(marked).toHaveCount(1);
+    > 276 |   await expect(marked).toHaveAttribute("data-column-id", "s-done");
+          |                        ^
+      277 |
+      278 |   await page.mouse.up();
+      279 |
+        at /private/tmp/schedule-workbench-0132-mutations-20261215/web/e2e/board-move.spec.ts:276:24
+
+    Error Context: test-results/board-move-013-2-the-point-6cac5--it-comes-from-the-live-DOM-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-the-point-6cac5--it-comes-from-the-live-DOM-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-the-point-6cac5--it-comes-from-the-live-DOM-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage 
+
+    Error: expect(received).toBeNull()
+
+    Received: "s-ready"
+
+      351 |   // The write still names stageId ALONE — as an explicit null.
+      352 |   expect(Object.keys(writes[0]?.body ?? {})).toEqual(["stageId"]);
+    > 353 |   expect(writes[0]?.body?.stageId).toBeNull();
+          |                                    ^
+      354 |
+      355 |   await expect.poll(() => writes[0]?.status, { timeout: 10000 }).toBe(200);
+      356 |   await expect.poll(() => "stageId" in itemFile("n1"), { timeout: 10000 }).toBe(false);
+        at /private/tmp/schedule-workbench-0132-mutations-20261215/web/e2e/board-move.spec.ts:353:36
+
+    Error Context: test-results/board-move-013-2-a-card-ca-0bf26-lumn-which-clears-its-stage-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-a-card-ca-0bf26-lumn-which-clears-its-stage-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-a-card-ca-0bf26-lumn-which-clears-its-stage-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: '看板视图' }).locator('[data-column-id="s-done"] [data-item-id="n1"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' }).locator('[data-column-id="s-done"] [data-item-id="n1"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      378 |     region.locator('[data-testid="board-column-head"][data-column-id="s-done"]'),
+      379 |   );
+    > 380 |   await expect(region.locator('[data-column-id="s-done"] [data-item-id="n1"]')).toHaveCount(1);
+          |                                                                                 ^
+      381 |   await expect.poll(() => itemFile("n1").stageId).toBe("s-done");
+      382 |
+      383 |   await page.keyboard.press("ControlOrMeta+z");
+        at /private/tmp/schedule-workbench-0132-mutations-20261215/web/e2e/board-move.spec.ts:380:81
+
+    Error Context: test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-a-card-mo-17409-ugh-the-existing-undo-stack-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged 
+    [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM 
+    [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage 
+    [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack 
+  6 passed (27.9s)
+undefined
+/private/tmp/schedule-workbench-0132-mutations-20261215/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/board-move.spec.ts

@@ -1,0 +1,15 @@
+id	kind	file	before_md5	mutated_md5	after_md5	exit	edit
+MC4	core	packages/core/src/domain/stage.ts	f5a56b26260c148283de92ad4ce14877	b94ab2cd1ce056274cde174d017bfc9a	f5a56b26260c148283de92ad4ce14877	1	stage schema loses the positivity rule
+MC5	core	packages/core/src/application/schedule-service.ts	35325df7002b42cd7e643e8a942496f2	fce5bca17e67db9575d3dfad7ac43895	35325df7002b42cd7e643e8a942496f2	1	workspace reader keeps only id/title/colorToken of each stage
+MC6	core	packages/core/src/application/schedule-service.ts	35325df7002b42cd7e643e8a942496f2	b16d3ab45434dfabb12d42cb9ae7216f	35325df7002b42cd7e643e8a942496f2	1	clearing the limit becomes a no-op
+MC7	core	packages/core/src/application/schedule-service.ts	35325df7002b42cd7e643e8a942496f2	b26660c9d1099e02e057b1136fdec5e9	35325df7002b42cd7e643e8a942496f2	1	manual-review clause is shorted out for an ai actor
+MC8	core	packages/core/src/application/schedule-service.ts	35325df7002b42cd7e643e8a942496f2	0a83ed66e22e0099edfd04f71b897228	35325df7002b42cd7e643e8a942496f2	1	assignee referential rule is replaced by a bare type check
+ME1	e2e	web/app/prototype/workspace.tsx	cca64097086b1135f0e99d9572ef5fb8	c6b30595a87f7c89da3ea2778ce1d703	cca64097086b1135f0e99d9572ef5fb8	1	the move writes assigneeId and timelineRank beside stageId
+ME2	e2e	web/app/lib/board-view.ts	75cddd4872815cbeecbc5fdff8bfa5b2	11cb17a749c8da5a5d81fdeec090f5ce	75cddd4872815cbeecbc5fdff8bfa5b2	1	pointer landing always returns the first column
+ME3	e2e	web/app/components/board-view.tsx	ce416684024135068ab63b7613184b8a	adf7d0b0c5b276a213ac13800a061cb1	ce416684024135068ab63b7613184b8a	1	ArrowRight maps to no direction
+ME4	e2e	web/app/components/board-view.tsx	ce416684024135068ab63b7613184b8a	bcd4f629755238a0addb95335b5df8f2	ce416684024135068ab63b7613184b8a	1	catch-all column sends its own id instead of explicit null
+ME5	e2e	web/app/prototype/workspace.tsx	cca64097086b1135f0e99d9572ef5fb8	bd710eca7827d17107dec5a4a1ecc802	cca64097086b1135f0e99d9572ef5fb8	1	the move stops pushing its undo snapshot
+ME6	e2e	web/app/lib/board-view.ts	75cddd4872815cbeecbc5fdff8bfa5b2	b79b22a02b145bfbd3648fb9d31e559a	75cddd4872815cbeecbc5fdff8bfa5b2	1	over-limit emphasis becomes inclusive
+ME7	e2e	web/app/api/stages/[id]/route.ts	c751796c02dcf16bee95e8cd3e2518f8	6fea6d638dcf8da446928353de231b6d	c751796c02dcf16bee95e8cd3e2518f8	1	the stage id route stops refusing a non-positive limit
+ME8	e2e	web/app/components/stage-manager.tsx	a955412f695211f9a56592db4f392926	05e418fc48c304c1d13d277de7037e89	a955412f695211f9a56592db4f392926	1	emptying the panel field stops clearing the limit
+ME9	e2e	web/app/components/board-view.tsx	ce416684024135068ab63b7613184b8a	927f7a7c32f758d6c99add813188f751	ce416684024135068ab63b7613184b8a	1	the board grows an ordering control of its own

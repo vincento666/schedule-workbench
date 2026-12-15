@@ -1,0 +1,43 @@
+
+ RUN  v4.1.10 /private/tmp/schedule-workbench-0132-mutations-20261215
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 54ms
+   ✓ 013.2 stageSchema carries an optional positive-integer wipLimit 3ms
+   ✓ 013.2 a workspace file without the field parses unchanged and keeps schemaVersion 1 20ms
+   ✓ 013.2 addStage keeps the limit of the stage it replaces 2ms
+   ✓ 013.2 addStage writes an explicit limit for a recreated stage 3ms
+   ✓ 013.2 renameStage keeps the limit 2ms
+   ✓ 013.2 recolorStage keeps the limit 1ms
+   ✓ 013.2 moveStage moves the stage without dropping its limit 2ms
+   ✓ 013.2 the delete / undo restore sends the recorded stage's limit, and addStage keeps it 5ms
+   × 013.2 the limit can be set and cleared through the stage service 6ms
+   ✓ 013.2 the move's shape written by an actor of ai under manual_each stays a PENDING proposal 5ms
+   ✓ 013.2 the assignee referential rule still rejects a dangling reference 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the limit can be set and cleared through the stage service
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/core/stage-wip-limit.test.ts:342:33
+    340|   // shape an absent field has, so the board renders exactly as 013.1 …
+    341|   const cleared = await setStageWipLimit(root, "s-doing", null);
+    342|   expect("wipLimit" in cleared).toBe(false);
+       |                                 ^
+    343|   expect("wipLimit" in ((await listStages(root))[0] ?? {})).toBe(false…
+    344| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  11:05:22
+   Duration  245ms (transform 56ms, setup 0ms, import 103ms, tests 54ms, environment 0ms)
+

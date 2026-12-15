@@ -9,6 +9,7 @@ export async function POST(request: Request) {
     id?: unknown;
     title?: unknown;
     colorToken?: unknown;
+    wipLimit?: unknown;
   } | null;
 
   const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -28,10 +29,25 @@ export async function POST(request: Request) {
   }
   const id = typeof body?.id === "string" ? body.id : undefined;
 
+  // 013.2: the optional WIP limit rides the EXISTING stage route — one field on
+  // the existing create call, no new route and no new write path.
+  let wipLimit: number | undefined;
+  if (body?.wipLimit !== undefined) {
+    if (
+      typeof body.wipLimit !== "number" ||
+      !Number.isInteger(body.wipLimit) ||
+      body.wipLimit <= 0
+    ) {
+      return NextResponse.json({ error: "invalid wipLimit" }, { status: 400 });
+    }
+    wipLimit = body.wipLimit;
+  }
+
   const stage = await addStage(getWorkspaceRoot(), {
     ...(id ? { id } : {}),
     title,
     colorToken: colorToken.data,
+    ...(wipLimit !== undefined ? { wipLimit } : {}),
   });
   return NextResponse.json({ stage }, { status: 201 });
 }

@@ -1,0 +1,183 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 8 failed) 41ms
+   × 013.2 a workspace file without the field parses unchanged and keeps schemaVersion 1 18ms
+   × 013.2 addStage keeps the limit of the stage it replaces 2ms
+   × 013.2 addStage writes an explicit limit for a recreated stage 2ms
+   × 013.2 renameStage keeps the limit 1ms
+   × 013.2 recolorStage keeps the limit 1ms
+   × 013.2 moveStage moves the stage without dropping its limit 2ms
+   × 013.2 the delete / undo path restores a stage with its limit 2ms
+   × 013.2 the limit can be set and cleared through the stage service 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 a workspace file without the field parses unchanged and keeps schemaVersion 1
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    {
+      "colorToken": "green",
+      "id": "s-doing",
+      "title": "进行",
+-     "wipLimit": 4,
+    },
+  ]
+
+ ❯ tests/core/stage-wip-limit.test.ts:149:34
+    147|   expect(after.schemaVersion).toBe(1);
+    148|   expect(after.stages?.[0]).toEqual(limited);
+    149|   expect(await listStages(root)).toEqual([limited]);
+       |                                  ^
+    150| });
+    151|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage keeps the limit of the stage it replaces
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:168:29
+    166|   });
+    167|   expect(replaced.title).toBe("进行中");
+    168|   expect(replaced.wipLimit).toBe(2);
+       |                             ^
+    169|
+    170|   // …and it really is on disk, not only in the returned object.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage writes an explicit limit for a recreated stage
+AssertionError: expected undefined to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:184:49
+    182|   });
+    183|   expect(created.wipLimit).toBe(1);
+    184|   expect((await listStages(root))[0]?.wipLimit).toBe(1);
+       |                                                 ^
+    185|
+    186|   // A new stage added WITHOUT a limit carries none.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 renameStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:197:28
+    195|   const renamed = await renameStage(root, "s-doing", "正在做");
+    196|   expect(renamed.title).toBe("正在做");
+    197|   expect(renamed.wipLimit).toBe(2);
+       |                            ^
+    198|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    199| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 recolorStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:207:30
+    205|   const recolored = await recolorStage(root, "s-doing", "yellow");
+    206|   expect(recolored.colorToken).toBe("yellow");
+    207|   expect(recolored.wipLimit).toBe(2);
+       |                              ^
+    208|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    209| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 moveStage moves the stage without dropping its limit
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:221:20
+    219|   expect(moved.map((stage) => stage.id)).toEqual(["s-doing", "s-a"]);
+    220|   // The stage OBJECT travels intact: id, title, colour and the limit.
+    221|   expect(moved[0]).toEqual({ id: "s-doing", title: "进行", colorToken: "…
+       |                    ^
+    222|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    223| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the delete / undo path restores a stage with its limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:241:49
+    239|   });
+    240|   expect(restored).toEqual({ ...seeded });
+    241|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+       |                                                 ^
+    242| });
+    243|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the limit can be set and cleared through the stage service
+AssertionError: expected undefined to be 3 // Object.is equality
+
+- Expected:
+3
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:261:49
+    259|   const set = await setStageWipLimit(root, "s-doing", 3);
+    260|   expect(set.wipLimit).toBe(3);
+    261|   expect((await listStages(root))[0]?.wipLimit).toBe(3);
+       |                                                 ^
+    262|
+    263|   // An explicit null CLEARS it: the field is GONE, not set to null — …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 3 passed (11)
+   Start at  15:46:13
+   Duration  189ms (transform 41ms, setup 0ms, import 78ms, tests 41ms, environment 0ms)
+

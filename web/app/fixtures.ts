@@ -26,6 +26,10 @@ export interface FixtureNode {
   // that was never ranked in its week: such an item joins its week by the
   // derived order.
   timelineRank?: string;
+  // 013.2: the item's assignee, carried by the client state so the BOARD —
+  // which renders the live client state like the other three views — lanes by
+  // the member the item really has.
+  assigneeId?: string;
 }
 
 export const fixtureProjects: FixtureProject[] = [

@@ -1,0 +1,57 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 45ms
+   × 013.2 the delete / undo restore sends the recorded stage's limit, and addStage keeps it 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the delete / undo restore sends the recorded stage's limit, and addStage keeps it
+AssertionError: expected 'case "stage-delete": {\n        \n   …' to match /wipLimit:\s*restored\.wipLimit/
+
+- Expected:
+/wipLimit:\s*restored\.wipLimit/
+
++ Received:
+"case \"stage-delete\": {
+        
+        
+        
+        
+        const restored = entry.stage;
+        setStages((prev) => [...prev, restored]);
+        setNodes((prev) =>
+          prev.map((n) =>
+            entry.affectedItemIds.includes(n.id) ? { ...n, stageId: restored.id } : n,
+          ),
+        );
+        const result = await adapter.createStage({
+          id: restored.id,
+          title: restored.title,
+          colorToken: restored.colorToken,
+          
+        });
+        if (result.ok) {
+          for (const itemId of entry.affectedItemIds) {
+            await adapter.updateNode(itemId, { stageId: restored.id });
+          }
+        }
+        showNotice(strings.stageNotice.undo);
+        "
+
+ ❯ tests/core/stage-wip-limit.test.ts:282:15
+    280|   //    colorToken reds HERE, at this assertion.
+    281|   const arm = stageDeleteRestoreArm();
+    282|   expect(arm).toMatch(/wipLimit:\s*restored\.wipLimit/);
+       |               ^
+    283|
+    284|   // 2. THE SERVICE, FED THAT SHAPE ON THE REAL SEQUENCE. The undo ent…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  16:33:53
+   Duration  305ms (transform 122ms, setup 0ms, import 177ms, tests 45ms, environment 0ms)
+

@@ -88,6 +88,8 @@ export interface CreateStageInput {
   colorToken: StageColorToken;
   /** Restore path for undo-delete: recreate with the original stage id. */
   id?: string;
+  /** 013.2: the column's WIP limit; omitted means "no limit". */
+  wipLimit?: number;
 }
 
 export type CreateStageResult =
@@ -123,6 +125,12 @@ export interface ScheduleAdapter {
   renameStage(stageId: string, title: string): Promise<boolean>;
   recolorStage(stageId: string, colorToken: StageColorToken): Promise<boolean>;
   moveStage(stageId: string, direction: "up" | "down"): Promise<boolean>;
+  /**
+   * 013.2: set or clear a stage's WIP limit. A positive integer sets it and an
+   * explicit null CLEARS the field — the EXISTING stage route with one more
+   * discriminated body shape, no new route.
+   */
+  setStageWipLimit(stageId: string, wipLimit: number | null): Promise<boolean>;
   deleteStage(stageId: string): Promise<boolean>;
   renameProject(projectId: string, title: string): Promise<boolean>;
   deleteProject(projectId: string): Promise<boolean>;

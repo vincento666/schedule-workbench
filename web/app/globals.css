@@ -2700,6 +2700,58 @@ p.estimate-warning {
   word-break: break-word;
 }
 
+/* 013.2 — the WIP limit's emphasis, the move's target mark and the card as a
+   handle. All three are ADDITIVE: a stage without a limit, and a board with no
+   gesture in flight, render exactly as 013.1 rendered. */
+.board-column-head-over .board-column-count {
+  color: var(--danger, #b91c1c);
+  font-weight: 600;
+}
+
+.board-column-head-over {
+  box-shadow: inset 0 -2px 0 var(--danger, #b91c1c);
+}
+
+.board-column-head[data-board-drop-target="true"] {
+  background: var(--accent-soft, rgba(59, 130, 246, 0.14));
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: -2px;
+}
+
+.board-card {
+  cursor: grab;
+  touch-action: none;
+}
+
+.board-card:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 1px;
+}
+
+.board-card[data-moving="true"] {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+
+.board-move-status {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* The stage surface's limit field (013.2): a small numeric cell beside the
+   stage's other controls. */
+.stage-limit {
+  width: 44px;
+  padding: 2px 4px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+
 /* A narrow viewport: the lane column and the columns shrink a little, and the
    board scrolls sideways instead of squeezing the columns away. */
 @media (max-width: 720px) {

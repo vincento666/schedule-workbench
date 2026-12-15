@@ -1,0 +1,21 @@
+
+> schedule-workbench@0.0.0 pretest /Users/vincento/work/develop/schedule-workbench
+> pnpm --filter @schedule-workbench/core run build
+
+
+> @schedule-workbench/core@0.0.0 build /Users/vincento/work/develop/schedule-workbench/packages/core
+> tsc
+
+
+> schedule-workbench@0.0.0 test /Users/vincento/work/develop/schedule-workbench
+> vitest run
+
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+
+ Test Files  38 passed (38)
+      Tests  260 passed (260)
+   Start at  16:36:39
+   Duration  11.38s (transform 2.20s, setup 0ms, import 8.09s, tests 20.51s, environment 5ms)
+

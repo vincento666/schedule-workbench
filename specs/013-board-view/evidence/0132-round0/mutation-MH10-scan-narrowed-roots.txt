@@ -1,0 +1,58 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-write-paths.test.ts (6 tests | 2 failed) 33ms
+   × 013.2 the write-path scan covers every product source root 6ms
+   × 013.2 every item write goes through the ONE putItem funnel 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 the write-path scan covers every product source root
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/harness/board-move-write-paths.test.ts:67:64
+     65|   expect(productFiles.length).toBeGreaterThan(20);
+     66|   expect(productFiles.some((file) => file.startsWith("packages/core/sr…
+     67|   expect(productFiles.some((file) => file.startsWith("src/"))).toBe(tr…
+       |                                                                ^
+     68|   expect(productFiles.some((file) => file.startsWith("web/app"))).toBe…
+     69|   // The board's two files really are in scope — a scan that misses th…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 every item write goes through the ONE putItem funnel
+AssertionError: expected [ …(4) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+  [
+    "packages/core/src/application/schedule-service.ts",
+-   "src/cli/main.ts",
+    "web/app/api/items/[id]/route.ts",
+    "web/app/api/items/route.ts",
+    "web/app/api/seed-fixtures/route.ts",
+  ]
+
+ ❯ tests/harness/board-move-write-paths.test.ts:84:19
+     82|   // a caller here — and this pin would red.
+     83|   const callers = filesMatching((_file, text) => /\bputItem\s*\(/.test…
+     84|   expect(callers).toEqual([
+       |                   ^
+     85|     "packages/core/src/application/schedule-service.ts",
+     86|     "src/cli/main.ts",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  16:10:04
+   Duration  185ms (transform 21ms, setup 0ms, import 32ms, tests 33ms, environment 0ms)
+

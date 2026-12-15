@@ -1,0 +1,77 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 3 failed) 157ms
+   × 013.2 addStage keeps the limit of the stage it replaces 15ms
+   × 013.2 addStage writes an explicit limit for a recreated stage 9ms
+   × 013.2 the delete / undo restore sends the recorded stage's limit, and addStage keeps it 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage keeps the limit of the stage it replaces
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:220:29
+    218|   });
+    219|   expect(replaced.title).toBe("进行中");
+    220|   expect(replaced.wipLimit).toBe(2);
+       |                             ^
+    221|
+    222|   // …and it really is on disk, not only in the returned object.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage writes an explicit limit for a recreated stage
+AssertionError: expected undefined to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:235:28
+    233|     wipLimit: 1,
+    234|   });
+    235|   expect(created.wipLimit).toBe(1);
+       |                            ^
+    236|   expect((await listStages(root))[0]?.wipLimit).toBe(1);
+    237|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the delete / undo restore sends the recorded stage's limit, and addStage keeps it
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:298:20
+    296|     ...(recorded.wipLimit !== undefined ? { wipLimit: recorded.wipLimi…
+    297|   });
+    298|   expect(restored).toEqual({ ...recorded });
+       |                    ^
+    299|   // …on disk, which is the half the Blocker was about: the client's o…
+    300|   // always looked right.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 8 passed (11)
+   Start at  16:34:37
+   Duration  714ms (transform 185ms, setup 0ms, import 314ms, tests 157ms, environment 0ms)
+
