@@ -1,10 +1,21 @@
 # loop-align — mini-harness flow, stronger verification, smaller read surface
 
-Date: 2026-12-15. Branch `hygiene/loop-slim`, base `0ca8588`. Status: ACCEPTED 2026-12-15.
+Date: 2026-12-15. Branch `hygiene/loop-slim`, base `0ca8588`. Status: ACCEPTED 2026-12-15; amended
+by the human ruling below.
 
 ## The human's instruction (2026-12-15, verbatim)
 
 > 继续最新的研发流程裁剪工作，除了最核心不能变的机制，其他直接对齐mini-harness的流程机制并最大程度地简化当前流程，并且必须无损保留最新进度和语义更新对应每个文档，并尽最大的努力优化超越mini-harness的机制达到最省上下文和token以及保证探索+开发和验证质量，特别是验证的质量（参考grok bot团队poteto土豆姐lauren tan的最新公开做法）
+
+## Human ruling on the scope extension (2026-12-15)
+
+The human was shown the pending scope extension and answered:
+
+> 批准扩展，直接在 loop-align 修正
+
+This is the human endorsement that adds the three supporting docs to IN and narrows NOT IN to
+`loop/hooks/*.sh`; it authorizes the one-line STATE-reference corrections. No product behavior or
+other authority changes.
 
 ## Core invariants this round may not weaken
 
@@ -57,15 +68,16 @@ four archives. **Out of scope:** product behavior, 013 verification and any push
 
 `AGENTS.md`; `loop/README.md`; `loop/FLOW.md`; the new `loop/VERIFICATION.md`; deletion of
 `loop/agents/*.md` after archiving; `loop/CURRENT.md`; `loop/VERIFIERS.md`; `loop/LESSONS.md` live
-guidance and budgets; `loop/TODO.md` stale rows; `loop/context-pack.sh`; `loop/check-loop.py`; the
-archives `loop/RATIONALE.md`, `loop/CURRENT-HISTORY.md`, `loop/VERIFIERS-ARCHIVE.md` and
+guidance and budgets; `loop/TODO.md` stale rows; `loop/spec-flow.md`; `loop/repowiki/README.md`;
+`loop/hooks/README.md`; `loop/context-pack.sh`; `loop/check-loop.py`; the archives
+`loop/RATIONALE.md`, `loop/CURRENT-HISTORY.md`, `loop/VERIFIERS-ARCHIVE.md` and
 `loop/TODO-ARCHIVE.md`; and `specs/loop-align/` (new).
 
 ## NOT IN
 
-Any product source, tests, e2e spec, `openspec/`, any other `specs/<id>/`, `loop/hooks/*`, or any push,
-merge or deploy. The product unit remains 013.2, open and unbuilt; this branch writes no product code
-and no 013 evidence.
+Any product source, tests, e2e spec, `openspec/`, any other `specs/<id>/`, `loop/hooks/*.sh`, or any
+push, merge or deploy. The product unit remains 013.2, open and unbuilt; this branch writes no product
+code and no 013 evidence.
 
 ## Objective acceptance
 

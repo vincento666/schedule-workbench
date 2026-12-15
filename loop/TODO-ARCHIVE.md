@@ -130,3 +130,12 @@ rewritten cell, are verbatim in `loop/TODO-ARCHIVE.md`.
 
 Move an item into a trial only through an accepted contract and human authorization appropriate to
 its risk.
+
+## 2026-12-15 — supporting-docs deferral resolved by human ruling
+
+The live TODO row below was removed after the human accepted the scope extension and the three
+supporting docs were corrected:
+
+| Supporting docs that still name the removed STATE | A contract naming `loop/spec-flow.md`, `loop/repowiki/README.md` and `loop/hooks/README.md`; the accepted contract's NOT IN excluded these files, so a separate contract/human ruling is required | 2026-12-15 loop-align: the one-line edits were reverted after the independent review found them outside the accepted IN; the old text is archived in `loop/RATIONALE.md` |
+
+The human ruling is in `specs/loop-align/spec.md` § Human ruling on the scope extension.

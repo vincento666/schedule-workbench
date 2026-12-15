@@ -18,6 +18,7 @@ file can stay short without losing anything.
 | The delete-all path is WAIVED, NOT MET | 2026-12-10 | `loop/CURRENT-HISTORY.md` (archived snapshots) |
 | The loop-harness refactor's four rulings (DECIDED-1 to DECIDED-4) | 2026-12-12 | `specs/loop-harness-refactor/spec.md` |
 | loop-align: mini-harness flow, stronger verification, smaller read surface | 2026-12-15 | `specs/loop-align/spec.md` |
+| The human approved the loop-align scope extension to the three supporting docs | 2026-12-15 | `specs/loop-align/spec.md` § Human ruling on the scope extension |
 
 ## The pre-refactor `loop/README.md`, verbatim
 

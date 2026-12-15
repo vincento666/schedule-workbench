@@ -10,7 +10,7 @@ replace behavior contracts, runtime facts, or delivery evidence.
 Behavior promise -> accepted spec or active change contract
 Runtime fact     -> code, tests, schema, migration, configuration
 Delivery proof   -> active contract's artifact location
-Process state    -> loop/CURRENT.md, STATE.md, VERIFIERS.md
+Process state    -> loop/CURRENT.md, gate report, VERIFIERS.md
 Module map       -> RepoWiki summaries linked to the above sources
 ```
 

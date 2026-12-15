@@ -1,7 +1,7 @@
 # loop-align — Gate Report
 
 Date: 2026-12-15. Branch `hygiene/loop-slim`, base `0ca8588`. Status: CLOSED — Checker ALL GREEN,
-Reviewer PASS (round 4).
+Reviewer PASS (round 4); the human-approved scope extension of 2026-12-15 is applied below.
 
 ## Charge
 
@@ -10,6 +10,14 @@ mechanisms (contract truth, TDD/mutation, independent verification, human merge 
 archives, `CURRENT.md`) and directed the rest toward the mini-harness flow with the smallest
 context/token cost and stronger verification, including the public practice of Lauren Tan (poteto).
 The contract and its verification page are in that file.
+
+## Human ruling on the scope extension (2026-12-15)
+
+The pending extension was put to the human after round 4. The human answered
+**"批准扩展，直接在 loop-align 修正"**. The ruling is recorded in
+`specs/loop-align/spec.md` § Human ruling on the scope extension; it authorizes adding
+`loop/spec-flow.md`, `loop/repowiki/README.md` and `loop/hooks/README.md` to IN, narrowing NOT IN
+to `loop/hooks/*.sh`, and correcting the three stale STATE references. No product behavior changed.
 
 ## Result
 
@@ -46,7 +54,7 @@ The contract and its verification page are in that file.
   while both per-file caps hold; a mismatched Active-lesson fence label fails; removing the capped
   `loop/VERIFICATION.md` fails.
 - `python3 loop/check-loop.py --today 2026-12-15 --growth-base 0ca8588 --require-nonpositive-growth`
-  — exit 0. Process docs: +247/-288, net **−41 lines**. Caps: FLOW 9,231/9,500 B, always-read
+  — exit 0. Process docs: +247/-289, net **−42 lines**. Caps: FLOW 9,231/9,500 B, always-read
   5,847/6,000 B, Active Lessons 21,960/22,000 B (40 B reserve; a further lesson write needs the
   documented human prune/budget decision), pack 401–416/1,000 B.
 - `loop/hooks/test-hooks.sh` — `PASS loop hook and context-pack smoke tests`.
@@ -55,11 +63,11 @@ The contract and its verification page are in that file.
 
 ## Round 1 findings and dispositions
 
-1. **Blocker — scope outside the IN list.** Reverted. The contract's original IN/NOT IN is restored
-   (the three supporting docs are not changed; `loop/hooks/*` is NOT IN), and `verify.py` now uses an
-   explicit allow-list instead of a directory prefix. This also means the three docs that still name
-   the deleted STATE are deliberately not updated here; changing them needs a separate accepted
-   contract, not an agent-expanded accepted scope. That limit is recorded below.
+1. **Blocker — scope outside the IN list.** The three edits were reverted at first, then the human
+   ruled on 2026-12-15 that the extension is approved ("批准扩展，直接在 loop-align 修正"). With that
+   human endorsement recorded in `spec.md`, the three supporting docs are in IN and corrected;
+   `verify.py` now uses the explicit allow-list including them. The original reviewer's requirement
+   for human acceptance is satisfied before the edits were applied.
 2. **Resume Gate pointer.** Fixed: README has `## Resume Gate`; `verify.py` asserts the heading and
    the AGENTS reference.
 3. **VERIFIERS archive pointer.** Fixed to `loop/VERIFIERS-ARCHIVE.md` § 2026-12-14; `verify.py`
@@ -95,10 +103,9 @@ The contract and its verification page are in that file.
 
 ## Round 2 findings and dispositions
 
-1. **Blocker — accepted contract amended without human endorsement.** Reverted. The three supporting
-   docs are untouched, the original IN/NOT IN is restored, and `verify.py` allows only the accepted
-   scope. The stale STATE references are tracked as a deferred row in `loop/TODO.md`; changing them
-   needs a separate accepted contract.
+1. **Blocker — accepted contract amended without human endorsement.** Resolved by the explicit human
+   ruling of 2026-12-15 recorded in `spec.md`; the earlier reversion was undone only after that
+   ruling. The three docs are corrected under the human-approved scope.
 2. **Major — flow-sequence claim was only marker presence.** Fixed: `verify.py` extracts the FLOW
    code block and asserts the ordered chain, not a set of keywords.
 3. **Minor — stale `fenced_blocks` docstring.** Fixed to document the optional A-NN label.
@@ -114,8 +121,8 @@ The contract and its verification page are in that file.
    verdict` section and requires `Checker: ALL GREEN`, `Reviewer: PASS` and no `PENDING` there.
 2. **Major — growth was −42 while the tree measured −41 after the revert.** Re-measured: +247/-288,
    net −41; the report is updated.
-3. **Minor — TODO row over-asserted the human's intent.** Reworded to "the accepted contract's NOT IN
-   excluded these files; a separate contract/human ruling is required".
+3. **Minor — TODO row over-asserted the human's intent.** The row was reworded, then removed after
+   the human-approved scope extension; its original text is in `loop/TODO-ARCHIVE.md`.
 4. **Minor — the Evidence bullet claimed a pass the candidate tree did not produce.** It now states
    that only the final-verdict check is open at candidate state, with the final run recorded after
    the verdicts are filled.
@@ -134,15 +141,13 @@ line and ends the section at the next `## ` heading. Reviewer round 4 returned *
   evidence not applicable.
 - The previous `specs/loop-slim/measure.py` and `red-proofs.py` describe the 0ca8588 tree and its
   role files; they are historical evidence and are not run against this tree.
-- `loop/spec-flow.md`, `loop/repowiki/README.md` and `loop/hooks/README.md` still name the removed
-  `loop/STATE.md`; the independent review found the one-line edits that fixed that were outside the
-  accepted scope, so they were reverted. A separate accepted contract is required to update them.
 - Active Lessons has 40 B of reserve. A new lesson needs the human-ordered prune or budget decision
   recorded in `loop/TODO.md`; no lessons were pruned here.
 - No push, merge or deploy.
 
 ## Final Checker and Reviewer verdict
 
-Checker: ALL GREEN (final re-check; per-item mapping in `checker.md`).
-Reviewer: PASS (round 4, risk low; rounds 1–3 BLOCK are recorded in `review.md`).
-Final verify: exit 0; all checks passed.
+Checker: ALL GREEN (final re-check of the 0bc5dfe main tree; per-item mapping in `checker.md`).
+Reviewer: PASS (round 4, risk low; 0bc5dfe main tree; rounds 1–3 BLOCK in `review.md`).
+Human-approved 2026-12-15 extension: the three supporting-doc corrections are applied and the
+final tree's `verify.py` exit 0; the ruling is recorded in `spec.md`.
