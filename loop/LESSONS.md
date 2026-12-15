@@ -3,15 +3,15 @@
 Store concise, non-obvious lessons that can improve later runs. Do not duplicate progress, specs,
 logs, or broad repository documentation.
 
-The compound gate's ledger. A lesson is a rule that changed how later work was done, kept with the
+The Learning Gate's ledger. A lesson is a rule that changed how later work was done, kept with the
 evidence that makes it falsifiable. Structure, budgets and lifetime are enforced by
-`python3 loop/check-loop.py`, which runs at every Compound Gate and before a unit's closing commit.
+`python3 loop/check-loop.py`, which runs at every Learning Gate and before a unit's closing commit.
 This file is not a progress log, and nothing here duplicates a contract, a ledger or the truth layer.
 
 ## Active Lessons
 
-Read on every Loop entry. Budget: 12 blocks and 22000 B, enforced by `loop/check-loop.py`; an
-overflow fails the gate, and raising a budget is a human decision recorded in `loop/TODO.md`.
+Read the index each Loop; open a matching fence label. Budget: 12 blocks / 22000 B; overflow fails;
+changes: human in `loop/TODO.md`.
 
 ### Active index
 
@@ -30,7 +30,7 @@ overflow fails the gate, and raising a budget is a human decision recorded in `l
 | A-11 | Pre-existing claims; pin margins | judgment | 2026-10-24 | none |
 | A-12 | "Nothing changed" pins see change | judgment | 2026-11-14 | none |
 
-```text
+```text A-01
 Gates must be isolated from any live manual dev server on all three axes: port, data root, and
 build distDir. Sharing web/.next with next build corrupts the dev cache and serves stale chunks
 ("fixes not visible" incident); sharing the data root lets specs write user workspaces (3 tz-flip
@@ -55,7 +55,7 @@ form becomes load-bearing at the slice gate, where acceptance requires an empty
 `git status --porcelain`.
 ```
 
-```text
+```text A-02
 Before writing a criterion, check the DOMAIN PRECONDITION it silently assumes — the phrase may be
 unsatisfiable for ANY implementation (VH.1's 改期明天 criterion could not hold for any span: the shift was
 at least 3 days). The remedy is not a rewrite but a human RULING that CLARIFIES the phrase, recorded as a
@@ -75,7 +75,7 @@ claim provenance the assertion cannot deliver. Evidence: 011.1 Checker round 2 u
 Reviewer F-3.
 ```
 
-```text
+```text A-03
 Define a control's TRIGGER BY ACTIVATION, not by a raw pointer event: `pointerdown` fires for every
 button and for a press that is dragged away, so a control bound to it answers gestures that are not
 activations at all — a right-click dispatches no `click`, and a press dragged away dispatches its click
@@ -88,7 +88,7 @@ Evidence: VH.2.3's Checker F-1/F-2 (a right-click and a press-and-drag-away both
 repair round's two pins and its M1/M2 mutations, the Reviewer's decisive probe.
 ```
 
-```text
+```text A-04
 API routes that rebuild an entity field-by-field on PUT silently drop any field the route does
 not know — actualMinutes was stripped on every edit for a whole slice. Carry unedited fields
 forward explicitly, and pin it: edit an unrelated field, then assert the untouched field
@@ -96,7 +96,7 @@ survives in canonical state. Evidence: 006.3 deviation + 006.review-repair R1,
 web/app/api/items/[id]/route.ts.
 ```
 
-```text
+```text A-05
 Module-level `new Date()` in e2e specs is a cross-midnight flake source — derive "today"
 inside each test (todayLocal()) and apply skipIfNearLocalMidnight to window-sensitive specs.
 page.clock runFor still costs real wall-clock time; size timeouts from measured runtimes with
@@ -112,7 +112,7 @@ and after" check must also be made after an ABORTED run — and the orphan is ki
 PID, never by name.
 ```
 
-```text
+```text A-06
 Overlapping lane layouts (staggered/clamped widths) can fully hide a block behind a sibling —
 Playwright toBeVisible cannot see occlusion. Pin perceptual visibility with
 document.elementFromPoint hit-testing at the block's center, and prefer disjoint lanes unless
@@ -124,7 +124,7 @@ do NOT return a `pointer-events: none` element, so such an occluder is invisible
 itself too, and prove the pin by mutating the occluder to `pointer-events: none` (011.3's MU15).
 ```
 
-```text
+```text A-07
 A pin must still hold when the calendar moves; the DAY-level form of that rule is distilled
 into the root `AGENTS.md`.
 
@@ -153,7 +153,7 @@ for the builder. Evidence: VH.2's Reviewer F6, which ran the failing test agains
 states and got identical numbers on the two older ones.
 ```
 
-```text
+```text A-08
 When a record claims a pin covers a drift, mutate EACH copy separately and record which pins go
 red — a consistency pin that compares a duplicated copy against a shared helper covers the copy and
 the shared difference math, not the shared helper's own internals. Asserting the coverage instead
@@ -195,7 +195,7 @@ write, so an in-tree mutation cannot even be attempted. Copy the tree out, patch
 and prove the mutations there — against the tree the Orchestrator fingerprinted.
 ```
 
-```text
+```text A-09
 A claim written into a record is a claim about the tree it was measured on, and it must carry the
 conditions that reproduce it. A COUNT is bound to its tree: restate it with its composition, or label it
 with the tree. A QUOTED COMMAND must be transcribed exactly, WITH its pathspec, and say what it matches
@@ -239,7 +239,7 @@ Evidence: the incremental Reviewer that found the cited command no longer reprod
 after a second reboot.
 ```
 
-```text
+```text A-10
 A truth-layer correction must travel the change route, and one edge of that route bites every time:
 revert the truth file to its PRE-change state FIRST — otherwise `openspec archive` aborts with
 `RENAMED failed for header "…" - source not found` and changes nothing. Each archived artifact is
@@ -257,7 +257,7 @@ version's trap forward as fact. Evidence: 011.1 repair round F-5/F-6, 011.1 Chec
 repair rounds, VH.1 Builder and Checker.
 ```
 
-```text
+```text A-11
 A "pre-existing" or "legacy" label in a finding is a CLAIM about the tree, and it must be MEASURED
 before the finding is deferred: 011.2's Checker called the 2 CSS px grab strip on the narrowest bar
 "fiddly, not a gate failure", the Orchestrator recorded it as DISCLOSED LEGACY without measuring where
@@ -289,7 +289,7 @@ different claims, and comparing their numbers across rounds is a category error.
 `clientX` to an integer, so the RESOLVED minute is not the drop's minute.
 ```
 
-```text
+```text A-12
 A pin that claims "nothing changed" must be able to SEE a change, and there are two ways it silently
 cannot. (1) The compared field set must cover every field a write touches — the item model carries
 `version` and `updatedAt`, which EVERY write bumps, so a write touching only `estimatedMinutes` left the
@@ -315,11 +315,11 @@ Evidence: 011.5 (2026-11-14), the rewritten 011.1 timeline pin.
 
 
 Candidates are digested into the root `AGENTS.md` and the `## Active Lessons` section above at every
-Compound Gate. A digested entry is DELETED from this inbox, not parked here: the one-line pointer that
+Learning Gate. A digested entry is DELETED from this inbox, not parked here: the one-line pointer that
 records where it went lives in `loop/LESSONS-ARCHIVE.md`, which no Loop reads. An entry stays here only
 while it is genuinely undigested.
 
-The cap is 15 and `loop/check-loop.py` enforces it. Each entry starts with a `### L-NNN <title>` heading
+The cap is 8 and `loop/check-loop.py` enforces it. Each entry starts with a `### L-NNN <title>` heading
 followed by these single-line fields:
 
 ```text
@@ -373,7 +373,7 @@ followed by these single-line fields:
 
 ## Convergence discipline
 
-- The scan is mandatory at every Compound Gate, over the Builder, Checker, Reviewer and subagent
+- The scan is mandatory at every Learning Gate, over the Builder, Checker, Reviewer and subagent
   outputs. `NO-PROMOTION` is a valid result and writes nothing.
 - **Admission to Active is narrow.** A lesson enters only if most units need it, the repository does
   not already carry its fixed form in code, a test, a config or an always-read document, and its
@@ -383,7 +383,7 @@ followed by these single-line fields:
   exists, and the executor must land in the same or the next unit. `judgment` must say
   `Why not executable:` and expires after 90 days without a recurrence or a `Reconfirmed:` path.
   `one-off` never stays in the inbox: it goes straight to the archive.
-- **Budgets are gates, not targets.** Active ≤ 12 blocks and ≤ 22000 B, inbox ≤ 15, rules table
+- **Budgets are gates, not targets.** Active ≤ 12 blocks and ≤ 22000 B, inbox ≤ 8, rules table
   ≤ 20 rows, inbox field budgets as listed above. An overflow fails `loop/check-loop.py`; it is never
   absorbed by raising a cap silently.
 - **Promotion to the root `AGENTS.md`** is one sentence, only after the rule has been seen on three
@@ -415,7 +415,7 @@ followed by these single-line fields:
 | The hook pair passes its smoke test | `loop/hooks/test-hooks.sh` | the smoke run recorded in this unit's ledger | enforced |
 | Lessons structure, budgets and lifetime | `loop/check-loop.py` | red proof: `specs/loop-harness-refactor/red-proofs.md` | enforced |
 | Lessons retirement proof and baseline lock | `loop/check-loop.py` | red proof: `specs/loop-harness-refactor/red-proofs.md` — the checker now requires the archived original under a `### <lesson>` heading, the DECIDED-1 criterion in the Reason and an ISO Last seen | enforced |
-| Loop record budgets and shapes | `loop/check-loop.py` | red proof: `specs/loop-harness-refactor/red-proofs.md` | enforced |
+| Loop record budgets and shapes | `loop/check-loop.py` | red proof: `specs/loop-harness-refactor/red-proofs.md`; 2026-12-15 caps and combined read budget: `specs/loop-align/red-proofs.py` | enforced |
 | Archive pointers resolve | `loop/check-loop.py` | red proof: `specs/loop-harness-refactor/red-proofs.md` | enforced |
 | e2e gates run serially in one worktree | `web/playwright.config.ts` | workers: 1 serializes ONE run; two concurrent runs stay prose-only | partial |
 | Kill processes only by port-verified PID | `loop/VERIFIERS.md` | the Global gates section carries it; nothing enforces it | partial |

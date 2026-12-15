@@ -16,8 +16,8 @@ Usage:
                   script's own directory). Every path below is relative to it.
     --today DATE  the frozen clock, ISO date (default: date.today()).
     --growth-base SHA
-                  when given, run `git diff --numstat <sha> -- loop/README.md
-                  AGENTS.md` and print the growth report.
+                  when given, run `git diff --numstat <sha>` over the process
+                  documents and print the growth report.
     --require-nonpositive-growth
                   with --growth-base, a positive TOTAL net growth is a
                   violation; without the flag it is report-only.
@@ -36,10 +36,9 @@ Measured conventions (so every number below is reproducible):
   lines joined with "\\n" (no trailing newline). The `## Active Lessons`
   body therefore also carries the intro prose and the `### Active index`
   table that sit between the heading and the first fence.
-* A fenced block in a section is the lines between a line that is exactly
-  ```` ```text ```` and the next line that is exactly ```` ``` ````. The
-  blocks are counted over the whole section, so prose and the index table
-  may sit before, between or after them.
+* A fenced block in a section opens with ```` ```text ```` or ```` ```text A-NN ````
+  and ends at the next ```` ``` ````. The blocks are counted over the whole
+  section, so prose and the index table may sit before, between or after them.
 * A field in `loop/CURRENT.md` starts at column 0 with `key:` and continues
   through the following lines that are indented or blank, until the next
   column-0 `key:` line or column-0 `#` comment line. A field's byte budget
@@ -51,7 +50,7 @@ Measured conventions (so every number below is reproducible):
   the lines inside a fence are blanked before the entries are read, so a
   template is never mistaken for an entry or for an entry's fields.
 * A table row's cells are split on the UNESCAPED pipes only: a backslash-
-  escaped pipe (`\|`) is a literal character inside a cell, not a separator.
+  escaped pipe (`\\|`) is a literal character inside a cell, not a separator.
 * A Candidate Inbox entry's TOTAL budget is measured on EVERY field value of
   the entry, so an entry can exceed the total while each budgeted field stays
   under its own cap.
@@ -93,6 +92,22 @@ ENTRY_TOTAL_CAP = 1500
 COMMENT_BYTE_BUDGET = 200
 DEFAULT_FIELD_BYTE_BUDGET = 400
 
+# 2026-12-15 (loop-align): the always-read surface has a budget independent of the per-file caps.
+ALWAYS_READ_FILES = ("AGENTS.md", "loop/README.md", "loop/CURRENT.md")
+ALWAYS_READ_BYTE_BUDGET = 6000
+
+# A process change may not make the flow docs grow. Deleted role files count in the net.
+GROWTH_PATHS = (
+    "AGENTS.md",
+    "loop/README.md",
+    "loop/FLOW.md",
+    "loop/VERIFICATION.md",
+    "loop/spec-flow.md",
+    "loop/agents/builder.md",
+    "loop/agents/checker.md",
+    "loop/agents/reviewer.md",
+)
+
 FIELD_BYTE_BUDGETS = {
     "goal_gate": 800,
     "next": 800,
@@ -101,25 +116,18 @@ FIELD_BYTE_BUDGETS = {
     "state": 200,
 }
 
-# 2026-12-14 (hygiene/loop-slim): the read surface and the per-unit write surface carry hard caps, so
-# the harness cannot grow back into a per-step token cost. `loop/VERIFIERS.md` is 4000 rather than the
-# 1500 first proposed, because its two tables (Global gates and the 013 section, which duplicates the
-# Global gates rows on purpose) are reserved human items and must stay as written.
+# 2026-12-15 (loop-align): hard caps keep the read and write surfaces from growing back. Role files
+# moved into FLOW/VERIFICATION; the always-read docs are also limited by ALWAYS_READ_BYTE_BUDGET;
+# the context pack has its own 1000 B default.
 DOC_BYTE_BUDGETS = {
-    # 2026-12-14: the 4000 B first proposed for AGENTS.md is unreachable without dropping one of its
-    # 28 in-force rules, so the cap is the measured 4400 B plus a little headroom. The role contracts
-    # are read only when that role runs, so their caps are their measured size plus headroom, not a
-    # per-step token cost; their audit dimensions stay intact.
-    "AGENTS.md": 4500,
-    "loop/README.md": 2500,
-    "loop/FLOW.md": 12000,
-    "loop/CURRENT.md": 3000,
-    "loop/VERIFIERS.md": 4000,
+    "AGENTS.md": 2200,
+    "loop/README.md": 2400,
+    "loop/FLOW.md": 9500,
+    "loop/VERIFICATION.md": 9000,
+    "loop/CURRENT.md": 2600,
+    "loop/VERIFIERS.md": 3500,
     "loop/TODO.md": 6000,
-    "loop/context-pack.sh": 9000,
-    "loop/agents/builder.md": 1700,
-    "loop/agents/checker.md": 1500,
-    "loop/agents/reviewer.md": 2700,
+    "loop/context-pack.sh": 7500,
 }
 README_LINE_CAP = 40
 
@@ -293,12 +301,14 @@ def parse_table(lines, heading_index, end=None):
 
 
 def fenced_blocks(lines):
-    """The fenced ```text blocks of a section."""
+    """The fenced ```text blocks of a section, with an optional ID label."""
     blocks = []
     index = 0
     total = len(lines)
     while index < total:
-        if lines[index].rstrip() == "```text":
+        opener = lines[index].rstrip()
+        if opener == "```text" or opener.startswith("```text "):
+            label = opener[len("```text"):].strip() or None
             cursor = index + 1
             content = []
             closed = False
@@ -308,7 +318,7 @@ def fenced_blocks(lines):
                     break
                 content.append(lines[cursor])
                 cursor += 1
-            blocks.append({"content": content, "closed": closed})
+            blocks.append({"content": content, "closed": closed, "label": label})
             index = cursor + 1
             continue
         index += 1
@@ -428,6 +438,7 @@ class LoopCheck(object):
         self.retired_lesson_count = 0
         self.retired_rule_count = 0
         self.todo_rows = 0
+        self.always_read_bytes = 0
         self.unresolved_tokens = []
         self.current_unit = None
         self.verifier_anchor = None
@@ -509,6 +520,7 @@ class LoopCheck(object):
                 % (len(rows), len(blocks)),
             )
         seen_ids = set()
+        row_ids = []
         ages = []
         for number, (line, cells) in enumerate(rows, 1):
             if len(cells) != 5:
@@ -519,6 +531,7 @@ class LoopCheck(object):
                 )
                 continue
             identifier, topic, klass, last_seen, executor = cells
+            row_ids.append(identifier)
             if not ACTIVE_ID_RE.match(identifier):
                 self.add(
                     rel_path,
@@ -569,6 +582,18 @@ class LoopCheck(object):
                         "Active Lessons: index row %s is judgment but its Executor is %r, expected 'none'"
                         % (identifier, executor),
                     )
+        block_labels = [block["label"] for block in blocks]
+        if any(label is None for label in block_labels):
+            missing = [str(number) for number, label in enumerate(block_labels, 1) if label is None]
+            self.add(
+                rel_path,
+                "Active Lessons: fenced block(s) %s have no ID label" % (", ".join(missing)),
+            )
+        if block_labels != row_ids:
+            self.add(
+                rel_path,
+                "Active Lessons: fenced block labels do not match the index IDs in order",
+            )
         if ages:
             self.oldest_age = max(ages)
 
@@ -1184,7 +1209,7 @@ class LoopCheck(object):
     def growth_report(self, base):
         process = git_run(
             self.root,
-            ["diff", "--numstat", base, "--", "loop/README.md", "AGENTS.md"],
+            ["diff", "--numstat", base, "--"] + list(GROWTH_PATHS),
         )
         if process is None or process.returncode != 0:
             print("growth: no numstat is available for base %s (skipped)" % (base,))
@@ -1204,6 +1229,24 @@ class LoopCheck(object):
             print("growth: %s +%d -%d net %+d" % (path, added, deleted, added - deleted))
             if added - deleted > 0:
                 positive.append((path, added, deleted))
+        untracked = git_run(
+            self.root,
+            ["ls-files", "--others", "--exclude-standard", "--"] + list(GROWTH_PATHS),
+        )
+        if untracked is not None and untracked.returncode == 0:
+            for path in untracked.stdout.splitlines():
+                full = self.root / path
+                if not full.is_file():
+                    continue
+                try:
+                    added = len(full.read_text(encoding="utf-8").splitlines())
+                except (OSError, UnicodeDecodeError):
+                    print("growth: %s cannot be read; counted as 0" % (path,))
+                    continue
+                total_added += added
+                print("growth: %s +%d -0 net %+d" % (path, added, added))
+                if added > 0:
+                    positive.append((path, added, 0))
         net = total_added - total_deleted
         print("growth: total +%d -%d net %+d" % (total_added, total_deleted, net))
         return (net, positive)
@@ -1211,6 +1254,7 @@ class LoopCheck(object):
     # -- the whole run ---------------------------------------------------
 
     def check_doc_budgets(self):
+        always_read_bytes = 0
         for rel_path, budget in sorted(DOC_BYTE_BUDGETS.items()):
             path = self.root / rel_path
             if not path.is_file():
@@ -1235,6 +1279,15 @@ class LoopCheck(object):
                         rel_path,
                         "the file has %d lines, over the cap of %d" % (len(lines), README_LINE_CAP),
                     )
+            if rel_path in ALWAYS_READ_FILES:
+                always_read_bytes += len(raw)
+        self.always_read_bytes = always_read_bytes
+        if always_read_bytes > ALWAYS_READ_BYTE_BUDGET:
+            self.add(
+                ", ".join(ALWAYS_READ_FILES),
+                "the always-read surface is %d B, over the budget of %d B"
+                % (always_read_bytes, ALWAYS_READ_BYTE_BUDGET),
+            )
 
     def run(self):
         active_rule_names = set()
@@ -1259,7 +1312,7 @@ class LoopCheck(object):
         return (
             "loop check passed: active %d/%d blocks (%d B / %d, oldest last-seen %d days), "
             "inbox %d/%d, rules %d/%d (%d enforced), retired lessons %d, retired rules %d, "
-            "todo %d/%d, unresolved verifier tokens: %s"
+            "todo %d/%d, always-read %d/%d B, unresolved verifier tokens: %s"
             % (
                 self.active_blocks,
                 ACTIVE_BLOCK_CAP,
@@ -1275,6 +1328,8 @@ class LoopCheck(object):
                 self.retired_rule_count,
                 self.todo_rows,
                 TODO_ROW_CAP,
+                self.always_read_bytes,
+                ALWAYS_READ_BYTE_BUDGET,
                 tokens,
             )
         )

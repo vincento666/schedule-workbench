@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Emit the Loop's per-role INDEX pack: pointers and file sizes, never file bodies.
+# Emit the Loop's minimal runtime pack: role, authority pointers and the diff fingerprint.
 #
 # 2026-12-14 (hygiene/loop-slim): the pack used to inline the pointer, the checkpoint,
 # the contract excerpt, the verifier excerpt and every Active Lesson. Measured on a clone of
 # 74ca332: 33806-33812 B per role per step (the role name differs by length), of which
 # 21937 B (64.9%) was Active Lessons prose. It
-# now emits pointers plus an index (path, bytes, one-line purpose) under a 2000 B budget, so
-# a role reads only what it needs.
+# 2026-12-15 (loop-align): emits only the runtime pointers under a 1000 B budget; the file index
+# moved to loop/README.md, so the pack repeats no read-order prose.
 # `diff_fingerprint` is computed by the SAME algorithm as before: loop/hooks/pretool.sh
 # compares it at the closing gate.
 set -euo pipefail
 
 role="orchestrator"
-max_bytes="${LOOP_CONTEXT_MAX_BYTES:-2000}"
+max_bytes="${LOOP_CONTEXT_MAX_BYTES:-1000}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -168,23 +168,15 @@ fi
 pack="$(mktemp "${TMPDIR:-/tmp}/loop-context.XXXXXX")"
 trap 'rm -f "$pack"' EXIT
 
-index_row() {
-  local path="$1" purpose="$2" bytes
-  if [ -f "$path" ]; then
-    bytes="$(wc -c <"$path" | tr -d ' ')"
-    printf '%-30s %7s B  %s\n' "$path" "$bytes" "$purpose"
-  else
-    printf '%-30s %7s    %s\n' "$path" "-" "$purpose"
-  fi
-}
-
 {
   printf '# Loop Context Pack\n\n'
-  printf 'role: %s\n' "$role"
-  printf 'source: derived index — the canonical files are authoritative; read only what the step needs\n'
-  printf 'diff_fingerprint: %s\n\n' "$diff_fingerprint"
-
-  printf '## Pointer\n\n'
+  case "$role" in
+    orchestrator) printf 'role: orchestrator — records and gate; writes no product code\n' ;;
+    builder) printf 'role: builder — product changes and pins; never approves its own completion\n' ;;
+    checker) printf 'role: checker — fresh-context, read-only acceptance verifier\n' ;;
+    reviewer) printf 'role: reviewer — fresh-context, read-only trust and code reviewer\n' ;;
+  esac
+  printf 'diff_fingerprint: %s\n' "$diff_fingerprint"
   printf 'unit: %s\n' "${current_unit:-UNRESOLVED}"
   printf 'state: %s\n' "$(field "$current" state)"
   printf 'status: %s\n' "$(field "$current" status)"
@@ -192,31 +184,6 @@ index_row() {
   printf 'verifier: %s#%s\n' "$verifier_path" "${verifier_anchor:-whole-file}"
   printf 'evidence: %s\n' "${evidence_path:-UNRESOLVED}"
   printf 'base: %s\n' "${base:-UNRESOLVED}"
-
-  printf '\n## Index\n\n'
-  index_row "loop/README.md" "read order, role boundaries, gate entry"
-  index_row "loop/FLOW.md" "the flow rules; read when a gate runs"
-  index_row "loop/CURRENT.md" "the fields above, in full"
-  index_row "$verifier_path" "the commands every unit runs"
-  index_row "loop/TODO.md" "deferred harness work (not a queue)"
-  index_row "loop/LESSONS.md" "Active Lessons, inbox, rules table"
-  if [ -f "loop/agents/$role.md" ]; then
-    index_row "loop/agents/$role.md" "this role's boundary and duties"
-    index_row "AGENTS.md" "house rules, roles, gate commands"
-  else
-    index_row "AGENTS.md" "house rules, the orchestrator's duties, gate commands"
-  fi
-  index_row "loop/check-loop.py" "the gate; run it, do not read it"
-  if is_resolved "$contract_path"; then index_row "$contract_path" "the unit's contract"; fi
-  if is_resolved "$evidence_path"; then index_row "$evidence_path" "the unit's ledger"; fi
-
-  printf '\n## Role boundary\n\n'
-  case "$role" in
-    orchestrator) printf 'orchestrator: owns the pointer, the contract and the gate; writes no product code.\n' ;;
-    builder) printf 'builder: writes the product change and its pins; never edits the pointer or a verdict.\n' ;;
-    checker) printf 'checker: runs the gates and returns a verdict; writes no product code.\n' ;;
-    reviewer) printf 'reviewer: audits the changed lines and returns a verdict block; writes nothing.\n' ;;
-  esac
 } >"$pack"
 
 size="$(wc -c <"$pack" | tr -d ' ')"

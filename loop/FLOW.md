@@ -1,155 +1,135 @@
-# Loop Flow — the rules of each step
+# Loop Flow
 
-Read this when a gate actually runs, not at every step. `loop/README.md` is the index; `AGENTS.md` holds
-the house rules. The dated human rulings and every pre-slim text are in `loop/RATIONALE.md`.
+Read when a gate runs. `README.md` is the entry; `VERIFICATION.md` holds the test, mutation and
+evidence rules; `spec-flow.md` selects the contract.
 
-## Open Loop
+## Invariants
+- The accepted contract is behavior truth. A task ledger, lesson, README or commit message never
+  replaces it; runtime facts are code, tests, schema and configuration.
+- A behavior change is TDD: observable RED, minimum GREEN, then a mutation proof. A compile error is
+  not evidence; a pin's RED must be an assertion failure.
+- The builder never approves its own completion. Verification and review run in fresh context,
+  read-only, run the real commands and map every acceptance item to evidence.
+- The human owns contract acceptance, merge, push and deploy. No agent raises its own write or
+  approval policy. Removed text goes verbatim to an archive; `CURRENT.md` is the only runtime pointer.
 
-Classify the change with [spec-flow.md](spec-flow.md); discover facts, align intent and create the
-smallest sufficient product, requirement, specification, architecture or change contract. Exploration is
-never an execution claim. With no explicit goal, start Demand Discovery (read-only): produce an
-evidence-backed Demand Discovery Brief, an explicit `no recommendation`, or bounded discovery questions.
-A human selects or authorizes a candidate before requirement alignment and contract creation begin. Do
-not stop at "provide a goal" and do not create a canonical PRD, spec, issue or code change.
-
-## Contract Gate
-
-Enter Closed Loop only when the accepted contract identifies: outcome, scope, non-goals, assumptions and
-source of truth; one bounded execution unit with objective acceptance evidence; verifier
-commands/capabilities and evidence location; a RED/TDD plan for code behavior changes;
-branch/worktree, authority, human gates, stop rules and delivery boundary; for long Goals the success
-predicate, independent verifier, max attempts, TTL/deadline, budget policy, exhaustion outcome and
-fresh-context requirement; and traceability from requirement/problem to behavior contract, optional work
-item, verifier and evidence — task files may decompose work but never replace behavior truth. Unresolved
-items stay in Open Loop. `CURRENT.md` points to the contract and never replaces it, and the Orchestrator
-invalidates prior Checker/Reviewer verdicts before any new product write.
-
-## Outer Goal/Loop
-
-Start one outer Goal for a long or multi-unit accepted contract with the host's long-running primitive;
-it contains already-defined units and is not restarted per unit. A small single unit may enter Closed
-Loop directly. It is not a scheduler and grants no authority beyond the contract.
-
-## Closed Loop
-
-For a code unit the Builder preflights, invokes the unique `tdd` method skill, obtains an observable RED,
-implements minimum GREEN, refactors only as needed and collects evidence. The Checker proves whether
-acceptance passes; the Reviewer audits whether the diff, evidence and claim are trustworthy. Both are
-read-only, and the Builder cannot approve its own completion. Only one Orchestrator per worktree updates
-`CURRENT.md`, `VERIFIERS.md` and the learning artifacts; the other roles return structured handoffs.
-
-## Goal Gate
-
-The Goal Gate is the Orchestrator's state decision, not a fourth agent: `candidate + Checker evidence +
-Reviewer trust review + limits -> CONTINUE | SATISFIED | BLOCKED | EXHAUSTED | WAITING_HUMAN`. Routine
-verifier failures return to bounded repair; a missing capability, an exhausted limit, a material direction
-decision or absent authority follows the contracted outcome.
-
-## Stage Checkpoint
-
-For a long task, after each accepted phase/spec/milestone and before the next, the Orchestrator replaces
-`CURRENT.md`'s runtime fields first, then reports the checkpoint: the objective/contract, independently
-verified completion, governing decisions, remaining problems/risks/gates, evidence location and next
-bounded action. Report the same checkpoint before a material handoff or likely context boundary when
-progress occurred. Use replacement/compression, not append-only history: machine status, verdicts,
-fingerprint, evidence path and next live only in `CURRENT.md`; if interrupted, `CURRENT.md` wins and the
-checkpoint is regenerated. The checkpoint is recovery context, not completion evidence.
-
-## Compound Gate
-
-After every candidate code, bug-fix, refactor, architecture or material workflow unit has passed Checker
-and Reviewer, and before the Goal Gate, commit/delivery or the next unit, the Orchestrator scans Builder,
-Checker, Reviewer and all Subagent/lens outputs for blockers, failed approaches, findings, environment gaps
-and decisions. The scan is mandatory; with no evidenced reusable signal, report `NO-PROMOTION` and write
-nothing. Route recurring failures to a test/verifier/eval, substantial diagnosis or decisions through
-`ce-compound-lite` to at most one solution document, module facts to RepoWiki, and concise recurring
-guidance to `LESSONS.md` Active Lessons; promote to `AGENTS.md` only when a rule is stable, needed in most
-tasks, not discoverable from code/spec/docs, and passes the local slim/refactor and authority rules.
-
-**The lessons ledger is a gate.** Run `python3 loop/check-loop.py` at every Compound Gate and before a
-unit's closing commit: it enforces the document size caps, the Active budget (12 blocks / 22000 B), the
-inbox cap and its 90-day judgment clock, the rules ↔ executors table, the retirement registry and the
-baseline lock. An overflow is a failed gate, never a silent truncation; raising a budget is a human
-decision recorded in `loop/TODO.md`.
-
-**Prune, do not raise the cap** (the human's ruling of 2026-10-24, verbatim in `RATIONALE.md`): what
-leaves is a lesson whose evidence no longer holds, one now discoverable from the repo, or one that
-narrates a single unit's history; what stays is a rule that prevents a recurring failure, until a document
-is proven to carry it. The Orchestrator applies it at the Compound Gate on the human's order, and a prune
-is a learning write that needs an incremental Reviewer before the commit. **Digest, then delete** (the
-human's ruling of 2026-11-05): a candidate distilled into `AGENTS.md` or the Active Lessons is deleted from
-the Candidate Inbox, and the one-line pointer recording where it went lives in
-`loop/LESSONS-ARCHIVE.md`.
-
-Only the Orchestrator writes learning artifacts; read-only reviewers and subagents submit candidates.
-Active Lessons are read every Loop; the Candidate Inbox is read only at this gate. A learning write needs
-ONE incremental Reviewer review before commit/delivery, and that review CLOSES the gate: a PASS ends the
-chain and its findings are recorded, not re-audited; only a BLOCK reopens the review, and then over the
-changed lines alone. An incremental review re-verifies what changed since the last verdict, and an
-attempt lost to a transport error carries no verdict and is not a round. The Reviewer's code review of a
-product change is untouched by this.
-
-## Product Re-entry
-
-When the accepted contract or milestone is complete and no next unit is already accepted, stop code
-execution and produce a Product Re-entry Review: recommend candidates from the accepted roadmap/PRD,
-delivery evidence, external feedback if connected, known risks and unresolved opportunities, or state `no
-recommendation` when evidence is insufficient. The agent may recommend or draft, but must not create a
-canonical PRD/spec, issue, PR, merge or product change without new authorization. A selected new feature
-or major product change returns to Open Loop: align requirements, use `grill-me` when uncertainty remains,
-draft a PRD through `to-prd` or an equivalent local draft, obtain human acceptance, create the
-project-selected spec, then pass the Contract Gate. Known bug fixes and bounded optimizations may use a
-lightweight contract.
-
-## Human Oversight
-
-Default to **human-on-the-loop**: inside the frozen contract, continue diagnosis, add missing RED or
-evidence, repair technical findings, rerun checks and keep state visible. Enter **human-in-the-loop** only
-when value/behavior cannot be derived from accepted facts; scope or priority must change; architecture,
-public contract, data, permissions, security, cost or an external dependency needs a material decision; an
-irreversible/production action needs authority; a high-impact incident appears; or bounded evidence-driven
-attempts cannot progress.
-
-## Readiness And Automation
-
-The adapter begins at **L0 Draft**. L1 is report-only; L2 allows bounded assisted writes with
-verification; L3 allows only explicitly contracted Time/Proactive execution with proven signals,
-cursor/deduplication, least privilege, budget, circuit breaker, run history, rollback and human
-escalation. See [automation-spec.md](automation-spec.md). File presence is not readiness evidence: run
-`python3 loop/check-loop.py` after material harness changes; `--require-resolvable` makes an unresolvable
-ACTIVE verifier command a violation (default: report-only). The template's `audit_loop.py` lives outside
-this repository, in the universal-work-loop skill's `scripts/`.
-
-## Facts And Learning
-
-- Product intent: the accepted requirement/PRD when needed; behavior promise: the accepted spec/change
-  contract; a task ledger is execution decomposition, never the behavior contract.
-- Runtime fact: code, tests, schema, migration and configuration. Runtime authority: `CURRENT.md`;
-  recovery hint: `CURRENT.md`'s checkpoint fields; commands: `VERIFIERS.md`.
-- Delivery proof: the artifact location the active contract selects; module map: RepoWiki, linking back
-  to these facts. Ordinary progress stays in state, contract or evidence — never in `LESSONS.md` or
-  `AGENTS.md`.
-
-## Recovery Detail
-
-After interruption, context compaction, handoff or a different terminal/session, confirm the exact
-repository/worktree, branch/HEAD, base and active contract before new writes; inspect staged, unstaged and
-untracked state plus the active-scope diff; reconcile it with `CURRENT.md`, the contract and the latest
-evidence. Report the recovered state, any drift or ownership ambiguity and the next bounded action first,
-and stay read-only when overlapping changes make scope, ownership or accepted behavior materially unclear.
-This reruns Branch Preflight for recovery; it does not replace write, commit or push gates.
-
-## Directory Detail
-
+## Flow
 ```text
-loop/
-  README.md, FLOW.md, RATIONALE.md    # This index; the flow rules; the dated rulings and pre-slim texts
-  spec-flow.md, context-pack.sh, check-loop.py  # Change classification and contract path; the index pack; the records' static self-check
-  CURRENT.md, VERIFIERS.md  # Machine runtime authority and checkpoint; global gates, the unit's rows, product re-entry
-  LESSONS.md, LESSONS-RETIRED.md, LESSONS-RULES.lock, TODO.md, automation-spec.md  # The lessons ledger, its retirement registry, its baseline lock; deferred harness capabilities; Time/Proactive activation contract
-  agents/, hooks/, repowiki/  # Role contracts; the two Hook surfaces and self-test; the human/agent module map
-  CURRENT-HISTORY.md, VERIFIERS-ARCHIVE.md, LESSONS-ARCHIVE.md, TODO-ARCHIVE.md  # Verbatim history; no Loop reads them
+Open Loop -> Contract (+ verification contract) -> independent contract check -> human accepts
+  -> Apply (TDD slices) -> gates -> independent verification + mutation + real-app/UAT
+  -> two-axis review -> Learning Gate -> close -> next / stop
 ```
 
-Do not add `PROMPTS.md` until project-specific prompts cannot be represented by contracts, roles, hooks or
-external skills.
+### Open Loop
+Use `spec-flow.md` to classify the change. With no explicit goal, do read-only Demand Discovery and
+return an evidence-backed brief, `no recommendation`, or bounded questions. A human authorizes a
+candidate before requirement alignment, a canonical PRD/spec or code. Exploration is not an execution
+claim.
+
+### Contract
+State the smallest sufficient contract: outcome, scope, non-goals, assumptions and source of truth;
+one bounded unit with objective acceptance, verifier commands, evidence location and a RED/TDD plan;
+branch, authority, human gates, stop rules and delivery boundary. A long goal also states its success
+predicate, independent verifier, max attempts, TTL, budget, exhaustion outcome and fresh-context
+requirement. Traceability is requirement -> behaviour -> work item -> verifier -> evidence.
+
+Every new or changed contract also has the one-page **verification contract** in
+`VERIFICATION.md`: target, 3–5 observable behaviours, one falsifiable criterion per behaviour with a
+`read` / `run` / `real` evidence level, 3–5 "done but wrong" methods, and out-of-scope. A contract
+accepted before 2026-12-15 keeps its accepted form; its acceptance and RED/TDD plan are the
+verification contract, and nothing is narrowed.
+
+### Contract check
+Before Apply, one fresh-context checker compares contract to request and repo: traceability,
+falsifiability, bad-method coverage, scope, readability and alignment with a referenced first-party
+fact. It returns `PASS` or `GAPS` with location and severity. Fix GAPS before Apply; at most two
+rounds, then the human decides. A legacy accepted contract is not rewritten; check its accepted text.
+
+### Apply
+Preflight branch/worktree, dirty state, frozen scope, authority and stop rules. Run the `tdd` skill
+before the first production edit. Slice by slice: criterion/RED, minimum GREEN, fast checks, evidence,
+then the next. Commit at the granularity the contract states; where per-slice commits are authorized,
+one per verified slice and at most three adjacent tasks without a stated reason. Stay inside the frozen
+scope. Product writes use the Hook-guarded edit tool; Bash is for inspection, tests and builds. The
+Builder does not update `CURRENT.md` or learning artifacts mid-Apply.
+
+### Verify and review
+At close run the full `VERIFIERS.md` set; the fresh-context, read-only Checker, Reviewer and UAT path,
+their outputs and the mutation rules are in `VERIFICATION.md`. A missing verdict is not a pass.
+
+### Learning Gate
+Scan Builder, Checker, Reviewer and all subagent findings. With no evidenced reusable signal report
+`NO-PROMOTION` and write nothing. Route to the highest durable form: recurring failure -> test, type,
+lint, guard or verifier; substantial diagnosis or decision -> at most one solution document; module
+facts -> RepoWiki; concise recurring judgment -> `LESSONS.md`; a rule for most tasks that code/docs
+cannot reveal -> `AGENTS.md` (then run `agents-md-slim`). A comment or prose warning is the last
+resort. Only the Orchestrator writes learning artifacts. Digest, then delete: the promoted candidate leaves
+the inbox, pointer in the archive. A learning write needs one incremental Reviewer pass over the changed lines; a PASS closes it,
+and only a BLOCK reopens it. An Active prune needs a human order and a recorded proof: it leaves when
+its evidence no longer holds, the repo already carries it, or it narrates one unit; keep a recurring
+rule until a document is proven to carry it. Never truncate or raise a budget silently.
+
+### Close
+Update the truth layer or archive the change as the contract requires, update `CURRENT.md` to the
+next unit or completed state, and write one Gate Report: verdict, evidence map and links, findings
+dispositioned, limits and next step. Evidence carries numbers; records carry verdict and pointers.
+Commit. The decision is CONTINUE | SATISFIED | BLOCKED | EXHAUSTED | WAITING_HUMAN. An ordinary unit
+is complete when its contract is verified; a long goal only when its success predicate is verified and
+its limits are empty. Report the same checkpoint before a material handoff or likely context boundary;
+it is recovery context, not completion evidence.
+
+## Long goals
+Use one outer host Goal for an accepted multi-unit contract; do not restart it per unit. A small unit
+may enter Apply directly. The Goal is not a scheduler and grants no authority beyond the contract.
+Routine verifier failures return to bounded repair; exhausted attempts, TTL or budget follow the
+contracted `BLOCKED` / `EXHAUSTED` / `WAITING_HUMAN` outcome.
+
+## Stops and autonomy
+Default to continuing inside the accepted contract. Surface a decision only for: (1) scope, priority
+or a design fork accepted facts do not settle; (2) irreversible, destructive, security, cost or
+production action; (3) a blocker verdict or contested verification conclusion; (4) a change to a
+contract, `AGENTS.md`, an ADR or this process, or a merge the house rule forbids; (5) an incident,
+exhausted attempt, missing authority or unplanned requirement. Do not ask "should I continue". Group
+decision questions; give the recommendation and the cost of each option. A fact observable by running
+the code is not a human decision: run a bounded probe first.
+
+## Roles
+The Orchestrator owns records and the gate and writes no product code. The Builder is the only role
+that writes product artifacts and pins, and returns a handoff; it cannot certify its own completion.
+Only the Orchestrator updates `CURRENT.md`, verifiers and learning artifacts. Checker is the
+independent verifier. Reviewer is the independent trust auditor. UAT is a fresh-context agent, or a
+human for a high-stakes or taste-dependent case, that drives the real product. Checker, Reviewer and
+UAT write nothing. If fresh context is unavailable, record it; do not claim a fresh result.
+
+## Records and context
+One `CURRENT.md` pointer, one contract (with its verification page), optionally one task ledger and
+one Gate Report per change; an inbox entry only for a durable lesson. A report carries verdicts and
+pointers, not restated numbers. Evidence survives, binds to the tree it measured and quotes commands
+exactly with their pathspecs. Pointers use titles or symbols, not line numbers, and no volatile
+identifiers such as PIDs. Keep canonical records, pending proposals and audit events separate.
+
+Product intent is the accepted PRD when needed; the behavior promise is the accepted contract;
+runtime fact is code, tests, schema and configuration; delivery proof is the artifact the contract
+names; the module map is RepoWiki. Ordinary progress stays in state, contract or evidence, never in
+`LESSONS.md` or `AGENTS.md`.
+
+Do not add a PROMPTS file; prompts live in contracts, this flow, `VERIFICATION.md`, hooks or skills.
+
+## Product re-entry and automation
+When the accepted contract or milestone is complete and no next unit is accepted, stop code
+execution and produce a Product Re-entry Review: evidence-backed candidates from the accepted
+roadmap/PRD, delivery evidence, connected feedback, known risks and open opportunities, or `no
+recommendation`. Do not create a canonical PRD, spec, issue, change or external action without
+authorization. A selected new feature returns to Open Loop.
+
+Automation starts at L0/L1 report-only and follows `automation-spec.md`; file presence is not
+readiness. L2 requires bounded writes with verification; L3 only explicitly contracted Time/Proactive
+execution with least privilege, budget, run history, rollback and human escalation. No automation
+bypasses the contract, TDD, verification or human merge boundary.
+
+## Recovery
+After interruption, compaction, handoff or another terminal: confirm worktree, branch/HEAD, base and
+active contract; inspect staged, unstaged and untracked state plus the active-scope diff; reconcile
+with `CURRENT.md`, the contract and the latest evidence. Report the recovered state, drift or
+ownership ambiguity and next bounded action first. Stay read-only when overlap makes scope or
+ownership unclear. Recovery does not replace write, commit or push gates.
