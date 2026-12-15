@@ -23,8 +23,7 @@ PreTool/preflight -> Builder write -> PostTool/postwrite
 - `prepush`: require a clean attached branch, an immutable base commit, existing evidence, exact
   current-unit Checker/Reviewer PASS, and the reviewed change-surface fingerprint, all read from
   `CURRENT.md`. The local hash covers the normalized runtime basis, contracts, verifier, active
-  evidence, and changed path contents while excluding mutable `CURRENT.md` verdict fields and the
-  non-authoritative `STATE.md` checkpoint.
+  evidence, and changed path contents while excluding mutable `CURRENT.md` verdict fields.
 
 These are fast deterministic guards. Test sufficiency belongs to Checker; trust and scope belong to
 Reviewer.

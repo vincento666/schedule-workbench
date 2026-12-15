@@ -137,7 +137,6 @@ Do not create one global `progress.txt` for multiple changes. Keep:
 
 ```text
 loop/CURRENT.md          # sole compact runtime authority and pointers
-loop/STATE.md            # replaceable human recovery checkpoint; no machine lifecycle fields
 <accepted spec>/tasks.md # feature/slice progress when the spec format provides it
 <artifact location>      # raw verification and review evidence
 ```

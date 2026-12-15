@@ -298,3 +298,175 @@ The main line's snapshot measures 8192 B against the 3000 B cap. Its text is pre
   013.1 closes.
 
 Replace this checkpoint rather than appending a progress log.
+
+## 2026-12-14 — loop/STATE.md at the slimming (verbatim)
+
+`loop/STATE.md` was deleted on 2026-12-14; the harness keeps one pointer file (`loop/CURRENT.md`)
+and one archive, and the snapshot's text is preserved here verbatim. One line of it does not hold
+on the tree measured on 2026-12-14: `loop/check-loop.py` prints no warning at `74ca332`, and the
+working-tree copy prints a `DeprecationWarning: invalid escape sequence \|` (not a `SyntaxWarning`),
+so the copy below is left byte-identical rather than rewritten.
+
+# Loop Recovery Snapshot
+
+Regenerated 2026-12-14 from `loop/CURRENT.md` and 013.2's contract section and ledger; earlier snapshots are verbatim in `loop/CURRENT-HISTORY.md`. Replace this checkpoint rather than appending a log.
+
+## Current Checkpoint
+- **Objective/contract:** unit **013.2 — moving a card, and the WIP limit** (contract `specs/013-board-view/spec.md`, accepted 2026-12-12 in ONE questionnaire round, `ask_afdbf4547030e4191695d635`). It is **OPEN and UNBUILT**; unit 013.1 is CLOSED and committed as `14b0633` (no push, no deploy), re-measured green on that tree. `loop/CURRENT.md` wins over this checkpoint.
+- **The human's rulings that bind 013:** DECIDED-1 the WIP limit is ONE optional `wipLimit` field on the stage; DECIDED-2 the board gets its OWN visual baseline and the locked 002 PNGs are never re-captured or modified; DECIDED-3 T2 is TWO bounded units. The three post-acceptance rulings of 2026-12-13 are in the ledger.
+- **The human's rulings of 2026-12-14:** unit 013.2 opens; the two reserved items stay as written (the `## 013-board-view` verifier section repeats the Global gates table, and the 2026-12-13 archive entry measures a tree the refactor pruned); **no Active Lessons prune** — measured, ZERO lessons meet DECIDED-1, so 013.2's Compound Gate routes any lesson elsewhere and writes no Active block without asking.
+- **Remaining problems / risks / gates:**
+  - Active Lessons stand at 12 blocks and 21954 B of 22000; an Active write would need a human-ordered prune.
+  - Item 7's 002 sub-clause's mutation proof stays **WAIVED, not met** (013.1's); the locked PNGs stay byte-identical but become non-reproducible once the board tab exists (DECIDED-2).
+  - `loop/check-loop.py` raises a `SyntaxWarning` on every run including green ones; that file belongs to the closed harness unit and is NOT changed here.
+  - **Environment discipline.** **3210 is the human's UAT dev server: OBSERVE ONLY**. **3211 must be free before and after every Playwright run**; the e2e gates run **SERIALLY**; while a Builder runs the Orchestrator runs no Playwright.
+- **Evidence location:** `specs/013-board-view/tasks.md` and `specs/013-board-view/evidence/` (28 files, 013.1's).
+- **Next bounded action:** dispatch the Builder for 013.2 round 1 — preflight, the `tdd` skill, the pins before the write, and the two mandatory mutations (one writing `assigneeId` and `timelineRank` alongside `stageId`, one making `addStage` drop the new stage field).
+
+## 2026-12-14 — the text the CURRENT.md budgets forced out (verbatim)
+
+`loop/CURRENT.md`'s budgets (800 B for `frozen_scope` and for `next`, 200 B for the comment lines,
+3000 B for the file) forced three blocks of text out of the pointer. Each block is below verbatim;
+the live file keeps a one-line pointer to this section.
+
+### the `frozen_scope` field (verbatim)
+
+frozen_scope: unit 013.2 ONLY — moving a card, and the WIP limit. IN: the e2e pins for this unit's eight acceptance items; the move through the EXISTING item route (`PUT /api/items/[id]`) writing ONLY `stageId`; a pointer gesture AND a keyboard equivalent whose landing is resolved against the LIVE DOM by ONE shared resolution driving both the preview and the drop, never from dnd-kit's `over`; column order changes through the EXISTING `moveStage`; ONE optional `wipLimit?: number` on the stage schema with `schemaVersion` still 1 and no migration, set and cleared by the EXISTING 阶段 surface, an absent field meaning "no limit" and rendering exactly as 013.1 rendered; over-limit emphasis; EXACTLY ONE archived change proposal adding this unit's requirements to the SAME `board-view` capability; and this unit's ledger rows. NOT in this unit: ANY second item-write path, new route or bypass of the `putItem` funnel; any ordering mechanism on the board; permissions, members, filters, search, archiving, bulk operations or a persisted card rank; a `schemaVersion` bump or a migration; any change to an existing view's rendering or to an existing field's meaning; anything from `docs/prd/` (another line's untracked directory — read-only, never modified, staged or committed); and any push or deploy of any kind.
+
+### the `goal_gate` field (verbatim)
+
+goal_gate: UNRESOLVED — unit 013.2 has no Goal Gate yet. Unit 013.1's Goal Gate (SATISFIED 2026-12-13; that unit is committed as `14b0633`) is durable in the 「013.1 — the unit's Goal Gate」 row of `specs/013-board-view/tasks.md` and is not restated here. Acceptance item 7's 002 sub-clause's mutation proof stays WAIVED, not met (the human's Ruling 1 of 2026-12-13) and belongs to 013.1, not to this unit.
+
+### the `next` field (verbatim)
+
+next: **Unit 013.1 is CLOSED and COMMITTED as `14b0633` (no push, no deploy) and re-measured green on that tree; unit 013.2 is now OPEN and unbuilt.** 013.2's scope, eight acceptance items and RED/TDD plan were accepted with 013's contract on 2026-12-12 (DECIDED-1 the ONE optional `wipLimit` field, DECIDED-2 the board's own baseline, DECIDED-3 two bounded units) and live in `specs/013-board-view/spec.md`. **Next bounded action:** dispatch the Builder for 013.2 round 1 — preflight, the `tdd` skill, the pins before the write, and the two mandatory mutations (one writing `assigneeId` and `timelineRank` alongside `stageId`, one making `addStage` drop the new stage field). **Human ruling 2026-12-14:** no prune — ZERO Active lessons meet DECIDED-1 (oldest `Last seen` 53 days), so the section stays at 21954 B of 22000 and 013.2's Compound Gate routes lessons to the rules table, `AGENTS.md`, an archive pointer or `NO-PROMOTION`, writing no Active block without asking. **3210 只观测**; **3211 free before and after every Playwright run, e2e SERIALLY**; while a Builder runs the Orchestrator runs no Playwright.
+
+### the comment block (verbatim)
+
+# `status` is the write guard's allow-list field (`loop/hooks/pretool.sh`).
+# `state`: 013.1 is COMMITTED as `14b0633`; 013.2 is OPEN and unbuilt.
+# The three verdict fields are cleared for the 013.2 transition: the guard
+# freezes product writes while a verdict or a fingerprint stands.
+
+## 2026-12-15 — the text before loop-align (verbatim)
+The human instruction and the accepted contract are `specs/loop-align/spec.md`. Every file below is the complete file at `0ca8588`, before this round; no Loop reads this archive.
+
+### `loop/CURRENT.md` at 0ca8588 (verbatim)
+
+# Current Loop
+
+project: schedule-workbench
+mode: Closed Loop
+shape: Goal
+readiness_level: L1
+contract: specs/013-board-view/spec.md
+contract_anchor: Unit 013.2 — moving a card, and the WIP limit
+current_unit: 013.2
+state: UNIT_013_2_OPEN
+# `status` is the write guard's allow-list field (`loop/hooks/pretool.sh`).
+# Verdict fields cleared for 013.2: the guard freezes product writes while a
+# verdict or a fingerprint stands.
+status: active
+verifier: loop/VERIFIERS.md
+verifier_anchor: 013-board-view
+web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
+success_predicate: the eight objective acceptance items of Unit 013.2 — `specs/013-board-view/spec.md` § Objective Acceptance → Unit 013.2 — acceptance is canonical
+
+max_attempts: 3 per failing behavior
+ttl_or_deadline: current development turn
+budget_policy: unit 013.2 only
+on_exhaustion: WAITING_HUMAN with failing evidence
+review_context: standard
+branch: main
+base: 886dc1d
+merge_target: main
+frozen_scope: unit 013.2 ONLY — moving a card, and the WIP limit. IN: the move through the EXISTING item route (`PUT /api/items/[id]`) writing ONLY `stageId`; a pointer gesture AND a keyboard equivalent resolved against the LIVE DOM by ONE shared resolution, never from dnd-kit's `over`; ONE optional `wipLimit?: number` with `schemaVersion` still 1 and no migration. NOT in this unit: ANY second item-write path, new route or bypass of the `putItem` funnel; any ordering mechanism on the board; permissions, members, filters, search, archiving, bulk operations or a persisted card rank; any change to an existing view's rendering or to an existing field's meaning; anything from `docs/prd/`; any push or deploy. Full IN/NOT-IN list: `loop/CURRENT-HISTORY.md` § 2026-12-14.
+
+evidence_location: specs/013-board-view/tasks.md
+goal_gate: UNRESOLVED — unit 013.2 has no Goal Gate yet. Unit 013.1's Goal Gate (SATISFIED 2026-12-13; committed as `14b0633`) is durable in the 「013.1 — the unit's Goal Gate」 row of `specs/013-board-view/tasks.md`. Acceptance item 7's 002 sub-clause's mutation proof stays WAIVED, not met (the human's Ruling 1 of 2026-12-13) and belongs to 013.1.
+
+next: **Unit 013.1 is CLOSED, COMMITTED as `14b0633` (no push, no deploy); 013.2 is OPEN, unbuilt.** Scope, acceptance, RED/TDD plan: `specs/013-board-view/spec.md`. **Next bounded action:** dispatch the Builder for 013.2 round 1 — preflight, the `tdd` skill, the pins before the write, and the two mandatory mutations (one writing `assigneeId` and `timelineRank` alongside `stageId`, one making `addStage` drop the new stage field). **Human ruling 2026-12-14:** no prune — ZERO Active lessons meet DECIDED-1, so the Compound Gate routes lessons to the rules table, `AGENTS.md`, an archive pointer or `NO-PROMOTION`; no Active block without asking. **3210 只观测**; **3211 free before and after every Playwright run, e2e SERIALLY**; while a Builder runs, the Orchestrator runs no Playwright.
+
+## 2026-12-15 — unit 013.2 CLOSED at dc39d13 (before the loop-slim merge)
+This is the state that the loop-slim merge found in `main`. The live `loop/CURRENT.md` is now the merged new-process pointer; this archive retains the old-process closure and the STATE checkpoint that the new process deletes.
+
+### `loop/CURRENT.md` at dc39d13 (verbatim)
+
+# Current Loop
+
+project: schedule-workbench
+mode: Closed Loop
+shape: Goal
+readiness_level: L1
+contract: specs/013-board-view/spec.md
+contract_anchor: Unit 013.2 — moving a card, and the WIP limit
+current_unit: 013.2
+state: UNIT_013_2_CLOSING
+# `status` is the write guard's allow-list field (`loop/hooks/pretool.sh`).
+# 013.2 is built, independently verified and CLOSING; its Goal Gate has run
+# and the unit is not yet committed.
+# `checker`/`reviewer`/`review_fingerprint` carry the closure and freeze product
+# writes. The fingerprint is the surface the Reviewer audited; the closure
+# records written after it changed no product source.
+status: repairing
+verifier: loop/VERIFIERS.md
+verifier_anchor: 013-board-view
+web_runtime_baseline: specs/002-interaction-prototype/baseline.md (locked 2026-07-24)
+success_predicate: the eight objective acceptance items of Unit 013.2 — `specs/013-board-view/spec.md` § Objective Acceptance → Unit 013.2 — acceptance is canonical
+
+max_attempts: 3 per failing behavior
+ttl_or_deadline: current development turn
+budget_policy: unit 013.2 only
+on_exhaustion: WAITING_HUMAN with failing evidence
+review_context: standard
+checker: ALL GREEN
+reviewer: PASS
+review_fingerprint: a665e56aebb7a197ff9a97857845b592b1944d58c7a16d3c3c00328efe96cf34
+branch: main
+base: 886dc1d
+merge_target: main
+frozen_scope: unit 013.2 ONLY — moving a card, and the WIP limit. IN: the e2e pins for this unit's eight acceptance items; the move through the EXISTING item route (`PUT /api/items/[id]`) writing ONLY `stageId`; a pointer gesture AND a keyboard equivalent whose landing is resolved against the LIVE DOM by ONE shared resolution driving both the preview and the drop, never from dnd-kit's `over`; column order changes through the EXISTING `moveStage`; ONE optional `wipLimit?: number` on the stage schema with `schemaVersion` still 1 and no migration, set and cleared by the EXISTING 阶段 surface, an absent field meaning "no limit" and rendering exactly as 013.1 rendered; over-limit emphasis; EXACTLY ONE archived change proposal adding this unit's requirements to the SAME `board-view` capability; and this unit's ledger rows. NOT in this unit: ANY second item-write path, new route or bypass of the `putItem` funnel; any ordering mechanism on the board; permissions, members, filters, search, archiving, bulk operations or a persisted card rank; a `schemaVersion` bump or a migration; any change to an existing view's rendering or to an existing field's meaning; anything from `docs/prd/` (another line's untracked directory — read-only, never modified, staged or committed); and any push or deploy of any kind.
+
+evidence_location: specs/013-board-view/tasks.md
+goal_gate: **SATISFIED 2026-12-15 for unit 013.2** — Checker round 3 ALL GREEN / SATISFIED_CANDIDATE and Reviewer round 2 PASS (MEDIUM risk, Goal trust PASS); the Compound Gate promoted no new lesson (the host-hook gap is already deferred in `loop/TODO.md`). Acceptance items 1–8 are MET; the final-pin mutation evidence is `specs/013-board-view/evidence/0132-final-mutations/`. Limits: host-hook registration deferred; the 013.1 board baseline is non-reproducible under DECIDED-2; minor follow-ups are in the Reviewer row. Durable: the Goal Gate row in `specs/013-board-view/tasks.md`.
+
+next: **013.2 is CLOSING and NOT yet committed; its Goal Gate is SATISFIED.** Next: local closing commit, post-commit check, then merge `hygiene/loop-slim` into `main` with this closure preserved in the merged CURRENT and the old STATE archived. No push or deploy. **3210 is observe-only; 3211 free before and after every Playwright run; e2e serial.**
+
+### `loop/STATE.md` at dc39d13 (verbatim)
+
+# Loop Recovery Snapshot
+
+Regenerated 2026-12-15 from `loop/CURRENT.md` and 013.2's contract and ledger; earlier snapshots are
+verbatim in `loop/CURRENT-HISTORY.md`. Replace this checkpoint rather than appending a log.
+
+## Current Checkpoint
+
+- **Objective/contract:** unit **013.2 — moving a card, and the WIP limit** (contract
+  `specs/013-board-view/spec.md`, accepted 2026-12-12, `ask_afdbf4547030e4191695d635`). It is
+  **BUILT, Checker round 3 ALL GREEN / SATISFIED_CANDIDATE, Reviewer round 2 PASS (MEDIUM risk,
+  Goal trust PASS) and Goal Gate SATISFIED 2026-12-15**; it is **CLOSING and not yet committed**.
+  Unit 013.1 is CLOSED and committed as `14b0633`. `loop/CURRENT.md` wins over this checkpoint.
+- **The human's rulings that bind 013.2:** DECIDED-1 the WIP limit is ONE optional `wipLimit` field
+  on the stage; DECIDED-2 the board owns its own visual baseline and the locked 002 PNGs are never
+  re-captured; DECIDED-3 T2 is two bounded units. The human ruled that setting/clearing `wipLimit`
+  does not join the undo stack in this unit and is carried as a Product Re-entry candidate. The
+  Active-lessons prune order of 2026-12-14 found ZERO qualifying lessons; the Compound Gate
+  promoted no new lesson.
+- **What closes the unit:** the first Reviewer round blocked acceptance item 8 because the final
+  pin files lacked re-anchored mutation proofs. Fourteen proofs (`MC4`–`MC8`, `ME1`–`ME9`) were
+  re-run and archived in `specs/013-board-view/evidence/0132-final-mutations/`; Checker round 3
+  independently re-derived both mandatory mutations and re-ran the full suite; Reviewer round 2
+  returned PASS. The durable rows are in `specs/013-board-view/tasks.md`.
+- **Limits carried:** host-hook registration remains deferred in `loop/TODO.md`; the two repair-round
+  writes that bypassed the guarded edit tool remain a disclosed process deviation; the 013.1 board
+  baseline is no longer reproducible under DECIDED-2; the card's move-hint aria-label and the
+  optimistic stage-limit rollback are low product follow-ups. None is an acceptance failure.
+- **Remaining process:** local closing commit; post-commit verification; then merge
+  `hygiene/loop-slim` into `main`, preserving this closure in the merged CURRENT and archiving this
+  STATE snapshot. No push or deploy.
+- **Environment discipline:** **3210 is the human's UAT dev server: OBSERVE ONLY.** **3211 must be
+  free before and after every Playwright run**; the e2e gates run **SERIALLY**.
+- **Evidence location:** `loop/CURRENT.md`, `specs/013-board-view/tasks.md`,
+  `specs/013-board-view/evidence/`, and `specs/013-board-view/spec.md`.
+- **Next bounded action:** the local 013.2 closing commit, then the post-commit check and the
+  `hygiene/loop-slim` merge.
