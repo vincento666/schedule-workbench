@@ -1,0 +1,37 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 92ms
+   × 013.2 moveStage moves the stage without dropping its limit 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 moveStage moves the stage without dropping its limit
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:273:20
+    271|   expect(moved.map((stage) => stage.id)).toEqual(["s-doing", "s-a"]);
+    272|   // The stage OBJECT travels intact: id, title, colour and the limit.
+    273|   expect(moved[0]).toEqual({ id: "s-doing", title: "进行", colorToken: "…
+       |                    ^
+    274|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    275| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  16:35:04
+   Duration  423ms (transform 87ms, setup 0ms, import 159ms, tests 92ms, environment 0ms)
+

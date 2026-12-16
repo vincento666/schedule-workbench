@@ -1,0 +1,36 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-write-paths.test.ts (6 tests | 1 failed) 63ms
+   × 013.2 no second file writes the items directory 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 no second file writes the items directory
+AssertionError: expected [ …(3) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "packages/core/src/application/schedule-service.ts",
+    "packages/core/src/application/transfer.ts",
++   "packages/core/src/storage/items-writer.ts",
+  ]
+
+ ❯ tests/harness/board-move-write-paths.test.ts:107:19
+    105|       /writeJsonAtomic\(|writeJson\(|\bunlink\(/.test(text),
+    106|   );
+    107|   expect(writers).toEqual([
+       |                   ^
+    108|     "packages/core/src/application/schedule-service.ts",
+    109|     "packages/core/src/application/transfer.ts",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  16:09:40
+   Duration  352ms (transform 49ms, setup 0ms, import 74ms, tests 63ms, environment 0ms)
+

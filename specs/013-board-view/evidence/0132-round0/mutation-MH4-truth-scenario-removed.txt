@@ -1,0 +1,61 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-truth-layer.test.ts (7 tests | 2 failed) 9ms
+   × 013.2 no existing requirement block was weakened or deleted 3ms
+   × 013.2 the claims that survive a renamed requirement are still stated 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-truth-layer.test.ts > 013.2 no existing requirement block was weakened or deleted
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "#### Scenario: Reading the board writes nothing
++ - **WHEN** a user opens the board or switches to it
++ - **THEN** no file under the workspace root changes
++ - **AND** the workspace's version does not move",
++ ]
+
+ ❯ tests/harness/board-move-truth-layer.test.ts:147:19
+    145|   const truth = truthFile(CAPABILITY);
+    146|   const missing = PRE_CHANGE_BLOCKS.filter((blockText) => !truth.inclu…
+    147|   expect(missing).toEqual([]);
+       |                   ^
+    148| });
+    149|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/harness/board-move-truth-layer.test.ts > 013.2 the claims that survive a renamed requirement are still stated
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "- **THEN** no file under the workspace root changes",
++   "- **AND** the workspace's version does not move",
++ ]
+
+ ❯ tests/harness/board-move-truth-layer.test.ts:153:19
+    151|   const truth = truthFile(CAPABILITY);
+    152|   const missing = SURVIVING_CLAIMS.filter((claim) => !truth.includes(c…
+    153|   expect(missing).toEqual([]);
+       |                   ^
+    154| });
+    155|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  15:48:26
+   Duration  101ms (transform 13ms, setup 0ms, import 19ms, tests 9ms, environment 0ms)
+

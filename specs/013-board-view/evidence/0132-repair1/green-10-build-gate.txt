@@ -1,0 +1,80 @@
+
+> @schedule-workbench/web@0.0.0 build:gate /Users/vincento/work/develop/schedule-workbench/web
+> node scripts/distdir-guard.mjs build-gate
+
+
+> @schedule-workbench/web@0.0.0 prebuild /Users/vincento/work/develop/schedule-workbench/web
+> pnpm --filter @schedule-workbench/core run build
+
+
+> @schedule-workbench/core@0.0.0 build /Users/vincento/work/develop/schedule-workbench/packages/core
+> tsc
+
+
+> @schedule-workbench/web@0.0.0 build /Users/vincento/work/develop/schedule-workbench/web
+> next build
+
+▲ Next.js 16.2.11 (Turbopack)
+
+  Creating an optimized production build ...
+Turbopack build encountered 1 warnings:
+./web/next.config.ts
+Encountered unexpected file in NFT list
+A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+- filesystem operations (like path.join, path.resolve or fs.readFile), or
+- very dynamic requires (like require('./' + foo)).
+To resolve this, you can
+- remove them if possible, or
+- only use them in development, or
+- make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+- add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+
+Import trace:
+  App Route:
+    ./web/next.config.ts
+    ./packages/core/dist/storage/json-files.js
+    ./web/app/api/seed-fixtures/route.ts
+
+
+✓ Compiled successfully in 3.1s
+  Running TypeScript ...
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+  	- include was updated to add '.next-gate/types/**/*.ts'
+  	- include was updated to add '.next-gate/dev/types/**/*.ts'
+
+  Finished TypeScript in 3.1s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/16) ...
+  Generating static pages using 9 workers (4/16) 
+  Generating static pages using 9 workers (8/16) 
+  Generating static pages using 9 workers (12/16) 
+✓ Generating static pages using 9 workers (16/16) in 194ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├ ƒ /api/clear-workspace
+├ ƒ /api/export
+├ ƒ /api/import
+├ ƒ /api/items
+├ ƒ /api/items/[id]
+├ ƒ /api/projects
+├ ƒ /api/projects/[id]
+├ ƒ /api/seed-fixtures
+├ ƒ /api/stages
+├ ƒ /api/stages/[id]
+├ ƒ /api/state
+├ ƒ /api/timer/pause
+├ ƒ /api/timer/resume
+├ ƒ /api/timer/start
+├ ƒ /api/timer/stop
+├ ƒ /api/workspace
+└ ○ /prototype
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

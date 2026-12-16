@@ -176,6 +176,16 @@ export function createHttpScheduleAdapter(): ScheduleAdapter {
       return res.ok;
     },
 
+    // 013.2: the WIP limit is one more body shape on the EXISTING stage route.
+    async setStageWipLimit(stageId: string, wipLimit: number | null): Promise<boolean> {
+      const res = await fetch(`/api/stages/${stageId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wipLimit }),
+      });
+      return res.ok;
+    },
+
     async deleteStage(stageId: string): Promise<boolean> {
       const res = await fetch(`/api/stages/${stageId}`, { method: "DELETE" });
       return res.ok;

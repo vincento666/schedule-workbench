@@ -14,6 +14,14 @@ export const stageSchema = z.object({
   id: recordIdSchema,
   title: z.string().trim().min(1),
   colorToken: stageColorTokenSchema,
+  // 013.2: the column's WIP limit — ONE optional positive integer. ABSENT
+  // means "no limit", and a stage without it renders exactly as 012.1 and
+  // 013.1 rendered. Same optional-field pattern as `actualMinutes`,
+  // `estimatedMinutes`, `endsDate`, `timelineRank`, `assigneeId` and
+  // `members`: `schemaVersion` stays 1 and there is no migration. The field is
+  // a LIMIT on a column, never a permission or an enforcement — the board
+  // emphasises an over-limit column and hides nothing.
+  wipLimit: z.number().int().positive().optional(),
 });
 
 export type StageColorToken = z.infer<typeof stageColorTokenSchema>;

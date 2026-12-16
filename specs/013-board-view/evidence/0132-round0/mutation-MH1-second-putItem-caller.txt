@@ -1,0 +1,39 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/harness/board-move-write-paths.test.ts (6 tests | 1 failed) 21ms
+   × 013.2 every item write goes through the ONE putItem funnel 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/harness/board-move-write-paths.test.ts > 013.2 every item write goes through the ONE putItem funnel
+AssertionError: expected [ …(6) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+@@ -2,6 +2,7 @@
+    "packages/core/src/application/schedule-service.ts",
+    "src/cli/main.ts",
+    "web/app/api/items/[id]/route.ts",
+    "web/app/api/items/route.ts",
+    "web/app/api/seed-fixtures/route.ts",
++   "web/app/api/state/route.ts",
+  ]
+
+ ❯ tests/harness/board-move-write-paths.test.ts:84:19
+     82|   // a caller here — and this pin would red.
+     83|   const callers = filesMatching((_file, text) => /\bputItem\s*\(/.test…
+     84|   expect(callers).toEqual([
+       |                   ^
+     85|     "packages/core/src/application/schedule-service.ts",
+     86|     "src/cli/main.ts",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  15:47:28
+   Duration  113ms (transform 13ms, setup 0ms, import 20ms, tests 21ms, environment 0ms)
+

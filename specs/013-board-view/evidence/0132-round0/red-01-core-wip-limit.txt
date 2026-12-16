@@ -1,0 +1,202 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 9 failed) 37ms
+   × 013.2 stageSchema carries an optional positive-integer wipLimit 3ms
+   × 013.2 a workspace file without the field parses unchanged and keeps schemaVersion 1 15ms
+   × 013.2 addStage keeps the limit of the stage it replaces 2ms
+   × 013.2 addStage writes an explicit limit for a recreated stage 1ms
+   × 013.2 renameStage keeps the limit 2ms
+   × 013.2 recolorStage keeps the limit 1ms
+   × 013.2 moveStage moves the stage without dropping its limit 2ms
+   × 013.2 the delete / undo path restores a stage with its limit 2ms
+   × 013.2 the limit can be set and cleared through the stage service 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 stageSchema carries an optional positive-integer wipLimit
+AssertionError: expected undefined to be 3 // Object.is equality
+
+- Expected:
+3
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:118:30
+    116|     wipLimit: 3,
+    117|   });
+    118|   expect(withLimit.wipLimit).toBe(3);
+       |                              ^
+    119|
+    120|   // ABSENT means "no limit" — the field is not there at all.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 a workspace file without the field parses unchanged and keeps schemaVersion 1
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 4,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:146:29
+    144|   const after = await readWorkspace(root);
+    145|   expect(after.schemaVersion).toBe(1);
+    146|   expect(after.stages?.[0]).toEqual(limited);
+       |                             ^
+    147| });
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage keeps the limit of the stage it replaces
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:165:29
+    163|   });
+    164|   expect(replaced.title).toBe("进行中");
+    165|   expect(replaced.wipLimit).toBe(2);
+       |                             ^
+    166|
+    167|   // …and it really is on disk, not only in the returned object.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage writes an explicit limit for a recreated stage
+AssertionError: expected undefined to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:180:28
+    178|     wipLimit: 1,
+    179|   });
+    180|   expect(created.wipLimit).toBe(1);
+       |                            ^
+    181|   expect((await listStages(root))[0]?.wipLimit).toBe(1);
+    182|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 renameStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:194:28
+    192|   const renamed = await renameStage(root, "s-doing", "正在做");
+    193|   expect(renamed.title).toBe("正在做");
+    194|   expect(renamed.wipLimit).toBe(2);
+       |                            ^
+    195|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    196| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 recolorStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:204:30
+    202|   const recolored = await recolorStage(root, "s-doing", "yellow");
+    203|   expect(recolored.colorToken).toBe("yellow");
+    204|   expect(recolored.wipLimit).toBe(2);
+       |                              ^
+    205|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    206| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 moveStage moves the stage without dropping its limit
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:218:20
+    216|   expect(moved.map((stage) => stage.id)).toEqual(["s-doing", "s-a"]);
+    217|   // The stage OBJECT travels intact: id, title, colour and the limit.
+    218|   expect(moved[0]).toEqual({ id: "s-doing", title: "进行", colorToken: "…
+       |                    ^
+    219|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    220| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the delete / undo path restores a stage with its limit
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:237:20
+    235|     wipLimit: 2,
+    236|   });
+    237|   expect(restored).toEqual({ ...seeded });
+       |                    ^
+    238|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    239| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the limit can be set and cleared through the stage service
+AssertionError: expected 'undefined' to be 'function' // Object.is equality
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ tests/core/stage-wip-limit.test.ts:254:35
+    252|     wipLimit: number | null,
+    253|   ) => Promise<Stage>;
+    254|   expect(typeof setStageWipLimit).toBe("function");
+       |                                   ^
+    255|
+    256|   const set = await setStageWipLimit(root, "s-doing", 3);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 2 passed (11)
+   Start at  15:05:10
+   Duration  188ms (transform 46ms, setup 0ms, import 80ms, tests 37ms, environment 0ms)
+

@@ -1,0 +1,30 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 36ms
+   × 013.2 the move's shape written by an actor of ai under manual_each stays a PENDING proposal 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the move's shape written by an actor of ai under manual_each stays a PENDING proposal
+AssertionError: expected 'applied' to be 'pending' // Object.is equality
+
+Expected: "pending"
+Received: "applied"
+
+ ❯ tests/core/stage-wip-limit.test.ts:295:27
+    293|     stageId: "s-doing",
+    294|   });
+    295|   expect(proposed.status).toBe("pending");
+       |                           ^
+    296|   if (proposed.status !== "pending") return;
+    297|   expect(proposed.proposalId).toMatch(/^[0-9a-f-]{36}$/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  15:46:34
+   Duration  186ms (transform 43ms, setup 0ms, import 79ms, tests 36ms, environment 0ms)
+

@@ -1,0 +1,48 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 42ms
+   × 013.2 the assignee referential rule still rejects a dangling reference 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the assignee referential rule still rejects a dangling reference
+AssertionError: promise resolved "{ status: 'applied', record: { …(10) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "record": {
++     "assigneeId": "m-missing",
++     "createdAt": "2026-12-14T07:47:08.184Z",
++     "id": "item-human",
++     "kind": "task",
++     "projectId": null,
++     "schemaVersion": 1,
++     "status": "planned",
++     "title": "悬空负责人",
++     "updatedAt": "2026-12-14T07:47:08.184Z",
++     "version": 1,
++   },
++   "status": "applied",
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:342:6
+    340|         assigneeId: "m-missing",
+    341|       }),
+    342|     ).rejects.toThrow();
+       |      ^
+    343|     expect(await getItem(root, `item-${actor}`)).toBeNull();
+    344|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  15:47:08
+   Duration  187ms (transform 43ms, setup 0ms, import 78ms, tests 42ms, environment 0ms)
+

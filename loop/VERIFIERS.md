@@ -25,7 +25,7 @@ that dev server may be live.
 
 ## 013-board-view
 
-Contract: `specs/013-board-view/spec.md`; ledger: `specs/013-board-view/tasks.md`.
+Contract: `specs/013-board-view/spec.md`; Gate Report: `specs/013-board-view/report.md`; ledger: `specs/013-board-view/tasks.md`.
 
 | Status | Purpose | Command |
 |---|---|---|

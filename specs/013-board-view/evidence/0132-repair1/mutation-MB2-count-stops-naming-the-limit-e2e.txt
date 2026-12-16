@@ -1,0 +1,108 @@
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/board-move.spec.ts:153:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged (1.5s)
+  ✓   2 [chromium] › e2e/board-move.spec.ts:249:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM (599ms)
+  ✓   3 [chromium] › e2e/board-move.spec.ts:288:1 › 013.2 the keyboard moves a card: pick up, step the live column order, drop (852ms)
+  ✓   4 [chromium] › e2e/board-move.spec.ts:332:1 › 013.2 a card can be moved into the catch-all column, which clears its stage (705ms)
+  ✓   5 [chromium] › e2e/board-move.spec.ts:364:1 › 013.2 a card move is undoable, through the existing undo stack (567ms)
+  ✓   6 [chromium] › e2e/board-move.spec.ts:392:1 › 013.2 the board adds no ordering mechanism, and a reorder goes through the existing stage service (815ms)
+  ✘   7 [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised (5.4s)
+  ✓   8 [chromium] › e2e/board-move.spec.ts:499:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged (325ms)
+  ✓   9 [chromium] › e2e/board-move.spec.ts:521:1 › 013.2 the EXISTING 阶段 surface sets and clears the limit (391ms)
+  ✘  10 [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload (5.8s)
+
+
+  1) [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('region', { name: '看板视图' }).locator('[data-testid="board-column-head"][data-column-id="s-doing"]')
+    Expected substring: "上限 2"
+    Received string:    "进行 2 项"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' }).locator('[data-testid="board-column-head"][data-column-id="s-doing"]')
+        14 × locator resolved to <div role="columnheader" data-over-limit="false" data-column-id="s-doing" data-column-kind="stage" class="board-column-head" data-board-drop-target="false" data-testid="board-column-head" data-board-column-target="s-doing">…</div>
+           - unexpected value "进行 2 项"
+
+
+      462 |   await expect(page.getByRole("region", { name: "看板视图" })).toBeVisible();
+      463 |   // Equal to the limit is NOT over it — the count and the limit agree here.
+    > 464 |   await expect(head("s-doing")).toContainText("上限 2");
+          |                                 ^
+      465 |   await expect(head("s-doing")).toHaveCount(1);
+      466 |   await expect(head("s-doing")).toHaveAttribute("data-over-limit", "false");
+      467 |   // The field is on disk and schemaVersion is untouched.
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-move.spec.ts:464:33
+
+    Error Context: test-results/board-move-013-2-a-stage-w-6675b--limit-column-is-emphasised-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-a-stage-w-6675b--limit-column-is-emphasised-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/board-move-013-2-a-stage-w-6675b--limit-column-is-emphasised-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('region', { name: '看板视图' }).locator('[data-testid="board-column-head"][data-column-id="s-doing"]')
+    Expected: "进行 2 项 · 上限 1 · 超出上限"
+    Received: "进行 2 项 · 超出上限"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 5000ms
+      - waiting for getByRole('region', { name: '看板视图' }).locator('[data-testid="board-column-head"][data-column-id="s-doing"]')
+        14 × locator resolved to <div role="columnheader" data-over-limit="true" data-column-id="s-doing" data-column-kind="stage" data-board-drop-target="false" data-testid="board-column-head" data-board-column-target="s-doing" class="board-column-head board-column-head-over">…</div>
+           - unexpected value "进行 2 项 · 超出上限"
+
+
+      617 |   // The header is the count AND, once a limit exists, the limit and the
+      618 |   // emphasis — so this one string proves all three came back from the file.
+    > 619 |   await expect(headAfterReload).toHaveText("进行 2 项 · 上限 1 · 超出上限");
+          |                                 ^
+      620 |   await expect(headAfterReload).toHaveAttribute("data-over-limit", "true");
+      621 | });
+      622 |
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-move.spec.ts:619:33
+
+    Error Context: test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/board-move-013-2-deleting--40405--on-disk-and-after-a-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/board-move.spec.ts:433:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised 
+    [chromium] › e2e/board-move.spec.ts:562:1 › 013.2 deleting a stage and undoing restores its WIP limit, on disk and after a reload 
+  8 passed (29.4s)

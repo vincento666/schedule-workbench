@@ -17,6 +17,7 @@ export function StageManagerPopover({
   onRecolor,
   onMove,
   onDelete,
+  onSetLimit,
   onClose,
 }: {
   anchor: AnchorRect;
@@ -26,6 +27,8 @@ export function StageManagerPopover({
   onRecolor: (stageId: string, colorToken: StageColorToken) => Promise<void>;
   onMove: (stageId: string, direction: "up" | "down") => Promise<void>;
   onDelete: (stageId: string) => Promise<void>;
+  /** 013.2: a positive integer sets the column's WIP limit; null clears it. */
+  onSetLimit: (stageId: string, wipLimit: number | null) => Promise<void>;
   onClose: () => void;
 }) {
   const [title, setTitle] = useState("");
@@ -44,6 +47,28 @@ export function StageManagerPopover({
     const trimmed = value.trim();
     if (!trimmed || trimmed === stage.title) return;
     void onRename(stage.id, trimmed);
+  }
+
+  /**
+   * 013.2: the WIP limit. An EMPTY field clears the limit (the field is
+   * removed — the state a stage that never had one is in); a positive integer
+   * sets it. Anything else is refused by the stage schema, so the field snaps
+   * back to the committed value instead of pretending it was stored.
+   */
+  function commitLimit(stage: Stage, input: HTMLInputElement) {
+    const current = stage.wipLimit !== undefined ? String(stage.wipLimit) : "";
+    const trimmed = input.value.trim();
+    if (trimmed === current) return;
+    if (trimmed === "") {
+      void onSetLimit(stage.id, null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      input.value = current;
+      return;
+    }
+    void onSetLimit(stage.id, parsed);
   }
 
   return (
@@ -71,6 +96,20 @@ export function StageManagerPopover({
                     }
                   }}
                   onBlur={(e) => commitRename(stage, e.currentTarget.value)}
+                />
+                <input
+                  key={`${stage.id}:${stage.title}:${stage.wipLimit ?? ""}`}
+                  className="stage-limit"
+                  aria-label={`${strings.stageManager.wipLimitLabel} ${stage.title}`}
+                  placeholder={strings.stageManager.wipLimitPlaceholder}
+                  inputMode="numeric"
+                  defaultValue={stage.wipLimit !== undefined ? String(stage.wipLimit) : ""}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  onBlur={(e) => commitLimit(stage, e.currentTarget)}
                 />
                 <button
                   type="button"

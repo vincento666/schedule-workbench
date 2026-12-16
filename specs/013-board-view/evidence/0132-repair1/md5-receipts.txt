@@ -1,0 +1,134 @@
+013.2 repair round 1 — md5 receipts for every mutation run in this round
+=======================================================================
+
+Every digest below was produced by `md5 -q <path>` on this worktree
+(/Users/vincento/work/develop/schedule-workbench, branch main, HEAD 74ca332,
+the unit's work uncommitted), taken at three moments:
+
+  BEFORE  — before the mutation was applied
+  MUTATED — while it was applied: the body the failing run actually tested
+  AFTER   — after it was reverted
+
+A BEFORE/AFTER pair that is equal is the revert proof. The MUTATED value is
+quoted only for the mutation whose BEFORE was not captured at the time (MB2);
+see the footnote on that row — the pair is established there by RE-APPLYING
+the mutation from the reverted body and reproducing the mutated digest, so the
+body the run tested is provably the one this edit produces.
+
+Cut: 2026-12-14, repair round 1.
+
+--------------------------------------------------------------------------------
+| Mutation | File touched | BEFORE | MUTATED | AFTER |
+--------------------------------------------------------------------------------
+MB1  restore stops naming the limit
+  web/app/prototype/workspace.tsx
+  BEFORE  cca64097086b1135f0e99d9572ef5fb8
+  MUTATED ef85abf5e8731fd59a4a631971b08630
+  AFTER   cca64097086b1135f0e99d9572ef5fb8
+
+MB2  the column header stops naming the limit
+  web/app/components/board-view.tsx
+  BEFORE  ce416684024135068ab63b7613184b8a   (see NOTE 1)
+  MUTATED 27d1f87db3793f186c43b52c17950fc1
+  AFTER   ce416684024135068ab63b7613184b8a
+
+MC1  addStage writes the field on NO path
+  packages/core/src/application/schedule-service.ts
+  BEFORE  35325df7002b42cd7e643e8a942496f2
+  MUTATED 28ea28c2d9f0152f2d927e4b13bf6db3
+  AFTER   35325df7002b42cd7e643e8a942496f2
+
+MC2  renameStage + recolorStage rebuild the stage object
+  packages/core/src/application/schedule-service.ts
+  BEFORE  35325df7002b42cd7e643e8a942496f2   (= the MC1 AFTER)
+  MUTATED 39499fbd16190443a4bee612fd1194bb
+  AFTER   35325df7002b42cd7e643e8a942496f2
+
+MC3  moveStage rebuilds the swapped stage
+  packages/core/src/application/schedule-service.ts
+  BEFORE  35325df7002b42cd7e643e8a942496f2   (= the MC2 AFTER)
+  MUTATED 29802e98c697f1b8e9bdaa5129cf6022
+  AFTER   35325df7002b42cd7e643e8a942496f2
+
+NOTE 1 — MB2's BEFORE was not captured before the edit. After the revert the
+file measured ce416684024135068ab63b7613184b8a; applying the MB2 edit to THAT
+body reproduced 27d1f87db3793f186c43b52c17950fc1, the exact digest the failing
+run tested, and reverting again returned ce416684024135068ab63b7613184b8a.
+The pair therefore holds as a measurement, not as a recollection; the gap is
+that the "before" reading came after the first revert instead of before the
+first edit.
+
+--------------------------------------------------------------------------------
+How each mutation was run
+--------------------------------------------------------------------------------
+Core side — the tested body is packages/core/dist, so the package was REBUILT
+with the mutation in place before every core run, and rebuilt again after the
+revert:
+
+  pnpm --filter @schedule-workbench/core run build
+  pnpm exec vitest run tests/core/stage-wip-limit.test.ts
+
+For MC1 the mutation was confirmed PRESENT in the built body before the run:
+  grep -c "false ? { wipLimit }" packages/core/dist/application/schedule-service.js
+    with the mutation -> 1
+    after the revert  -> 0
+(The MC2 / MC3 builds exited 0 and their runs went red, which is only possible
+if the mutated code is what dist served.)
+
+Browser side — 3211 was free before AND after every run, checked with
+`lsof -nP -i :3211`; the whole spec file was run, never a filtered subset:
+
+  cd web && npx playwright test e2e/board-move.spec.ts
+
+--------------------------------------------------------------------------------
+What each run reddened, and where
+--------------------------------------------------------------------------------
+MB1 — log mutation-MB1-restore-drops-wipLimit-e2e.txt (8 passed, 1 failed) and
+      mutation-MB1-restore-drops-wipLimit-core.txt (10 passed, 1 failed).
+      Red in BOTH pin files, each at an ASSERTION:
+        e2e  "deleting a stage and undoing restores its WIP limit, on disk and
+              after a reload" — expect(received).toBe(expected)
+              Expected: 1 / Received: undefined
+        core "the delete / undo restore sends the recorded stage's limit, and
+              addStage keeps it" — toMatch failed; the received arm is the
+              restore call without the field.
+      The core pin reads the surface's call, so a surface mutation reds it:
+      that is the point of reading the call instead of describing it.
+
+MB2 — log mutation-MB2-count-stops-naming-the-limit-e2e.txt (8 passed, 2 failed).
+        the same undo pin, at its SECOND assertion —
+        Expected "进行 2 项 · 上限 1 · 超出上限" / Received "进行 2 项 · 超出上限"
+        — and "a stage without wipLimit renders exactly as 013.1 rendered, and
+        an over-limit column is emphasised". This is the run that proves the
+        reload half of the new pin bears load on its own.
+
+MC1 — log mutation-MC1-addStage-writes-no-path-final.txt (8 passed, 3 failed):
+        "addStage keeps the limit of the stage it replaces",
+        "addStage writes an explicit limit for a recreated stage",
+        "the delete / undo restore sends the recorded stage's limit, and
+         addStage keeps it"
+      Every failure is `expected undefined to be 2 / to be 1` or a toEqual
+      whose diff is the missing `wipLimit` line.
+
+MC2 — log mutation-MC2-rename-recolor-rebuild-final.txt (9 passed, 2 failed):
+        "renameStage keeps the limit", "recolorStage keeps the limit".
+
+MC3 — log mutation-MC3-moveStage-rebuild-final.txt (10 passed, 1 failed):
+        "moveStage moves the stage without dropping its limit".
+
+All five mutation runs were made against the FINAL pin files — the ones on
+disk now, whose digests are:
+  tests/core/stage-wip-limit.test.ts  02c7463cdb5ac6a7f2116e5ff52af650
+  web/e2e/board-move.spec.ts          5d8335ef7d3abb6076a9ef539d47cd18
+
+After the LAST revert the core pin file was run again and passed 11 of 11
+(green-06-core-stage-wip-limit.txt), and once the whole mutation set had been
+reverted the FULL browser suite was run in one serial run and passed 357
+(green-09-e2e-full.txt), which includes both pin files. No filtered green was
+used as a stop condition anywhere in this round.
+
+The pins were edited twice AFTER the first RED was captured, both times to make
+an assertion STRONGER (the header text instead of the count alone; and waiting
+for the undo's per-card writes to land before navigating, which removes a race
+rather than weakening a claim). That is why every mutation above was re-run on
+the final files instead of being carried over from the capture.

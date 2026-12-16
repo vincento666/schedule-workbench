@@ -1,0 +1,34 @@
+=== root typecheck ===
+
+> schedule-workbench@0.0.0 pretypecheck /Users/vincento/work/develop/schedule-workbench
+> pnpm --filter @schedule-workbench/core run build
+
+
+> @schedule-workbench/core@0.0.0 build /Users/vincento/work/develop/schedule-workbench/packages/core
+> tsc
+
+
+> schedule-workbench@0.0.0 typecheck /Users/vincento/work/develop/schedule-workbench
+> tsc --noEmit
+
+ROOT_TC_EXIT=0
+=== web typecheck ===
+
+> @schedule-workbench/web@0.0.0 pretypecheck /Users/vincento/work/develop/schedule-workbench/web
+> pnpm --filter @schedule-workbench/core run build
+
+
+> @schedule-workbench/core@0.0.0 build /Users/vincento/work/develop/schedule-workbench/packages/core
+> tsc
+
+
+> @schedule-workbench/web@0.0.0 typecheck /Users/vincento/work/develop/schedule-workbench/web
+> tsc --noEmit
+
+WEB_TC_EXIT=0
+=== core typecheck ===
+
+> @schedule-workbench/core@0.0.0 typecheck /Users/vincento/work/develop/schedule-workbench/packages/core
+> tsc --noEmit
+
+CORE_TC_EXIT=0

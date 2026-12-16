@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 1 failed) 34ms
+   × 013.2 stageSchema carries an optional positive-integer wipLimit 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 stageSchema carries an optional positive-integer wipLimit
+AssertionError: expected [Function] to throw an error
+ ❯ tests/core/stage-wip-limit.test.ts:128:7
+    126|     expect(() =>
+    127|       stageSchema.parse({ id: "s-x", title: "x", colorToken: "red", wi…
+    128|     ).toThrow();
+       |       ^
+    129|   }
+    130| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  15:45:46
+   Duration  185ms (transform 46ms, setup 0ms, import 80ms, tests 34ms, environment 0ms)
+

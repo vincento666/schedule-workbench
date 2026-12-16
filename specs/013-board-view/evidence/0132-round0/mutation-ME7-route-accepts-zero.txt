@@ -1,0 +1,79 @@
+[WebServer] Turbopack build encountered 1 warnings:
+[WebServer] ./web/next.config.ts
+[WebServer] Encountered unexpected file in NFT list
+[WebServer] A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+[WebServer] - filesystem operations (like path.join, path.resolve or fs.readFile), or
+[WebServer] - very dynamic requires (like require('./' + foo)).
+[WebServer] To resolve this, you can
+[WebServer] - remove them if possible, or
+[WebServer] - only use them in development, or
+[WebServer] - make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+[WebServer] - add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+[WebServer] 
+[WebServer] Import trace:
+[WebServer]   App Route:
+[WebServer]     ./web/next.config.ts
+[WebServer]     ./packages/core/dist/storage/json-files.js
+[WebServer]     ./web/app/api/seed-fixtures/route.ts
+[WebServer] 
+[WebServer] 
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/board-move.spec.ts:148:1 › 013.2 a move writes only stageId: one PUT to the existing item route, and every other field is unchanged (1.4s)
+  ✓  2 [chromium] › e2e/board-move.spec.ts:244:1 › 013.2 the pointer's landing preview IS where the drop lands, and it comes from the live DOM (503ms)
+  ✓  3 [chromium] › e2e/board-move.spec.ts:283:1 › 013.2 the keyboard moves a card: pick up, step the live column order, drop (721ms)
+  ✓  4 [chromium] › e2e/board-move.spec.ts:327:1 › 013.2 a card can be moved into the catch-all column, which clears its stage (610ms)
+  ✓  5 [chromium] › e2e/board-move.spec.ts:359:1 › 013.2 a card move is undoable, through the existing undo stack (619ms)
+  ✓  6 [chromium] › e2e/board-move.spec.ts:387:1 › 013.2 the board adds no ordering mechanism, and a reorder goes through the existing stage service (635ms)
+  ✓  7 [chromium] › e2e/board-move.spec.ts:428:1 › 013.2 a stage without wipLimit renders exactly as 013.1 rendered, and an over-limit column is emphasised (381ms)
+[WebServer] ⨯ Error [ZodError]: [
+[WebServer]   {
+[WebServer]     "origin": "number",
+[WebServer]     "code": "too_small",
+[WebServer]     "minimum": 0,
+[WebServer]     "inclusive": false,
+[WebServer]     "path": [
+[WebServer]       "wipLimit"
+[WebServer]     ],
+[WebServer]     "message": "Too small: expected number to be >0"
+[WebServer]   }
+[WebServer] ]
+[WebServer]     at dl (.next-e2e/server/chunks/[root-of-the-server]__1u5pmdr._.js:63:5550)
+[WebServer]     at async C (.next-e2e/server/chunks/[root-of-the-server]__035y9xe._.js:1:2455)
+[WebServer]     at async l (.next-e2e/server/chunks/[root-of-the-server]__035y9xe._.js:1:6312)
+[WebServer]     at async o (.next-e2e/server/chunks/[root-of-the-server]__035y9xe._.js:1:7353)
+[WebServer]     at async Module.P [as handler] (.next-e2e/server/chunks/[root-of-the-server]__035y9xe._.js:1:8460)
+  ✘  8 [chromium] › e2e/board-move.spec.ts:494:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged (229ms)
+  ✓  9 [chromium] › e2e/board-move.spec.ts:516:1 › 013.2 the EXISTING 阶段 surface sets and clears the limit (316ms)
+
+
+  1) [chromium] › e2e/board-move.spec.ts:494:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 400
+    Received: 500
+
+      502 |       data: { wipLimit: invalid },
+      503 |     });
+    > 504 |     expect(response.status()).toBe(400);
+          |                               ^
+      505 |   }
+      506 |   const stage = workspaceFile().stages?.find((candidate) => candidate.id === "s-doing");
+      507 |   expect(stage !== undefined && "wipLimit" in stage).toBe(false);
+        at /Users/vincento/work/develop/schedule-workbench/web/e2e/board-move.spec.ts:504:31
+
+    Error Context: test-results/board-move-013-2-an-invali-358d6-e-stored-stage-is-unchanged-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/board-move-013-2-an-invali-358d6-e-stored-stage-is-unchanged-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/board-move-013-2-an-invali-358d6-e-stored-stage-is-unchanged-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/board-move.spec.ts:494:1 › 013.2 an invalid wipLimit is rejected and the stored stage is unchanged 
+  8 passed (13.8s)

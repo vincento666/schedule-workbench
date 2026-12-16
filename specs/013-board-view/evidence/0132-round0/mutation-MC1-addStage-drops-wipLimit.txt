@@ -1,0 +1,77 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 3 failed) 34ms
+   × 013.2 addStage keeps the limit of the stage it replaces 3ms
+   × 013.2 addStage writes an explicit limit for a recreated stage 2ms
+   × 013.2 the delete / undo path restores a stage with its limit 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage keeps the limit of the stage it replaces
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:165:29
+    163|   });
+    164|   expect(replaced.title).toBe("进行中");
+    165|   expect(replaced.wipLimit).toBe(2);
+       |                             ^
+    166|
+    167|   // …and it really is on disk, not only in the returned object.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 addStage writes an explicit limit for a recreated stage
+AssertionError: expected undefined to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:180:28
+    178|     wipLimit: 1,
+    179|   });
+    180|   expect(created.wipLimit).toBe(1);
+       |                            ^
+    181|   expect((await listStages(root))[0]?.wipLimit).toBe(1);
+    182|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 the delete / undo path restores a stage with its limit
+AssertionError: expected { id: 's-doing', title: '进行', …(1) } to deeply equal { id: 's-doing', title: '进行', …(2) }
+
+- Expected
++ Received
+
+  {
+    "colorToken": "green",
+    "id": "s-doing",
+    "title": "进行",
+-   "wipLimit": 2,
+  }
+
+ ❯ tests/core/stage-wip-limit.test.ts:237:20
+    235|     wipLimit: 2,
+    236|   });
+    237|   expect(restored).toEqual({ ...seeded });
+       |                    ^
+    238|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    239| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 8 passed (11)
+   Start at  15:44:37
+   Duration  167ms (transform 38ms, setup 0ms, import 69ms, tests 34ms, environment 0ms)
+

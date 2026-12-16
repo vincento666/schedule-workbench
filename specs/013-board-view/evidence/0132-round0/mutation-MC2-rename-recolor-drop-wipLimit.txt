@@ -1,0 +1,53 @@
+
+ RUN  v4.1.10 /Users/vincento/work/develop/schedule-workbench
+
+ ❯ tests/core/stage-wip-limit.test.ts (11 tests | 2 failed) 35ms
+   × 013.2 renameStage keeps the limit 3ms
+   × 013.2 recolorStage keeps the limit 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 renameStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:194:28
+    192|   const renamed = await renameStage(root, "s-doing", "正在做");
+    193|   expect(renamed.title).toBe("正在做");
+    194|   expect(renamed.wipLimit).toBe(2);
+       |                            ^
+    195|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    196| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/core/stage-wip-limit.test.ts > 013.2 recolorStage keeps the limit
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ tests/core/stage-wip-limit.test.ts:204:30
+    202|   const recolored = await recolorStage(root, "s-doing", "yellow");
+    203|   expect(recolored.colorToken).toBe("yellow");
+    204|   expect(recolored.wipLimit).toBe(2);
+       |                              ^
+    205|   expect((await listStages(root))[0]?.wipLimit).toBe(2);
+    206| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  15:44:52
+   Duration  186ms (transform 47ms, setup 0ms, import 81ms, tests 35ms, environment 0ms)
+
