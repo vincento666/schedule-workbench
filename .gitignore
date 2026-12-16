@@ -1,11 +1,30 @@
-node_modules/
-coverage/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
 dist/
-.local-data/
-*.log
-.DS_Store
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+.cache/
 
 # web build + test artifacts
+coverage/
+.local-data/
 .next/
 .next-e2e/
 # 008.1: the `.next-gate` build gate (VERIFIERS 008) uses its own distDir while a
@@ -18,3 +37,17 @@ playwright-report/
 
 # package builds
 packages/*/dist/
+
+# 编辑器与 IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 本地日志
+*.log
