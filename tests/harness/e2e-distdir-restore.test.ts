@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import {
@@ -184,35 +185,33 @@ test("runGate does not serve when the build fails", () => {
 // 0 on a failed build, and `main()` could bypass `runGate` entirely with every
 // test still green.
 //
-// These drive the real entry point as a subprocess with a stubbed `pnpm` on PATH,
-// so they cover the wiring rather than the helpers.
+// These drive the real entry point as a subprocess. The build is stubbed by
+// preloading `fixtures/build-failure-preload.cjs`, which replaces
+// `spawnSync("pnpm", ["run", "build"])` with an immediate failure. The earlier
+// revision put a `#!/bin/sh` stub named `pnpm` first on PATH; that is POSIX-only
+// (chmod + executable shebang, colon-delimited PATH) and would never be found on
+// Windows, where pnpm is a `.cmd` shim that `spawnSync` cannot start without a
+// shell. Preloading exercises the same wiring on every platform.
 
-const guardPath = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
-  "..",
-  "..",
-  "web",
-  "scripts",
-  "distdir-guard.mjs",
-);
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+
+const guardPath = path.resolve(testDir, "..", "..", "web", "scripts", "distdir-guard.mjs");
+const buildStubPath = path.join(testDir, "fixtures", "build-failure-preload.cjs");
 
 function runGuardCli(args: string[], exitCode: number) {
-  // A stub `pnpm` that fails the build immediately, shadowing the real one.
-  const binDir = mkdtempSync(path.join(tmpdir(), "distdir-guard-bin-"));
-  const shim = path.join(binDir, "pnpm");
-  writeFileSync(shim, `#!/bin/sh\n# stub: simulate a failing build\nexit ${exitCode}\n`);
-  chmodSync(shim, 0o755);
   try {
-    return execFileSync("node", [guardPath, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ""}` },
-    });
+    return execFileSync(
+      process.execPath,
+      ["--require", buildStubPath, guardPath, ...args],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, SCHEDULE_WORKBENCH_STUB_BUILD_EXIT: String(exitCode) },
+      },
+    );
   } catch (error) {
     const err = error as { status: number; stdout: string };
     return { status: err.status, stdout: err.stdout };
-  } finally {
-    rmSync(binDir, { recursive: true, force: true });
   }
 }
 
