@@ -90,8 +90,18 @@ way to change it from the settings surface.
   the default`,
 ];
 
+/**
+ * Spec text with its line endings normalised to `\n`. A Windows checkout
+ * writes CRLF, while the pre-change requirements below are transcribed with
+ * `\n`; comparing the raw bytes would red every block on Windows for the
+ * checkout's line ending alone rather than for a weakened scenario.
+ */
+function specText(file: string): string {
+  return readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+}
+
 function truthFile(capability: string): string {
-  return readFileSync(path.join(TRUTH_DIR, capability, "spec.md"), "utf8");
+  return specText(path.join(TRUTH_DIR, capability, "spec.md"));
 }
 
 function truthCapabilities(): string[] {
@@ -112,7 +122,7 @@ function archivedDeltas(): { archive: string; file: string; source: string }[] {
     for (const capability of readdirSync(specsDir)) {
       const file = path.join(specsDir, capability, "spec.md");
       if (!existsSync(file)) continue;
-      out.push({ archive, file: path.relative(repoRoot, file), source: readFileSync(file, "utf8") });
+      out.push({ archive, file: path.relative(repoRoot, file), source: specText(file) });
     }
   }
   return out;
