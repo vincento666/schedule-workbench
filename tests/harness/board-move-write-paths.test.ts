@@ -30,7 +30,11 @@ const PRODUCT_ROOTS = ["packages/core/src", "src", "web/app"];
 function walk(root: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(path.join(repoRoot, root))) {
-    const full = path.join(root, entry);
+    // The scan's file names are REPOSITORY-RELATIVE and are compared to the
+    // posix-spelled expectations below, so they are joined with posix rules on
+    // every platform. `path.join` would return backslashes on Windows and every
+    // expectation would red on a separator, not on a change of behaviour.
+    const full = path.posix.join(root, entry);
     if (statSync(path.join(repoRoot, full)).isDirectory()) {
       out.push(...walk(full));
     } else if (/\.(ts|tsx)$/.test(entry)) {

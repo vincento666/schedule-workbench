@@ -88,7 +88,10 @@ const ALLOWED_MEMBER_INPUT_SYMBOLS: readonly string[] = ["memberInput"];
 function walk(root: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(path.join(repoRoot, root))) {
-    const full = path.join(root, entry);
+    // Repository-relative file names are posix-spelled so the scan reports the
+    // same set on every platform: `path.join` would hand back backslashes on
+    // Windows and red the non-vacuity and boundary checks on a separator alone.
+    const full = path.posix.join(root, entry);
     if (statSync(path.join(repoRoot, full)).isDirectory()) {
       out.push(...walk(full));
     } else if (/\.(ts|tsx)$/.test(entry)) {
