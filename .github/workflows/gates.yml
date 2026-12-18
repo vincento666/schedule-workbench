@@ -1,0 +1,116 @@
+# S0 接入门禁：三端（ubuntu / windows / macos）跑同一组可执行门禁。
+#
+# 依次执行：安装依赖 → lint → typecheck → test → build。
+# check 名固定为 `gates (ubuntu-latest)` / `gates (windows-latest)` / `gates (macos-latest)`，
+# 分支保护按这三个名字勾选。
+#
+# 排除项（不是静默跳过，每次运行都会打印到 job summary）：
+#   - lint：仓库当前没有 lint 脚本，也没有 eslint / prettier / biome 配置和依赖。
+#     该步骤会显式检测并对缺失发出 ::warning 注解，而不是假装通过一版假 lint。
+#   - Playwright E2E（`pnpm --filter web exec playwright test`）：需要 playwright 浏览器
+#     安装 + 3211 端口独占 + 串行执行，超出 S0「20 分钟单 job」的准入范围，留给后续单元
+#     单独接一条 e2e workflow。
+#   - `pnpm --filter web run build:gate`（.next-gate 私有 distDir 守卫）：它是本地门禁，
+#     `web/scripts/distdir-guard.mjs` 用 `spawnSync("pnpm")` 调子进程，在 Windows 上没有
+#     shell 解析不到 pnpm.cmd，因此 CI 用普通 `next build` 代替；CI 工作树不提交，
+#     不会污染 `.next` 之外的受版本控制文件。
+
+name: gates
+
+on:
+  push:
+    branches: [main, trial/agent-rd]
+  pull_request:
+    branches: [main, trial/agent-rd]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一分支上新的推送取消上一次仍在跑的门禁，避免占满并发配额。
+concurrency:
+  group: gates-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  gates:
+    name: gates (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      # 三端互不影响：一端红掉也要看完另外两端的结论，便于判断是不是平台特异问题。
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+          run_install: false
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: gate scope
+        shell: bash
+        run: |
+          {
+            echo "### gates (${{ matrix.os }})"
+            echo ""
+            echo "运行：install → lint → typecheck(root/web/core) → test(vitest) → build(next)"
+            echo ""
+            echo "排除："
+            echo "- lint 规则执行：仓库无 linter 配置/依赖，仅做显式检测并告警"
+            echo "- Playwright E2E：浏览器安装 + 3211 端口独占，超出单 job 20 分钟准入范围"
+            echo "- web build:gate：distdir-guard 的 spawnSync(\"pnpm\") 在 Windows 不可用"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: lint
+        shell: bash
+        run: |
+          # 仓库当前没有 lint 脚本。这里不是"静默跳过"：先如实检测，再把缺失写进
+          # 注解和 job summary。一旦任何人加了 lint 脚本，本步骤会自动开始真正执行它。
+          found=""
+          for pkg in package.json web/package.json packages/*/package.json; do
+            [ -f "$pkg" ] || continue
+            if node -e "const s=require('./$pkg').scripts||{}; process.exit(s.lint?0:1)"; then
+              found="$found $pkg"
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::warning title=lint 未配置::仓库内没有任何 lint 脚本（root / web / packages/*），本次未执行 lint。"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**lint：未执行** — 无 lint 脚本、无 eslint/prettier/biome 配置与依赖。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "lint 脚本存在于:$found"
+          pnpm -r --if-present run lint
+
+      - name: typecheck
+        run: pnpm run typecheck
+
+      - name: typecheck web
+        run: pnpm --filter web run typecheck
+
+      - name: typecheck core
+        run: pnpm --filter @schedule-workbench/core run typecheck
+
+      - name: test
+        run: pnpm run test
+
+      - name: build
+        run: pnpm --filter web run build
