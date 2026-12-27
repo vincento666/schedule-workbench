@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, expect, test } from "vitest";
@@ -87,15 +88,22 @@ function artifactPathsIn(source: string): string[] {
  * Spec files a default `playwright test` run collects. `--list` prints paths
  * relative to `testDir` (`web/e2e`), while a spec's own artifact paths are
  * relative to the runner's cwd (`web/`), so the two need different bases.
+ *
+ * The CLI runs under the current Node binary rather than `pnpm exec`: on
+ * Windows pnpm is a `.cmd` shim that `execFileSync` cannot start without a shell.
  */
+const playwrightCli = createRequire(path.join(webDir, "package.json")).resolve(
+  "@playwright/test/cli",
+);
+
 function defaultCollectedSpecs(): string[] {
-  const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list"], {
+  const out = execFileSync(process.execPath, [playwrightCli, "test", "--list"], {
     cwd: webDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
   const specs = new Set<string>();
-  for (const line of out.split("\n")) {
+  for (const line of out.split(/\r?\n/)) {
     const match = line.match(/\[chromium]\s+›\s+(\S+\.spec\.ts)/);
     if (match) {
       specs.add(match[1]!);
