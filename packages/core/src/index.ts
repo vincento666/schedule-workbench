@@ -22,6 +22,7 @@ export {
   deleteStage,
   setStageWipLimit,
   approveProposalOperation,
+  rejectProposalOperation,
   setAiWritePolicy,
   startTimer,
   pauseTimer,
@@ -41,6 +42,7 @@ export {
   importWorkspace,
   type WorkspaceExport,
 } from "./application/transfer.js";
+export * from "./application/schedule-events.js";
 export {
   ensureWorkspaceDirectories,
   writeJsonAtomic,

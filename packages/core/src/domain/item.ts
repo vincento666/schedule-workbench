@@ -138,6 +138,10 @@ const itemBaseSchema = z.object({
   // RESOLVES to a member is the service layer's rule — this schema has no
   // workspace to resolve it against.
   assigneeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/).optional(),
+  // 08-schedule-fusion: optional link to a mini-harness task id (e.g. a
+  // review time_block). Same optional-field pattern as the fields above:
+  // schemaVersion stays 1, no migration, and absent means unlinked.
+  refTaskId: recordIdSchema.optional(),
 });
 
 export const itemInputSchema = itemBaseSchema

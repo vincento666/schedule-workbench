@@ -15,6 +15,7 @@ import {
   proposalSchema,
   type Proposal,
 } from "../domain/proposal.js";
+import { getScheduleEventBus, type ScheduleChangeInput, type ScheduleEventReason } from "./schedule-events.js";
 import {
   activeTimerSchema,
   aiWritePolicySchema,
@@ -52,6 +53,54 @@ export interface PendingItem {
   proposalId: string;
   operationId: string;
   record: ScheduleItem;
+}
+
+type ItemExtra = { actor?: "human" | "ai"; proposalId?: string; operationId?: string };
+type ItemAction = "created" | "updated" | "deleted";
+
+function emit(change: ScheduleChangeInput): void { getScheduleEventBus().publish(change); }
+
+function emitItem(item: ScheduleItem, action: ItemAction, reason: ScheduleEventReason = "human_direct", extra: ItemExtra = {}): void {
+  const deleted = action === "deleted";
+  emit({
+    actor: extra.actor ?? "human", entity: "item", action, id: item.id,
+    version: deleted ? null : item.version, reason,
+    proposalId: extra.proposalId ?? null, operationId: extra.operationId ?? null,
+    item: deleted ? null : item,
+  });
+}
+
+function emitWorkspace(workspace: Workspace, reason: ScheduleEventReason = "human_direct", requiresResync = false): void {
+  emit({ actor: "human", entity: "workspace", action: "updated", id: workspace.id, version: workspace.version, reason, requiresResync, workspace });
+}
+
+function emitStage(stage: Stage | string, version: number | null, action: ItemAction = "updated"): void {
+  const deleted = action === "deleted";
+  emit({
+    actor: "human", entity: "stage", action, id: typeof stage === "string" ? stage : stage.id,
+    version: deleted ? null : version, reason: "human_direct",
+    stage: typeof stage === "string" ? null : stage,
+  });
+}
+
+function emitTimer(workspace: Workspace, action: ItemAction, itemId: string): void {
+  const deleted = action === "deleted";
+  emit({
+    actor: "human", entity: "timer", action, id: itemId,
+    version: deleted ? null : workspace.version, reason: "human_direct",
+    activeTimer: deleted ? null : (workspace.activeTimer ?? null),
+  });
+}
+
+function emitProposal(proposal: Proposal, action: "created" | "updated", reason: ScheduleEventReason, operationId?: string): void {
+  emit({ actor: "ai", entity: "proposal", action, id: proposal.id, version: null, reason, proposalId: proposal.id, operationId: operationId ?? null, proposal });
+}
+
+function proposalState(operations: Proposal["operations"]): Proposal["state"] {
+  if (operations.some((operation) => operation.state === "pending")) return "pending";
+  if (operations.every((operation) => operation.state === "applied")) return "applied";
+  if (operations.every((operation) => operation.state === "rejected")) return "rejected";
+  return "partially_applied";
 }
 
 function createItem(
@@ -141,6 +190,7 @@ export async function putItem(
 
   if (actor === "human") {
     await writeJsonAtomic(itemPath, record);
+    emitItem(record, previous ? "updated" : "created");
     return { status: "applied", record };
   }
 
@@ -169,11 +219,13 @@ export async function putItem(
       join(root, "proposals", `${proposalId}.json`),
       proposal,
     );
+    emitProposal(proposal, "created", "ai_proposal_created", operationId);
     return { status: "pending", proposalId, operationId, record };
   }
 
   await writeJsonAtomic(itemPath, record);
   await writePutItemAudit(root, "ai", "auto_apply", previous ?? null, record);
+  emitItem(record, previous ? "updated" : "created", "ai_auto_apply", { actor: "ai" });
   return { status: "applied", record };
 }
 
@@ -246,15 +298,38 @@ export async function approveProposalOperation(
   );
   const updatedProposal = proposalSchema.parse({
     ...proposal,
-    state: operations.every((candidate) => candidate.state === "applied")
-      ? "applied"
-      : "partially_applied",
+    state: proposalState(operations),
     operations,
     updatedAt: new Date().toISOString(),
   });
   await writeJsonAtomic(proposalPath, updatedProposal);
+  emitItem(operation.record, current ? "updated" : "created", "ai_proposal_applied", {
+    actor: "ai", proposalId, operationId,
+  });
+  emitProposal(updatedProposal, "updated", "ai_proposal_applied", operationId);
 
   return { proposalId, operationId, record: operation.record };
+}
+
+export async function rejectProposalOperation(
+  root: string,
+  proposalId: string,
+  operationId: string,
+): Promise<{ proposalId: string; operationId: string; record: null; proposal: Proposal }> {
+  const proposalPath = join(root, "proposals", `${proposalId}.json`);
+  const proposal = proposalSchema.parse(await readJson(proposalPath));
+  const operation = proposal.operations.find((candidate) => candidate.id === operationId);
+  if (!operation) throw new Error(`proposal operation not found: ${operationId}`);
+  if (operation.state !== "pending") throw new Error(`proposal operation is not pending: ${operationId}`);
+  const operations = proposal.operations.map((candidate) =>
+    candidate.id === operationId ? { ...candidate, state: "rejected" as const } : candidate,
+  );
+  const updatedProposal = proposalSchema.parse({
+    ...proposal, state: proposalState(operations), operations, updatedAt: new Date().toISOString(),
+  });
+  await writeJsonAtomic(proposalPath, updatedProposal);
+  emitProposal(updatedProposal, "updated", "ai_proposal_rejected", operationId);
+  return { proposalId, operationId, record: null, proposal: updatedProposal };
 }
 
 export async function setAiWritePolicy(
@@ -270,6 +345,7 @@ export async function setAiWritePolicy(
     updatedAt: new Date().toISOString(),
   });
   await writeJsonAtomic(workspacePath, updatedWorkspace);
+  emitWorkspace(updatedWorkspace);
   return updatedWorkspace;
 }
 
@@ -313,6 +389,7 @@ export async function deleteItem(root: string, id: string): Promise<boolean> {
   if (!rawIdPattern.test(id)) return false;
   try {
     await unlink(join(root, "items", `${id}.json`));
+    emit({ actor: "human", entity: "item", action: "deleted", id, version: null, reason: "human_direct", item: null });
     return true;
   } catch (error: unknown) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
@@ -338,6 +415,10 @@ async function writeWorkspaceFile(
   });
   await writeJsonAtomic(join(root, "workspace.json"), updated);
   return updated;
+}
+
+async function writeWorkspaceAndEmit(root: string, workspace: Workspace, updatedAt: Date = new Date()): Promise<Workspace> {
+  const updated = await writeWorkspaceFile(root, workspace, updatedAt); emitWorkspace(updated); return updated;
 }
 
 // Wall-clock elapsed seconds: paused sessions only carry their folded base.
@@ -378,6 +459,7 @@ async function creditActiveTimer(
     updatedAt: now.toISOString(),
   });
   await writeJsonAtomic(itemPath, updated);
+  emitItem(updated, "updated", "timer_credit");
 }
 
 export async function startTimer(
@@ -394,7 +476,7 @@ export async function startTimer(
   // Single timer: a running session (even on the same item) is credited
   // before the new one starts fresh.
   await creditActiveTimer(root, workspace, now);
-  return writeWorkspaceFile(
+  const updated = await writeWorkspaceFile(
     root,
     {
       ...workspace,
@@ -408,6 +490,8 @@ export async function startTimer(
     },
     now,
   );
+  emitTimer(updated, "created", itemId);
+  return updated;
 }
 
 export async function pauseTimer(root: string, now: Date): Promise<Workspace> {
@@ -419,7 +503,7 @@ export async function pauseTimer(root: string, now: Date): Promise<Workspace> {
   if (timer.paused) {
     throw new Error("timer is already paused");
   }
-  return writeWorkspaceFile(
+  const updated = await writeWorkspaceFile(
     root,
     {
       ...workspace,
@@ -432,6 +516,8 @@ export async function pauseTimer(root: string, now: Date): Promise<Workspace> {
     },
     now,
   );
+  emitTimer(updated, "updated", timer.itemId);
+  return updated;
 }
 
 export async function resumeTimer(root: string, now: Date): Promise<Workspace> {
@@ -443,7 +529,7 @@ export async function resumeTimer(root: string, now: Date): Promise<Workspace> {
   if (!timer.paused) {
     throw new Error("timer is not paused");
   }
-  return writeWorkspaceFile(
+  const updated = await writeWorkspaceFile(
     root,
     {
       ...workspace,
@@ -451,16 +537,21 @@ export async function resumeTimer(root: string, now: Date): Promise<Workspace> {
     },
     now,
   );
+  emitTimer(updated, "updated", timer.itemId);
+  return updated;
 }
 
 export async function stopTimer(root: string, now: Date): Promise<Workspace> {
   const workspace = await readWorkspaceFile(root);
-  if (!workspace.activeTimer) {
+  const timer = workspace.activeTimer;
+  if (!timer) {
     throw new Error("no active timer");
   }
   await creditActiveTimer(root, workspace, now);
   const { activeTimer: _cleared, ...rest } = workspace;
-  return writeWorkspaceFile(root, rest, now);
+  const updated = await writeWorkspaceFile(root, rest, now);
+  emitTimer(updated, "deleted", timer.itemId);
+  return updated;
 }
 
 /**
@@ -487,10 +578,7 @@ export async function setDailyCapacityMinutes(
   minutes: number,
 ): Promise<Workspace> {
   const workspace = await readWorkspaceFile(root);
-  return writeWorkspaceFile(root, {
-    ...workspace,
-    dailyCapacityMinutes: minutes,
-  });
+  return writeWorkspaceAndEmit(root, { ...workspace, dailyCapacityMinutes: minutes });
 }
 
 /**
@@ -505,10 +593,7 @@ export async function setWeekStart(
   weekStart: unknown,
 ): Promise<Workspace> {
   const workspace = await readWorkspaceFile(root);
-  return writeWorkspaceFile(root, {
-    ...workspace,
-    weekStart: weekStartSchema.parse(weekStart),
-  });
+  return writeWorkspaceAndEmit(root, { ...workspace, weekStart: weekStartSchema.parse(weekStart) });
 }
 
 /**
@@ -536,7 +621,7 @@ export async function enableTeamDimension(
     agent: false,
   });
   const stages = seedDefaultStages(workspace.stages ?? []);
-  return writeWorkspaceFile(root, { ...workspace, members: [member], stages });
+  return writeWorkspaceAndEmit(root, { ...workspace, members: [member], stages });
 }
 
 /**
@@ -565,7 +650,7 @@ export async function addMember(
     role,
     ...(agent !== undefined ? { agent } : {}),
   });
-  await writeWorkspaceFile(root, { ...workspace, members: [...members, member] });
+  await writeWorkspaceAndEmit(root, { ...workspace, members: [...members, member] });
   return member;
 }
 
@@ -584,10 +669,10 @@ export async function removeMember(root: string, id: string): Promise<void> {
   const remaining = members.filter((member) => member.id !== id);
   if (remaining.length === 0) {
     const { members: _cleared, ...rest } = workspace;
-    await writeWorkspaceFile(root, rest);
+    await writeWorkspaceAndEmit(root, rest);
     return;
   }
-  await writeWorkspaceFile(root, { ...workspace, members: remaining });
+  await writeWorkspaceAndEmit(root, { ...workspace, members: remaining });
 }
 
 /**
@@ -600,9 +685,9 @@ export async function setMembers(root: string, members: unknown): Promise<Worksp
   const parsed = membersSchema.parse(members);
   if (parsed.length === 0) {
     const { members: _cleared, ...rest } = workspace;
-    return writeWorkspaceFile(root, rest);
+    return writeWorkspaceAndEmit(root, rest);
   }
-  return writeWorkspaceFile(root, { ...workspace, members: parsed });
+  return writeWorkspaceAndEmit(root, { ...workspace, members: parsed });
 }
 
 export async function listStages(root: string): Promise<Stage[]> {
@@ -641,7 +726,8 @@ export async function addStage(
   const nextStages = replacedSome
     ? stages.map((candidate) => (candidate.id === stage.id ? stage : candidate))
     : [...stages, stage];
-  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  const updated = await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  emitStage(stage, updated.version, replacedSome ? "updated" : "created");
   return stage;
 }
 
@@ -666,10 +752,11 @@ export async function setStageWipLimit(
     wipLimit === null
       ? stageSchema.parse(removeOptionalField(existing, "wipLimit"))
       : stageSchema.parse({ ...existing, wipLimit });
-  await writeWorkspaceFile(root, {
+  const updated = await writeWorkspaceFile(root, {
     ...workspace,
     stages: stages.map((stage) => (stage.id === id ? next : stage)),
   });
+  emitStage(next, updated.version);
   return next;
 }
 
@@ -693,7 +780,8 @@ export async function renameStage(
   }
   const renamed = stageSchema.parse({ ...existing, title });
   const nextStages = stages.map((stage) => (stage.id === id ? renamed : stage));
-  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  const updated = await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  emitStage(renamed, updated.version);
   return renamed;
 }
 
@@ -710,7 +798,8 @@ export async function recolorStage(
   }
   const recolored = stageSchema.parse({ ...existing, colorToken });
   const nextStages = stages.map((stage) => (stage.id === id ? recolored : stage));
-  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  const updated = await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  emitStage(recolored, updated.version);
   return recolored;
 }
 
@@ -738,7 +827,8 @@ export async function moveStage(
   }
   nextStages[index] = neighbour;
   nextStages[target] = current;
-  await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  const updated = await writeWorkspaceFile(root, { ...workspace, stages: nextStages });
+  emitStage(current, updated.version);
   return nextStages;
 }
 
@@ -764,11 +854,13 @@ export async function deleteStage(root: string, id: string): Promise<void> {
       updatedAt: new Date().toISOString(),
     });
     await writeJsonAtomic(join(root, "items", `${item.id}.json`), updated);
+    emitItem(updated, "updated", "cascade_cleanup");
   }
   await writeWorkspaceFile(root, {
     ...workspace,
     stages: stages.filter((stage) => stage.id !== id),
   });
+  emitStage(id, null, "deleted");
 }
 
 export async function deleteProject(root: string, id: string): Promise<boolean> {
@@ -781,6 +873,7 @@ export async function deleteProject(root: string, id: string): Promise<boolean> 
     }
     throw error;
   }
+  emit({ actor: "human", entity: "project", action: "deleted", id, version: null, reason: "human_direct", project: null });
   // Cascade: remove every item of the project (dated and undated alike).
   const items = (await readJsonDirectory(join(root, "items"))).map((document) =>
     itemSchema.parse(document),
@@ -789,6 +882,7 @@ export async function deleteProject(root: string, id: string): Promise<boolean> 
     if (item.projectId !== id) continue;
     try {
       await unlink(join(root, "items", `${item.id}.json`));
+      emitItem(item, "deleted", "cascade_cleanup");
     } catch (error: unknown) {
       if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
         throw error;
@@ -823,5 +917,6 @@ export async function putProject(  root: string,
     updatedAt: timestamp,
   });
   await writeJsonAtomic(existingPath, record);
+  emit({ actor: "human", entity: "project", action: previous ? "updated" : "created", id: record.id, version: record.version, reason: "human_direct", project: record });
   return record;
 }

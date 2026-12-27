@@ -6,6 +6,7 @@ import { itemSchema, type ScheduleItem } from "../domain/item.js";
 import { projectSchema, type Project } from "../domain/project.js";
 import { workspaceSchema, type Workspace } from "../domain/workspace.js";
 import { listItems, listProjects } from "./schedule-service.js";
+import { getScheduleEventBus } from "./schedule-events.js";
 import { readJson, writeJsonAtomic } from "../storage/json-files.js";
 
 export interface WorkspaceExport {
@@ -63,6 +64,11 @@ export async function importWorkspace(
   for (const item of parsed.items) {
     await writeJsonAtomic(join(root, "items", `${item.id}.json`), item);
   }
+  getScheduleEventBus().publish({
+    actor: "human", entity: "workspace", action: "updated", id: parsed.workspace.id,
+    version: parsed.workspace.version, reason: "import", requiresResync: true,
+    workspace: parsed.workspace,
+  });
 
   return { backupDir };
 }
