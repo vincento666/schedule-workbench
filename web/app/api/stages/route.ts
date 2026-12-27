@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { addStage, stageColorTokenSchema } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 
 const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
-export async function POST(request: Request) {
+async function postStage(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     id?: unknown;
     title?: unknown;
@@ -51,3 +52,5 @@ export async function POST(request: Request) {
   });
   return NextResponse.json({ stage }, { status: 201 });
 }
+
+export const POST = withScheduleHeaders(postStage);

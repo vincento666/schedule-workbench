@@ -1,8 +1,8 @@
+import { join } from "node:path";
 import { NextResponse } from "next/server";
-import { deleteItem, getItem, isWallClockEnd, isWallClockStart, putItem } from "@schedule-workbench/core";
+import { deleteItem, getItem, isWallClockEnd, isWallClockStart, putItem, readJson, workspaceSchema } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
-
-const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+import { invalidActor, invalidExpectedVersion, parseActor, parseExpectedVersion, parseRefTaskId, recordIdPattern, scheduleError, versionConflict, withScheduleHeaders } from "@/app/lib/schedule-http";
 
 // Only core schema (Zod) messages are safe to echo; anything else may carry
 // server filesystem paths. ZodError is matched by name so the web package
@@ -17,13 +17,15 @@ function invalidIdResponse(id: string) {
     : NextResponse.json({ error: "invalid item id" }, { status: 400 });
 }
 
-export async function PUT(
+async function putItemRoute(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const invalid = invalidIdResponse(id);
   if (invalid) return invalid;
+  const actor = parseActor(request);
+  if (!actor) return invalidActor();
   const root = getWorkspaceRoot();
   const existing = await getItem(root, id);
   if (!existing) {
@@ -43,7 +45,14 @@ export async function PUT(
     endsDate?: unknown;
     timelineRank?: unknown;
     assigneeId?: unknown;
+    refTaskId?: unknown;
+    expectedVersion?: unknown;
+    baseVersion?: unknown;
   } | null;
+
+  const expectedVersion = parseExpectedVersion(body?.expectedVersion !== undefined ? body.expectedVersion : body?.baseVersion);
+  if (expectedVersion === null) return invalidExpectedVersion();
+  if (expectedVersion !== undefined && expectedVersion !== existing.version) return versionConflict(id, expectedVersion, existing.version);
 
   // Move (projectId/plainDate), title edit, and stage assignment share this
   // route; absent fields keep their existing values. stageId accepts a string
@@ -189,10 +198,16 @@ export async function PUT(
   if (!projectId) {
     return NextResponse.json({ error: "projectId is required" }, { status: 400 });
   }
+  let refTaskId = existing.refTaskId;
+  if (body?.refTaskId !== undefined) {
+    const parsed = parseRefTaskId(body.refTaskId);
+    if (parsed === null) return scheduleError(400, "SCHEDULE_INVALID_ARGUMENT", "invalid refTaskId", { field: "refTaskId" });
+    refTaskId = parsed;
+  }
 
   let result;
   try {
-    result = await putItem(root, "human", {
+    result = await putItem(root, actor, {
       id: existing.id,
       projectId,
       ...(plainDate ? { plainDate } : {}),
@@ -215,6 +230,7 @@ export async function PUT(
       // 012.1: the assignee rides along the same way — an unrelated edit must
       // never strip the field the route does not know about.
       ...(assigneeId ? { assigneeId } : {}),
+      ...(refTaskId ? { refTaskId } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid ranges (unpaired, overnight, wrong kind).
@@ -225,19 +241,47 @@ export async function PUT(
     }
     return NextResponse.json({ error: "internal error" }, { status: 500 });
   }
+  if (actor === "ai") {
+    if (result.status === "pending") return NextResponse.json({ status: "pending", item: result.record, proposalId: result.proposalId, operationId: result.operationId }, { status: 202 });
+    return NextResponse.json({ status: "applied", item: result.record });
+  }
   return NextResponse.json({ item: result.record });
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withScheduleHeaders(putItemRoute);
+
+async function getItemRoute(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const invalid = invalidIdResponse(id);
   if (invalid) return invalid;
-  const deleted = await deleteItem(getWorkspaceRoot(), id);
-  if (!deleted) {
-    return NextResponse.json({ error: "item not found" }, { status: 404 });
+  const item = await getItem(getWorkspaceRoot(), id);
+  if (!item) return scheduleError(404, "SCHEDULE_ITEM_NOT_FOUND", "item not found", { field: "id" });
+  return NextResponse.json({ item });
+}
+
+export const GET = withScheduleHeaders(getItemRoute);
+
+async function deleteItemRoute(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const invalid = invalidIdResponse(id);
+  if (invalid) return invalid;
+  const actor = parseActor(request);
+  if (!actor) return invalidActor();
+  const url = new URL(request.url);
+  const expectedVersion = parseExpectedVersion(url.searchParams.get("expectedVersion") ?? url.searchParams.get("baseVersion") ?? undefined);
+  if (expectedVersion === null) return invalidExpectedVersion();
+  const root = getWorkspaceRoot();
+  const existing = await getItem(root, id);
+  if (!existing) return scheduleError(404, "SCHEDULE_ITEM_NOT_FOUND", "item not found", { field: "id" });
+  if (actor === "ai") {
+    const workspace = workspaceSchema.parse(await readJson(join(root, "workspace.json")));
+    if (workspace.aiWritePolicy === "manual_each") return scheduleError(409, "SCHEDULE_APPROVAL_REQUIRED", "AI delete requires approval under manual_each");
   }
+  if (expectedVersion !== undefined && expectedVersion !== existing.version) return versionConflict(id, expectedVersion, existing.version);
+  const deleted = await deleteItem(root, id);
+  if (!deleted) return scheduleError(404, "SCHEDULE_ITEM_NOT_FOUND", "item not found", { field: "id" });
+  if (actor === "ai") return NextResponse.json({ deleted: true, id });
   return new NextResponse(null, { status: 204 });
 }
+
+export const DELETE = withScheduleHeaders(deleteItemRoute);

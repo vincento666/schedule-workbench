@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { putItem, isWallClockEnd, isWallClockStart } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { invalidActor, parseActor, parseRefTaskId, scheduleError, withScheduleHeaders } from "@/app/lib/schedule-http";
 
 const kinds = new Set(["milestone", "task", "time_block"]);
 const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
@@ -13,7 +14,9 @@ function isZodError(error: unknown): error is Error {
   return error instanceof Error && error.name === "ZodError";
 }
 
-export async function POST(request: Request) {
+async function postItem(request: Request) {
+  const actor = parseActor(request);
+  if (!actor) return invalidActor();
   const body = (await request.json().catch(() => null)) as {
     id?: unknown;
     projectId?: unknown;
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
     startsAt?: unknown;
     endsAt?: unknown;
     endsDate?: unknown;
+    refTaskId?: unknown;
   } | null;
 
   const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -89,6 +93,10 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json({ error: "endsDate must be YYYY-MM-DD" }, { status: 400 });
   }
+  const refTaskId = parseRefTaskId(body?.refTaskId);
+  if (refTaskId === null) {
+    return scheduleError(400, "SCHEDULE_INVALID_ARGUMENT", "invalid refTaskId", { field: "refTaskId" });
+  }
   // An explicit id is allowed so undo-delete can restore the original record.
   const id =
     typeof body?.id === "string" && recordIdPattern.test(body.id)
@@ -97,7 +105,7 @@ export async function POST(request: Request) {
 
   let result;
   try {
-    result = await putItem(getWorkspaceRoot(), "human", {
+    result = await putItem(getWorkspaceRoot(), actor, {
       id,
       projectId: body.projectId,
       ...(body.plainDate !== undefined ? { plainDate: body.plainDate as string } : {}),
@@ -107,6 +115,7 @@ export async function POST(request: Request) {
       ...(stageId ? { stageId } : {}),
       ...(startsAt && endsAt ? { startsAt, endsAt } : {}),
       ...(body.endsDate !== undefined ? { endsDate: body.endsDate as string } : {}),
+      ...(refTaskId ? { refTaskId } : {}),
     });
   } catch (error) {
     // Core schema rejects invalid combinations (unpaired/overnight ranges).
@@ -115,5 +124,11 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ error: "internal error" }, { status: 500 });
   }
+  if (actor === "ai") {
+    if (result.status === "pending") return NextResponse.json({ status: "pending", item: result.record, proposalId: result.proposalId, operationId: result.operationId }, { status: 202 });
+    return NextResponse.json({ status: "applied", item: result.record }, { status: 201 });
+  }
   return NextResponse.json({ item: result.record }, { status: 201 });
 }
+
+export const POST = withScheduleHeaders(postItem);

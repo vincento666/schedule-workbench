@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getActiveTimer, getItem, stopTimer } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 import { timerErrorResponse } from "@/app/lib/timer-errors";
 
-export async function POST() {
+async function stopTimerRoute() {
   const root = getWorkspaceRoot();
   // Read the session first (through the core service surface, 006.4a) so the
   // response can carry the credited item (mirrors the items PUT `{ item }`
@@ -23,3 +24,5 @@ export async function POST() {
   const item = await getItem(root, timer.itemId);
   return NextResponse.json({ activeTimer: null, item });
 }
+
+export const POST = withScheduleHeaders(stopTimerRoute);

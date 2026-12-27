@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { exportWorkspace } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 
-export async function GET() {
+async function getExport() {
   const data = await exportWorkspace(getWorkspaceRoot());
   const filename = `schedule-workbench-${new Date().toISOString().slice(0, 10)}.json`;
   return new NextResponse(`${JSON.stringify(data, null, 2)}\n`, {
@@ -12,3 +13,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = withScheduleHeaders(getExport);

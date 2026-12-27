@@ -2,8 +2,9 @@ import { dirname } from "node:path";
 import { NextResponse } from "next/server";
 import { importWorkspace } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 
-export async function POST(request: Request) {
+async function importWorkspaceRoute(request: Request) {
   const body = await request.json().catch(() => null);
   if (body === null) {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
@@ -19,3 +20,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Invalid workspace file: ${message}` }, { status: 400 });
   }
 }
+
+export const POST = withScheduleHeaders(importWorkspaceRoute);

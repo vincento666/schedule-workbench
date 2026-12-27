@@ -8,6 +8,7 @@ import {
   stageColorTokenSchema,
 } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 
 const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
@@ -20,7 +21,7 @@ function invalidIdResponse(id: string) {
 // One route, four operations discriminated by body shape:
 // { title } rename, { colorToken } recolor, { direction } move,
 // { wipLimit } set the column's WIP limit (null clears it).
-export async function PUT(
+async function putStage(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -86,7 +87,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
+async function deleteStageRoute(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -103,3 +104,6 @@ export async function DELETE(
   }
   return new NextResponse(null, { status: 204 });
 }
+
+export const PUT = withScheduleHeaders(putStage);
+export const DELETE = withScheduleHeaders(deleteStageRoute);

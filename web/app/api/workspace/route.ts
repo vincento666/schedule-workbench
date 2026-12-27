@@ -1,35 +1,40 @@
 import { NextResponse } from "next/server";
 import {
+  aiWritePolicySchema,
   enableTeamDimension,
+  setAiWritePolicy,
   setDailyCapacityMinutes,
   setWeekStart,
   weekStartSchema,
   type Workspace,
 } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { scheduleError, withScheduleHeaders } from "@/app/lib/schedule-http";
 import { strings } from "@/app/lib/strings";
 
-export async function PATCH(request: Request) {
+async function patchWorkspace(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     dailyCapacityMinutes?: unknown;
     weekStart?: unknown;
     enableTeam?: unknown;
     memberName?: unknown;
+    aiWritePolicy?: unknown;
   } | null;
 
   const minutes = body?.dailyCapacityMinutes;
   const weekStart = body?.weekStart;
   const enableTeam = body?.enableTeam;
   const memberName = body?.memberName;
+  const aiWritePolicy = body?.aiWritePolicy;
 
   // 010.1: the week start joins the daily capacity as a writable workspace
   // field. Both are optional, at least one is required, and every value is
   // validated BEFORE any write — a rejected PATCH leaves the workspace alone.
   // 012.1: the team dimension's ONE explicit action joins them as a third
   // writable field on the SAME route — no new write path.
-  if (minutes === undefined && weekStart === undefined && enableTeam === undefined) {
+  if (minutes === undefined && weekStart === undefined && enableTeam === undefined && aiWritePolicy === undefined) {
     return NextResponse.json(
-      { error: "dailyCapacityMinutes, weekStart or enableTeam is required" },
+      { error: "dailyCapacityMinutes, weekStart, enableTeam or aiWritePolicy is required" },
       { status: 400 },
     );
   }
@@ -75,6 +80,13 @@ export async function PATCH(request: Request) {
     teamMemberName = rawName.trim();
   }
 
+  let policy: Workspace["aiWritePolicy"] | undefined;
+  if (aiWritePolicy !== undefined) {
+    const parsed = aiWritePolicySchema.safeParse(aiWritePolicy);
+    if (!parsed.success) return scheduleError(400, "SCHEDULE_INVALID_ARGUMENT", "aiWritePolicy must be manual_each or auto_apply", { field: "aiWritePolicy" });
+    policy = parsed.data;
+  }
+
   try {
     const root = getWorkspaceRoot();
     // At least one field is required, so at least one write runs. The week
@@ -89,6 +101,7 @@ export async function PATCH(request: Request) {
     if (teamMemberName !== undefined) {
       workspace = await enableTeamDimension(root, teamMemberName);
     }
+    if (policy !== undefined) workspace = await setAiWritePolicy(root, policy);
     return NextResponse.json({ workspace });
   } catch (error) {
     // Same convention as the item routes: only ZodError messages are echoed.
@@ -98,3 +111,5 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "internal error" }, { status: 500 });
   }
 }
+
+export const PATCH = withScheduleHeaders(patchWorkspace);

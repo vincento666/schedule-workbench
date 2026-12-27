@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { startTimer, timerModeSchema } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 import { timerErrorResponse } from "@/app/lib/timer-errors";
 
-export async function POST(request: Request) {
+async function startTimerRoute(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     itemId?: unknown;
     mode?: unknown;
@@ -36,3 +37,5 @@ export async function POST(request: Request) {
     return timerErrorResponse(error);
   }
 }
+
+export const POST = withScheduleHeaders(startTimerRoute);

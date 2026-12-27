@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { resumeTimer } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 import { timerErrorResponse } from "@/app/lib/timer-errors";
 
-export async function POST() {
+async function resumeTimerRoute() {
   try {
     const workspace = await resumeTimer(getWorkspaceRoot(), new Date());
     return NextResponse.json({ activeTimer: workspace.activeTimer ?? null });
@@ -11,3 +12,5 @@ export async function POST() {
     return timerErrorResponse(error);
   }
 }
+
+export const POST = withScheduleHeaders(resumeTimerRoute);

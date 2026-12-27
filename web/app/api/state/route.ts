@@ -10,9 +10,10 @@ import {
   writeJsonAtomic,
 } from "@schedule-workbench/core";
 import { getReferenceDate, getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 import { matrixRange } from "@/app/lib/week-start";
 
-export async function GET() {
+async function getState() {
   const root = getWorkspaceRoot();
   const stored = await readJsonIfExists(join(root, "workspace.json"));
   let workspace;
@@ -65,3 +66,5 @@ export async function GET() {
     activeTimer: workspace.activeTimer ?? null,
   });
 }
+
+export const GET = withScheduleHeaders(getState);

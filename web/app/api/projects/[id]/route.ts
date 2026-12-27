@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { deleteProject, listProjects, putProject } from "@schedule-workbench/core";
 import { getWorkspaceRoot } from "@/app/lib/workspace-root";
+import { withScheduleHeaders } from "@/app/lib/schedule-http";
 
 const recordIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
-export async function PUT(
+async function putProjectRoute(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -31,7 +32,7 @@ export async function PUT(
   return NextResponse.json({ project });
 }
 
-export async function DELETE(
+async function deleteProjectRoute(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -46,3 +47,6 @@ export async function DELETE(
   }
   return new NextResponse(null, { status: 204 });
 }
+
+export const PUT = withScheduleHeaders(putProjectRoute);
+export const DELETE = withScheduleHeaders(deleteProjectRoute);
