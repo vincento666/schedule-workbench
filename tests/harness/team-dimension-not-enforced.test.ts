@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test } from "vitest";
 
+import { toPosixPath } from "./cross-platform.js";
+
 // 012.1 acceptance item 7 — NOTHING is enforced — and item 1's "no migration
 // step anywhere in the repository".
 //
@@ -88,7 +90,8 @@ const ALLOWED_MEMBER_INPUT_SYMBOLS: readonly string[] = ["memberInput"];
 function walk(root: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(path.join(repoRoot, root))) {
-    const full = path.join(root, entry);
+    // Repository-relative names are compared against POSIX spellings below.
+    const full = toPosixPath(path.join(root, entry));
     if (statSync(path.join(repoRoot, full)).isDirectory()) {
       out.push(...walk(full));
     } else if (/\.(ts|tsx)$/.test(entry)) {
