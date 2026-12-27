@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "vitest";
+
+import { readTextNormalized, toPosixPath } from "./cross-platform.js";
 
 // 013.2 acceptance item 7 — the truth layer carries this unit ONCE.
 //
@@ -74,7 +76,7 @@ const PRE_CHANGE_BLOCKS: string[] = [
 ];
 
 function truthFile(capability: string): string {
-  return readFileSync(path.join(TRUTH_DIR, capability, "spec.md"), "utf8");
+  return readTextNormalized(path.join(TRUTH_DIR, capability, "spec.md"));
 }
 
 function truthCapabilities(): string[] {
@@ -92,7 +94,11 @@ function archivedDeltas(): { archive: string; file: string; source: string }[] {
     for (const capability of readdirSync(specsDir)) {
       const file = path.join(specsDir, capability, "spec.md");
       if (!existsSync(file)) continue;
-      out.push({ archive, file: path.relative(repoRoot, file), source: readFileSync(file, "utf8") });
+      out.push({
+        archive,
+        file: toPosixPath(path.relative(repoRoot, file)),
+        source: readTextNormalized(file),
+      });
     }
   }
   return out;
@@ -124,7 +130,7 @@ test("013.2 exactly one archived change proposal carries this unit", () => {
   // The one carrier is THIS unit's archived proposal.
   expect(carriers[0]?.archive.endsWith("board-view-move-and-wip-limit")).toBe(true);
   expect(carriers[0]?.file).toBe(
-    path.join(
+    path.posix.join(
       "openspec",
       "changes",
       "archive",
