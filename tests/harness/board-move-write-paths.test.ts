@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test } from "vitest";
 
+import { toPosixPath } from "./cross-platform.js";
+
 // 013.2 acceptance item 1's second half and item 3's last clause — both are
 // NEGATIVE claims about the repository, so both are pinned by a SOURCE-TEXT
 // SCAN rather than by a behaviour run:
@@ -30,7 +32,8 @@ const PRODUCT_ROOTS = ["packages/core/src", "src", "web/app"];
 function walk(root: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(path.join(repoRoot, root))) {
-    const full = path.join(root, entry);
+    // Repository-relative names are compared against POSIX spellings below.
+    const full = toPosixPath(path.join(root, entry));
     if (statSync(path.join(repoRoot, full)).isDirectory()) {
       out.push(...walk(full));
     } else if (/\.(ts|tsx)$/.test(entry)) {

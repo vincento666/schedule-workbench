@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "vitest";
+
+import { readTextNormalized, toPosixPath } from "./cross-platform.js";
 
 // 012.1 acceptance item 8 — the truth layer carries the team dimension ONCE.
 //
@@ -91,7 +93,7 @@ way to change it from the settings surface.
 ];
 
 function truthFile(capability: string): string {
-  return readFileSync(path.join(TRUTH_DIR, capability, "spec.md"), "utf8");
+  return readTextNormalized(path.join(TRUTH_DIR, capability, "spec.md"));
 }
 
 function truthCapabilities(): string[] {
@@ -112,7 +114,11 @@ function archivedDeltas(): { archive: string; file: string; source: string }[] {
     for (const capability of readdirSync(specsDir)) {
       const file = path.join(specsDir, capability, "spec.md");
       if (!existsSync(file)) continue;
-      out.push({ archive, file: path.relative(repoRoot, file), source: readFileSync(file, "utf8") });
+      out.push({
+        archive,
+        file: toPosixPath(path.relative(repoRoot, file)),
+        source: readTextNormalized(file),
+      });
     }
   }
   return out;
@@ -135,7 +141,7 @@ test("012.1 exactly one archived change proposal carries the team dimension", ()
   // The one carrier is the archived team-dimension proposal.
   expect(carriers[0]?.archive.endsWith("workspace-settings-team-dimension")).toBe(true);
   expect(carriers[0]?.file).toBe(
-    path.join("openspec", "changes", "archive", carriers[0]?.archive ?? "", "specs", CAPABILITY, "spec.md"),
+    path.posix.join("openspec", "changes", "archive", carriers[0]?.archive ?? "", "specs", CAPABILITY, "spec.md"),
   );
 });
 
