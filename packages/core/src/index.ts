@@ -41,6 +41,7 @@ export {
   importWorkspace,
   type WorkspaceExport,
 } from "./application/transfer.js";
+export * from "./application/schedule-events.js";
 export {
   ensureWorkspaceDirectories,
   writeJsonAtomic,
